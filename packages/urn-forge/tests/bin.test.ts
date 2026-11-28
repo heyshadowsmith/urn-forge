@@ -166,8 +166,9 @@ describe('the findings of the plan', () => {
     noStack(text.err);
   });
 
-  finding.A11('reports a full stdout in one line on stderr, with exit 1 and no stack', () => {
-    const r = sh(empty(), '$BIN --help > /dev/full');
+  finding.A11('reports a stdout that cannot be written in one line on stderr, with exit 1 and no stack', () => {
+    // stdout opened for reading only: each write fails, on Linux and on macOS (which has no /dev/full).
+    const r = sh(empty(), '$BIN --help 1</dev/null');
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/^urn-forge: cannot write the output: /);
     noStack(r.err);

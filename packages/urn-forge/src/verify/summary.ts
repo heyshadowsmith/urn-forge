@@ -24,22 +24,29 @@ export interface VerifySummary {
 
 export function summarizeVerify(domains: readonly DomainOutcomes[]): VerifySummary {
   const several = domains.length > 1;
-  const shellProblems = new Set<string>();
+  // Each problem of the shell, by its key, with the domain that shows it.
+  const shownUnder = new Map<string, string>();
   const kept = domains.map((d) => ({
     ...d,
-    outcomes: d.outcomes.map((o) =>
-      o.gate !== 2
-        ? o
-        : {
-            ...o,
-            problems: o.problems.filter((problem) => {
-              const key = `${problem.code} ${problem.file} ${problem.line ?? ''} ${problem.message}`;
-              if (shellProblems.has(key)) return false;
-              shellProblems.add(key);
-              return true;
-            }),
-          },
-    ),
+    outcomes: d.outcomes.map((o) => {
+      if (o.gate !== 2) return o;
+      const elsewhere = new Set<string>();
+      const problems = o.problems.filter((problem) => {
+        const key = `${problem.code} ${problem.file} ${problem.line ?? ''} ${problem.message}`;
+        const shown = shownUnder.get(key);
+        if (shown !== undefined) {
+          elsewhere.add(shown);
+          return false;
+        }
+        shownUnder.set(key, d.urn);
+        return true;
+      });
+      const removed = o.problems.length - problems.length;
+      if (removed === 0) return o;
+      // The count of the summary is of the problems that this domain lists, and it says where the others are.
+      const summary = o.summary.replace(/: \d+ problem\(s\)$/, `: ${problems.length} problem(s); ${removed} shown under ${[...elsewhere].join(', ')}`);
+      return { ...o, problems, summary };
+    }),
   }));
   const warnings = kept.reduce((n, d) => n + d.manifestWarnings + d.outcomes.reduce((m, o) => m + o.problems.filter((p) => p.severity === 'warning').length, 0), 0);
   const failures = kept.flatMap((d) => {

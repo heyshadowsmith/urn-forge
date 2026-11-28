@@ -1,8 +1,12 @@
 # The same inputs give the same bytes and the same verdict in any locale and time zone. Turkish
-# changes case mapping and collation; Chatham is UTC+12:45. It runs once a week, and on demand.
+# changes case mapping and collation; Chatham is UTC+12:45. It runs on a pull request that changes the
+# source, once a week, and on demand.
 name: Determinism
 
 on:
+  pull_request:
+    paths:
+      - 'packages/urn-forge/src/**'
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:

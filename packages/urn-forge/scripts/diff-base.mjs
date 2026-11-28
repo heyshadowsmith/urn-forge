@@ -7,7 +7,7 @@
 // With --report, a breaking change is printed but does not fail the script: this repository's
 // domains are test domains, which change on purpose. A domain whose manifest does not exist at the
 // ref is new, so it has nothing to compare.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -28,6 +28,14 @@ const DOMAINS = [
 ];
 
 const temp = mkdtempSync(join(tmpdir(), 'urn-forge-diff-'));
+/** The temporary folder goes also when the script is stopped: Node runs no finally on a signal. */
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => {
+    rmSync(temp, { recursive: true, force: true });
+    console.error(`\nstopped by ${signal}: removed ${temp}`);
+    process.exit(signal === 'SIGINT' ? 130 : 143);
+  });
+}
 let failed = 0;
 try {
   for (const manifest of DOMAINS) {
@@ -45,8 +53,9 @@ try {
     }
     const old = join(temp, manifest.replaceAll('/', '_'));
     writeFileSync(old, atRef.stdout);
-    const run = spawnSync(process.execPath, ['bin/urn-forge.js', 'diff', old, manifest], { cwd: pkg, stdio: 'inherit' });
-    if (run.status !== 0) failed += 1;
+    // It runs asynchronously, so that the handler of a signal runs while it runs.
+    const status = await new Promise((done) => spawn(process.execPath, ['bin/urn-forge.js', 'diff', old, manifest], { cwd: pkg, stdio: 'inherit' }).on('close', done));
+    if (status !== 0) failed += 1;
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

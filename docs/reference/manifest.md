@@ -4,6 +4,8 @@ This page is for you. The agent reads the same facts, in a shorter form, in `nod
 
 The manifest is one YAML file, `domain.manifest.yaml` by default. It has four top-level sections. Only `manifest` is required. If a key is not on this page, `compile` stops with `manifest-shape`. The definition `manifest` in `node_modules/urn-forge/self/domain.manifest.yaml` states each key and its rules, as a manifest itself. The [booking example](#example) at the end of this page uses all constructs.
 
+The YAML is plain data: text, numbers, booleans, lists and maps, and each key is a name. A YAML tag such as `!!binary`, a key that is a list or a map, and a merge key (`<<`) each stop `compile` with one `manifest-shape` problem at its line. An anchor and its alias (`&a`, `*a`) are plain data, and they work.
+
 | Section | Holds |
 | --- | --- |
 | `manifest` | The header: `namespace`, `domain`, `version` (major.minor.patch, read by `diff` and gate 5), and the optional `compatibility: { callers: ignore-unknown }` (refer to [diff](./cli#diff)). |

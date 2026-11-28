@@ -3,7 +3,7 @@
 Run `npx urn-forge <command>` in a project where urn-forge is installed. This is the output of `npx urn-forge --help`:
 
 ```
-urn-forge 0.2.6: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.2.7: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>]
@@ -57,7 +57,7 @@ A wrong command line is a problem with the code `usage`:
 
 ## The config
 
-urn-forge reads `urn-forge.config.ts` from the current folder, or from the file that `--config` names. The file exports `defineConfig({ … })` from `urn-forge/config`. A path in the file is relative to the file. A flag of the same name overrides the path.
+urn-forge reads `urn-forge.config.ts` from the current folder, or from the file that `--config` names. The file exports `defineConfig({ … })` from `urn-forge/config`. The default export must be a plain object: a Promise, or another value, is `config-invalid`. A path in the file is relative to the file. A flag of the same name overrides the path.
 
 | Option | Default | Value |
 | --- | --- | --- |

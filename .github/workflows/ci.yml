@@ -1,4 +1,4 @@
-# Every check of the repository, in one job: `npm run check`, the same command that a person or an
+# Every check of the repository, in one job for each system: `npm run check`, the same command that a person or an
 # agent runs before a pull request (scripts/check.mjs). It runs the tests and the type check, verify
 # and the scenarios of each domain, the tarball test and the docs build. On a pull request, it also
 # compares each domain with the base branch: diff as a report, and gate 5 on self/.
@@ -23,7 +23,17 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # The full check on Ubuntu with Node 22. The quick check (no tarball test, no docs build, which are
+    # the same everywhere) on macOS, whose file system ignores case, and on Node 24, the newest LTS.
+    name: check (${{ matrix.os }}, Node ${{ matrix.node }}${{ matrix.quick && ', quick' || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 22, quick: false }
+          - { os: macos-latest, node: 22, quick: true }
+          - { os: ubuntu-latest, node: 24, quick: true }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -32,11 +42,11 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - name: npm ci
         run: npm ci
 
       - name: npm run check
-        run: npm run check -- ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
+        run: npm run check -- ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }} ${{ matrix.quick && '--quick' || '' }}

@@ -47,3 +47,28 @@ Checked on `main` (0.2.6):
 
 - **Step 2 is the first run on macOS.** It can find a failure that no plan names. A failure of urn-forge gets its fix and a test in this pull request; each is in the notes.
 - **CI takes longer.** Two more cells run the quick check in parallel; the full check stays one cell.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | `tests/hardening.test.ts`: a Promise config, each YAML construct, Node's warning, and gate 2's count, each an `it.fails` until its step |
+| 2 | CI: the full check on Ubuntu with Node 22, and the quick check on macOS with Node 22 and on Ubuntu with Node 24. Determinism on a pull request that changes `src/`. `check.mjs` names the error of a command that cannot start. `test-tarball.mjs` and `diff-base.mjs` remove their temporary folder on SIGINT and SIGTERM |
+| 3 | A default export that is not a plain object is `config-invalid`, and the fix of `config-invalid` covers both of its causes. The package and `self/` are 0.2.7 |
+| 4 | A manifest is parsed with the core schema and no merge keys. A tag that is not of the core schema, a key that is not a scalar, and `<<` are each one `manifest-shape` problem at its line |
+| 5 | Gate 2 counts the problems that it lists: "0 problem(s); 1 shown under urn:demo:booking" |
+| 6 | The manifest reference says which YAML a manifest allows; the CLI reference says that the config must be a plain object |
+
+Changes from the plan:
+
+- **A handler of a signal needs an event loop that turns.** The first handlers did nothing: both scripts ran each command with a synchronous call, so Node ran the handler only after the script ended, and a handler of SIGINT would even have kept Ctrl-C from stopping the script. The slow commands of both scripts now run asynchronously. A run of the tarball test, stopped with SIGTERM during `npm run verify`, removed its folder and ended with exit 143.
+- **The tarball test read the name of the tarball from stdout and stderr.** The asynchronous `run` first joined the two streams, so the name came from a line of npm's notices. It reads stdout alone.
+- **The first macOS run found a test of one system.** The test of a full stdout wrote to `/dev/full`, which macOS does not have, so `sh` refused the redirection before urn-forge ran. It now opens stdout for reading only (`1</dev/null`), so each write fails on Linux and on macOS, through the same handler. With the message of the handler removed, the test fails.
+- **An anchor and its alias still work.** They are plain data; only the merge key `<<` builds a map from another map.
+
+The sabotages, each caught:
+
+1. A Promise accepted as the config → the test of D9.
+2. Merge keys on, and no check of `<<` → the test of the merge key.
+3. Gate 2 counted before the shared problems are removed → its unit test, and the golden case of two domains.
+4. A test that runs only on one system → the macOS run of CI, which failed the test of `/dev/full` (see above).
