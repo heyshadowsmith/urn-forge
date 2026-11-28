@@ -43,3 +43,30 @@ The cache file is 48 KB. Both ways give the same diagnostics. TypeScript decides
 
 - **A wrong verdict from the cache.** The tests of step 1 check each way the program can change. TypeScript's own `tsc --incremental` uses the same mechanism.
 - **The gain is for projects with a `node_modules`.** That is each project that installs urn-forge. `self/` and the test fixtures have none, so CI keeps its times.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | `tests/cache.test.ts`: a warm run gives the output of a cold run; a type error made after a warm run is found; a changed tsconfig is checked again; a corrupt cache file is ignored and written again. Two guards: a cache folder that cannot be written, and no `node_modules` |
+| 2 | Gate 1 checks the core through TypeScript's incremental builder when the folder of the config has a `node_modules`. The diagnostics come in the order of `getPreEmitDiagnostics`. A cache file that cannot be read is removed and the program is checked as if there were none; a cache that cannot be written is ignored |
+| 3 | The CLI reference, the help of `verify` and `AGENTS.md` say "writes no file of the project", and the reference says where the cache is and that deleting it is safe |
+
+The times, on the 4-core machine of the cloud session, the median of 5 runs:
+
+| Project | Cold | Warm | |
+| --- | --- | --- | --- |
+| `self/`, with a `node_modules` for the measurement (227 files in the program of the core) | 2177 ms | 1439 ms | −34% |
+| The starter of `init` (a small core) | 1257 ms | 1156 ms | −8% |
+
+Changes from the plan:
+
+- **The gain grows with the program of the core.** On the starter, most of the time of `verify` is not gate 1, so the cache saves about 100 ms. On `self/`, it saves about 740 ms, as the spec measured.
+- **"writes nothing" was no longer true.** The help of `verify`, the CLI reference and `AGENTS.md` said that `verify` writes nothing. They now say that it writes no file of the project.
+- **A test of two cores.** Sabotage 1 was not caught by the tests of step 1, which had one core. A test of two domains in one project now checks that each core has its own cache file, and that a type error in the second core is found after warm runs.
+
+The sabotages:
+
+1. The core left out of the key of the cache file → at first not caught (see above); now the test of two cores, by its count of cache files. With one shared file the verdict was still right, as TypeScript saw that the root of the program changed; what was lost was the speed, as the two domains wrote over each other's cache.
+2. `verify` fails when the cache cannot be written → the guard of a cache folder that cannot be written.
+3. The cache written with no `node_modules` → the guard of a project with no `node_modules`.

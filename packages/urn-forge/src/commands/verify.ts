@@ -43,13 +43,16 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
   for (const result of results) {
     const d = result.domain;
     const generatedPath = join(d.outDir, GENERATED_FILE);
-    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show };
+    // The cache of gate 1 is in node_modules of the folder of the config, and only when that exists.
+    const nodeModules = join(p.base, 'node_modules');
+    const cacheDir = existsSync(nodeModules) ? join(nodeModules, '.cache', 'urn-forge') : undefined;
+    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, ...(cacheDir ? { cacheDir } : {}) };
     const program = coreProgram(coreOptions);
     const found = features(d.featuresPath, show);
     const featureFiles = found.files.map((path) => ({ path: show(path), text: readFileSync(path, 'utf8') }));
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      boundaryGate({ ...coreOptions, shell: p.shell }, program),
+      boundaryGate({ ...coreOptions, shell: p.shell }, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       await driftGate(d.outDir, result.files, show),
     ];

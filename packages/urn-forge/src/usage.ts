@@ -36,7 +36,7 @@ Options:
 Exit codes: 0 written, 1 a problem, 2 wrong command line, 3 urn-forge itself failed (report it)`,
   verify: `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <dir>] [--tsconfig <file>] [--base <ref>] [--format text|json]
 
-Compiles each domain in memory and runs the gates; writes nothing. The report goes to stdout.
+Compiles each domain in memory and runs the gates; writes no file of the project. The report goes to stdout.
 Gate 1 checks the core, gate 2 the shell, gate 3 the scenarios, gate 4 the generated files; gate 5 runs only with --base.
 
 Options:

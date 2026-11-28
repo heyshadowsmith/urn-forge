@@ -185,7 +185,7 @@ With several domains, `compile` and `verify` handle each one in one run, and sta
 | --- | --- |
 | `urn-forge init [--namespace <n>] [--domain <n>]` | Writes a starter project that passes `verify`, with `AGENTS.md` and a Claude Code skill for coding agents |
 | `urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format json]` | Writes the generated files |
-| `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <dir>] [--tsconfig <file>] [--base <ref>] [--format json]` | Compiles in memory and runs the gates; writes nothing |
+| `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <dir>] [--tsconfig <file>] [--base <ref>] [--format json]` | Compiles in memory and runs the gates; writes no file of the project (gate 1 keeps a cache in `node_modules/.cache/urn-forge/`) |
 | `urn-forge diff <old> <new> [--report] [--format json]` | Classifies the changes between two manifests as breaking or compatible |
 
 Each command takes only the options of its line: an option of another command is `usage`, with exit 2, such as `compile --base main`.
