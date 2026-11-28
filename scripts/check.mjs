@@ -43,7 +43,9 @@ for (const [name, command, commandArgs, cwd] of checks) {
   if (ci) console.log('::endgroup::');
   if (run.status !== 0) {
     failed.push(name);
-    console.log(ci ? `::error::${name} failed` : `--- ${name} failed`);
+    // A command that cannot start has no status, and its error says why.
+    const why = run.error ? `: ${run.error.message}` : '';
+    console.log(ci ? `::error::${name} failed${why}` : `--- ${name} failed${why}`);
   }
 }
 console.log(`\n${checks.length - failed.length} of ${checks.length} checks passed`);
