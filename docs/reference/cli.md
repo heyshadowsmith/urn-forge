@@ -3,7 +3,7 @@
 Run `npx urn-forge <command>` in a project where urn-forge is installed. This is the output of `npx urn-forge --help`:
 
 ```
-urn-forge 0.2.5: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.2.6: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>]
@@ -174,7 +174,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `uncovered-variant` | error | verify | Gate 3: no scenario reaches a variant of a union |
 | `uncovered-rule` | error | verify | Gate 3: no scenario breaks a rule of a definition |
 | `drift` | error | verify | Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it |
-| `base-unreadable` | error | verify | Gate 5: the folder is not in a git repository, or the ref is not a commit |
+| `base-unreadable` | error | verify | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref |
 | `removed-rule` | by-version | verify | Gate 5: a rule of the base is gone |
 | `wider-rule` | by-version | verify | Gate 5: a rule accepts more than at the base |
 | `removed-output` | by-version | verify | Gate 5: an output of the base is gone |

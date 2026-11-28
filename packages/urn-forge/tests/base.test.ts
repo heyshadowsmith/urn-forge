@@ -1,0 +1,49 @@
+/** The contract at a git ref through a reader of the tree in memory (planning/cli-architecture-plan.md, step 5). */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { baseContract, GitReadError, type TreeReader } from '../src/verify/base.js';
+
+const MANIFEST = readFileSync(new URL('./fixtures/booking/domain.manifest.yaml', import.meta.url), 'utf8');
+
+/** A repository at /repo with one commit, HEAD, which holds these files. */
+function tree(files: Record<string, string>, fail: { show?: string; list?: boolean } = {}): TreeReader {
+  return {
+    root: () => '/repo',
+    hasCommit: (ref) => ref === 'HEAD',
+    inTree: (path) => path.replace(/^\/repo\//, ''),
+    show: (_ref, path) => {
+      if (path === fail.show) throw new GitReadError('git show failed: ENOBUFS');
+      return files[path];
+    },
+    list: (_ref, dir) => {
+      if (fail.list) throw new GitReadError('git ls-tree failed: ENOBUFS');
+      return Object.keys(files).filter((f) => f.startsWith(`${dir}/`));
+    },
+  };
+}
+
+const paths = { manifest: '/repo/app/domain.manifest.yaml', features: '/repo/app/features' };
+const show = (path: string): string => path.replace(/^\/repo\/app\//, '');
+
+describe('the contract at a git ref', () => {
+  it('reads the manifest and each feature at the ref', () => {
+    const old = baseContract(tree({ 'app/domain.manifest.yaml': MANIFEST, 'app/features/a.feature': 'Feature: A', 'app/features/notes.md': '' }), paths, 'HEAD', show);
+    expect('side' in old && old.features).toEqual([{ path: 'features/a.feature', text: 'Feature: A' }]);
+  });
+
+  it('gives a problem outside a repository, and for a ref that is not a commit', () => {
+    expect(baseContract({ ...tree({}), root: () => undefined }, paths, 'HEAD', show)).toEqual({ problem: 'the manifest is not in a git repository' });
+    expect(baseContract(tree({}), paths, 'main', show)).toEqual({ problem: 'main is not a commit of this repository: fetch it, with enough history, or give another ref' });
+  });
+
+  it('gives nothing to compare for a new manifest, and for one that does not compile', () => {
+    expect(baseContract(tree({}), paths, 'HEAD', show)).toEqual({ nothing: 'the manifest is new since HEAD' });
+    expect(baseContract(tree({ 'app/domain.manifest.yaml': 'version: [' }), paths, 'HEAD', show)).toEqual({ nothing: 'the manifest at HEAD does not compile' });
+  });
+
+  it('gives a problem, not a failure of urn-forge, when git cannot read a feature or the list of features', () => {
+    const files = { 'app/domain.manifest.yaml': MANIFEST, 'app/features/a.feature': 'Feature: A' };
+    expect(baseContract(tree(files, { show: 'app/features/a.feature' }), paths, 'HEAD', show)).toEqual({ problem: 'git cannot read the contract at HEAD: git show failed: ENOBUFS' });
+    expect(baseContract(tree(files, { list: true }), paths, 'HEAD', show)).toEqual({ problem: 'git cannot read the contract at HEAD: git ls-tree failed: ENOBUFS' });
+  });
+});

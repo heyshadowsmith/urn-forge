@@ -25,12 +25,12 @@ domain.manifest.yaml
    │                            src/generate/emit-cel.ts  each rule as TypeScript
    │                            src/generate/runtime.ts   the helpers, copied into the file
    │
-   ├─▶ compile writes them                src/cli.ts, src/write.ts
+   ├─▶ compile writes them                src/commands/compile.ts, src/write.ts
    ├─▶ verify gives them to gates 1 to 4  src/verify/
    └─▶ diff compares two models           src/diff/
 ```
 
-A stage adds diagnostics to one `Diagnostics` list (`src/diagnostics.ts`). Each diagnostic has a code, a severity, a path of keys in the manifest and a message. The CLI finds the line from the path (`lineOf` in `src/cli.ts`). Thus no stage needs the YAML source positions.
+A stage adds diagnostics to one `Diagnostics` list (`src/diagnostics.ts`). Each diagnostic has a code, a severity, a path of keys in the manifest and a message. The CLI finds the line from the path (`lineOf` in `src/report.ts`). Thus no stage needs the YAML source positions.
 
 `compileManifest` gives the model only if the list has no error. Warnings, such as `deprecated-use`, do not stop the path.
 
@@ -107,11 +107,24 @@ The standard set is a manifest in the package: [`src/standard.manifest.yaml`](..
 
 The header of a file has a fingerprint: the SHA-256 of its body. The same manifest gives the same bytes on each computer, in each locale and in each time zone. The determinism job of CI makes sure of this. Do not read the clock, the environment or the locale in `src/generate/`.
 
-## The CLI: `cli.ts`, `config.ts`, `init.ts`
+## The CLI: `cli.ts`, `commands/`, `report.ts`
 
-- `cli.ts` reads the flags and the config, compiles, and writes or verifies. `write.ts` writes only a file that changed, and removes a generated file that `compile` no longer makes.
-- `config.ts` loads `urn-forge.config.ts` and checks its options (`config-invalid`). A path in the config is relative to the config file.
-- `init.ts` copies `templates/starter` into a new project. `tests/starter.test.ts` makes sure that the starter compiles, verifies with no warning, and passes its scenarios.
+The CLI keeps one rule: a decision is a pure function in a module that reads no file and prints nothing. A command reads, calls the decision, and prints its result. Thus each decision has unit tests that need no folder, and `tests/golden/` keeps the output of each command byte for byte.
+
+| Module | What it does |
+| --- | --- |
+| `cli.ts` | Reads the format, loads the module of the command, and turns each error into its problem and exit code. `entry.ts` loads it only for a command |
+| `commands/` | `compile.ts`, `verify.ts`, `diff.ts` and `init.ts`: the shell of each command |
+| `report.ts` | `CliIo`, `Problem` and `Report`, which writes the problems as text or as one JSON object. Each problem names its domain. A command module imports this, never `cli.ts` |
+| `project.ts`, `project-paths.ts` | `project.ts` reads the config and compiles each domain. `resolveProject` in `project-paths.ts` decides the paths of each domain from the config and the flags, and finds two domains with one path |
+| `verify/summary.ts` | `summarizeVerify` decides the verdict of `verify` from the outcomes of the gates |
+| `generate/plan.ts`, `write.ts` | `planGenerated` decides which generated file is current, which to write and which to remove. The writer of `compile` and gate 4 both follow it. `write.ts` writes each file through a temporary file in the same folder and a rename |
+| `verify/base.ts`, `git.ts` | `baseContract` reads the contract at a git ref through a `TreeReader`, which a test gives in memory. `git.ts` is the one module that runs `git` |
+| `init.ts` | `planInit` decides what `init` writes from what is in the folder; `initProject` gathers, plans and writes |
+| `config.ts` | Loads `urn-forge.config.ts` and checks its options (`config-invalid`). A path in the config is relative to the config file |
+| `assets.ts` | Reads each file of the package once: the standard set, the runtime and the starter |
+
+`tests/starter.test.ts` makes sure that the starter compiles, verifies with no warning, and passes its scenarios.
 
 ## The gates: `verify/`
 
@@ -121,7 +134,7 @@ The header of a file has a fingerprint: the SHA-256 of its body. The same manife
 | --- | --- | --- |
 | 1 completeness | `verify/completeness.ts` | `tsc` type-checks the core with the project's tsconfig, and the core exports a value that `satisfies DomainCore` |
 | 2 boundary | `verify/boundary.ts` | No shell file calls a function of the core directly (`direct-call`), and no file of the core or the shell has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` (`suppressed-check`). It reads the program of gate 1 |
-| 3 Gherkin | `verify/gherkin.ts` | Each step names a part that exists. The scenarios run each operation, give each output, and break each rule that a definition applies. A gap is a warning, or an error with `coverage: 'error'` |
+| 3 Gherkin | `verify/gherkin.ts` | Each step names a part that exists. The scenarios run each operation, give each output, and break each rule that a definition applies. A gap is an error |
 | 4 drift | `verify/drift.ts` | The generated files are the files that `compile` gives now, byte for byte |
 
 Gate 3 and the steps read the step texts from `STEPS` in `src/gherkin/patterns.ts`, which imports nothing. Thus the gate and the steps cannot disagree.
@@ -132,7 +145,7 @@ Gate 3 and the steps read the step texts from `STEPS` in `src/gherkin/patterns.t
 
 ## diff: `diff/`
 
-`diff/command.ts` compiles two manifests and judges the version change by semver (`allowsBreaking`). `diff/classify.ts` compares the two models and their applications. A change is `breaking` or `compatible` by the side of the value: callers send the input, and receive the outputs. A rule that accepts less breaks the senders. A rule that accepts more breaks the receivers, unless the manifest has `compatibility: { callers: ignore-unknown }`. For a rule of the form `self >= bound` or `size(self) <= count`, the form gives the direction of a new argument. `enum` and `required` compare their lists. Any other change of an argument, or of the text of a rule, breaks both sides.
+`commands/diff.ts` compiles two manifests and judges the version change by semver (`allowsBreaking`). `diff/classify.ts` compares the two models and their applications. A change is `breaking` or `compatible` by the side of the value: callers send the input, and receive the outputs. A rule that accepts less breaks the senders. A rule that accepts more breaks the receivers, unless the manifest has `compatibility: { callers: ignore-unknown }`. For a rule of the form `self >= bound` or `size(self) <= count`, the form gives the direction of a new argument. `enum` and `required` compare their lists. Any other change of an argument, or of the text of a rule, breaks both sides.
 
 ## The public API: `index.ts`
 

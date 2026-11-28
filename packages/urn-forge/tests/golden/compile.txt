@@ -1,0 +1,54 @@
+$ urn-forge compile
+exit 0
+--- stdout
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+unchanged  generated/domain.generated.ts
+--- stderr
+
+$ urn-forge compile --format json
+exit 0
+--- stdout
+{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"generated/domain.generated.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+--- stderr
+
+$ urn-forge compile
+exit 1
+--- stdout
+domain.manifest.yaml:23  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with
+  fix: Give the rule an argument that its parameters accept, or no argument when the rule has no parameters.
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+--- stderr
+
+$ urn-forge compile --format json
+exit 1
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"rule-argument","severity":"error","file":"domain.manifest.yaml","line":23,"path":["definitions","party_size","rules",0,"minimum"],"message":"minimum: \"one\" is not a number; bound is a number that a value is compared with","fix":"Give the rule an argument that its parameters accept, or no argument when the rule has no parameters."},{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+--- stderr
+
+$ urn-forge compile --manifest generated
+exit 1
+--- stdout
+generated  error  manifest-unreadable  the manifest is a folder, not a file
+  fix: Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.
+--- stderr
+
+$ urn-forge compile --manifest generated --format json
+exit 1
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"manifest-unreadable","severity":"error","file":"generated","message":"the manifest is a folder, not a file","fix":"Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff."}]}
+--- stderr
+
+$ urn-forge compile
+exit 1
+--- stdout
+urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains
+  fix: Change the config to use only the options of defineConfig, with the types that the message names.
+--- stderr
+
+$ urn-forge compile --format json
+exit 1
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"config-invalid","severity":"error","file":"urn-forge.config.ts","message":"config.plugins is not an option; the options are tsconfig, shell, domains","fix":"Change the config to use only the options of defineConfig, with the types that the message names."}]}
+--- stderr

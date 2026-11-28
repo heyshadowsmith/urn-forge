@@ -1,11 +1,11 @@
 /**
  * Gate 4: drift. The generated files are the files that compile gives now, byte for byte, and there
- * is no generated file that compile no longer makes.
+ * is no generated file that compile no longer makes. It reads the plan that the writer of compile follows.
  */
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GeneratedFile } from '../generate/code.js';
-import { listGenerated } from '../write.js';
+import { planGenerated } from '../generate/plan.js';
+import { readGenerated } from '../write.js';
 import { gateOutcome, type GateOutcome, type GateProblem } from './types.js';
 
 function firstDifferentLine(a: string, b: string): number {
@@ -17,17 +17,12 @@ function firstDifferentLine(a: string, b: string): number {
 
 export async function driftGate(outDir: string, files: readonly GeneratedFile[], show: (path: string) => string): Promise<GateOutcome> {
   const problems: GateProblem[] = [];
-  for (const file of files) {
-    const path = join(outDir, file.path);
-    const committed = await readFile(path, 'utf8').catch(() => undefined);
-    if (committed === undefined) problems.push({ code: 'drift', severity: 'error', file: show(path), message: 'the generated file does not exist; run urn-forge compile' });
-    else if (committed !== file.content) {
-      problems.push({ code: 'drift', severity: 'error', file: show(path), line: firstDifferentLine(committed, file.content), message: 'the generated file is not current; run urn-forge compile' });
-    }
-  }
-  const made = new Set(files.map((f) => f.path));
-  for (const name of await listGenerated(outDir)) {
-    if (!made.has(name)) problems.push({ code: 'drift', severity: 'error', file: show(join(outDir, name)), message: 'compile no longer makes this file; run urn-forge compile, which removes it' });
+  for (const entry of planGenerated(await readGenerated(outDir, files), files)) {
+    const file = show(join(outDir, entry.name));
+    if (entry.status === 'write' && entry.existing === undefined) problems.push({ code: 'drift', severity: 'error', file, message: 'the generated file does not exist; run urn-forge compile' });
+    else if (entry.status === 'write') {
+      problems.push({ code: 'drift', severity: 'error', file, line: firstDifferentLine(entry.existing!, entry.content), message: 'the generated file is not current; run urn-forge compile' });
+    } else if (entry.status === 'remove') problems.push({ code: 'drift', severity: 'error', file, message: 'compile no longer makes this file; run urn-forge compile, which removes it' });
   }
   return { ...gateOutcome(4, '', problems), summary: `${files.length} generated file(s) compared byte for byte against ${show(outDir)}`, problems };
 }

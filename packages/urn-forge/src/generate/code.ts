@@ -4,7 +4,7 @@
  * copied into it.
  */
 import { domainUrn, partUrn } from '../urn.js';
-import { readFileSync } from 'node:fs';
+import { asset } from '../assets.js';
 import { propertyType } from '../manifest.js';
 import { variantsOf, type Model } from '../model.js';
 import type { Application } from '../rules.js';
@@ -40,8 +40,14 @@ export function fillMessage(message: string, args: Readonly<Record<string, unkno
 }
 
 /** The declarations of runtime.ts, each with its comment and its name. */
+let declarations: { readonly name: string; readonly text: string }[] | undefined;
+
 function runtimeDeclarations(): { readonly name: string; readonly text: string }[] {
-  const text = readFileSync(new URL('./runtime.ts', import.meta.url), 'utf8').replace(/^\/\*\*[\s\S]*?\*\/\n/, '');
+  return (declarations ??= splitDeclarations());
+}
+
+function splitDeclarations(): { readonly name: string; readonly text: string }[] {
+  const text = asset('runtime.ts').replace(/^\/\*\*[\s\S]*?\*\/\n/, '');
   const chunks: string[][] = [];
   let inComment = false;
   let afterComment = false;

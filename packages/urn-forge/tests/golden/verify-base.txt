@@ -1,0 +1,64 @@
+$ urn-forge verify --base HEAD
+exit 0
+--- stdout
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+gate 1  completeness  PASS  tsc: 0 error(s) over core.ts; core satisfies DomainCore
+gate 2  boundary      PASS  1 core file(s), 0 shell file(s): 0 problem(s)
+gate 3  gherkin       PASS  1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken
+gate 4  drift         PASS  1 generated file(s) compared byte for byte against generated
+gate 5  contract      PASS  the contract keeps each rule, output and scenario of HEAD
+verify passed with 1 warning(s) (gates 1, 2, 3, 4, 5)
+--- stderr
+
+$ urn-forge verify --base HEAD --format json
+exit 0
+--- stdout
+{"ok":true,"gates":[{"domain":"urn:demo:booking","gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"domain":"urn:demo:booking","gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"domain":"urn:demo:booking","gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken"},{"domain":"urn:demo:booking","gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"domain":"urn:demo:booking","gate":5,"name":"contract","pass":true,"summary":"the contract keeps each rule, output and scenario of HEAD"}],"domains":[{"urn":"urn:demo:booking","gates":[{"gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken"},{"gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"gate":5,"name":"contract","pass":true,"summary":"the contract keeps each rule, output and scenario of HEAD"}]}],"warnings":1,"problems":[{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+--- stderr
+
+$ urn-forge verify --base HEAD
+exit 1
+--- stdout
+domain.manifest.yaml:123  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+gate 1  completeness  PASS  tsc: 0 error(s) over core.ts; core satisfies DomainCore
+gate 2  boundary      PASS  1 core file(s), 0 shell file(s): 0 problem(s)
+gate 3  gherkin       PASS  1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken
+gate 4  drift         PASS  1 generated file(s) compared byte for byte against generated
+gate 5  contract      FAIL  3 change(s) make the contract weaker than HEAD, and the version 0.1.0 → 0.1.0 does not allow it
+    domain.manifest.yaml:20  error  removed-rule  the rule maximum is removed from urn:demo:booking:definition:party_size
+      fix: Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.
+    features/seat.feature  error  removed-scenario  the scenario "A confirmed booking is seated" is removed
+      fix: Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.
+    features/seat.feature  error  removed-scenario  1 of the 20 scenarios "A booking that breaks a rule is rejected" are removed
+      fix: Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.
+verify failed: gate 5
+--- stderr
+
+$ urn-forge verify --base HEAD --format json
+exit 1
+--- stdout
+{"ok":false,"gates":[{"domain":"urn:demo:booking","gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"domain":"urn:demo:booking","gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"domain":"urn:demo:booking","gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken"},{"domain":"urn:demo:booking","gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"domain":"urn:demo:booking","gate":5,"name":"contract","pass":false,"summary":"3 change(s) make the contract weaker than HEAD, and the version 0.1.0 → 0.1.0 does not allow it"}],"domains":[{"urn":"urn:demo:booking","gates":[{"gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken"},{"gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"gate":5,"name":"contract","pass":false,"summary":"3 change(s) make the contract weaker than HEAD, and the version 0.1.0 → 0.1.0 does not allow it"}]}],"warnings":1,"problems":[{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":123,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"removed-rule","severity":"error","file":"domain.manifest.yaml","line":20,"domain":"urn:demo:booking","message":"the rule maximum is removed from urn:demo:booking:definition:party_size","fix":"Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version."},{"code":"removed-scenario","severity":"error","file":"features/seat.feature","domain":"urn:demo:booking","message":"the scenario \"A confirmed booking is seated\" is removed","fix":"Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version."},{"code":"removed-scenario","severity":"error","file":"features/seat.feature","domain":"urn:demo:booking","message":"1 of the 20 scenarios \"A booking that breaks a rule is rejected\" are removed","fix":"Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version."}]}
+--- stderr
+
+$ urn-forge verify --base nope
+exit 1
+--- stdout
+domain.manifest.yaml:123  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+gate 1  completeness  PASS  tsc: 0 error(s) over core.ts; core satisfies DomainCore
+gate 2  boundary      PASS  1 core file(s), 0 shell file(s): 0 problem(s)
+gate 3  gherkin       PASS  1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken
+gate 4  drift         PASS  1 generated file(s) compared byte for byte against generated
+gate 5  contract      FAIL  cannot read nope
+    nope  error  base-unreadable  nope is not a commit of this repository: fetch it, with enough history, or give another ref
+      fix: Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.
+verify failed: gate 5
+--- stderr
+
+$ urn-forge verify --base nope --format json
+exit 1
+--- stdout
+{"ok":false,"gates":[{"domain":"urn:demo:booking","gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"domain":"urn:demo:booking","gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"domain":"urn:demo:booking","gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken"},{"domain":"urn:demo:booking","gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"domain":"urn:demo:booking","gate":5,"name":"contract","pass":false,"summary":"cannot read nope"}],"domains":[{"urn":"urn:demo:booking","gates":[{"gate":1,"name":"completeness","pass":true,"summary":"tsc: 0 error(s) over core.ts; core satisfies DomainCore"},{"gate":2,"name":"boundary","pass":true,"summary":"1 core file(s), 0 shell file(s): 0 problem(s)"},{"gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 28 scenario(s), 1/1 operation(s) run, 22 rule(s) broken"},{"gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"},{"gate":5,"name":"contract","pass":false,"summary":"cannot read nope"}]}],"warnings":1,"problems":[{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":123,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"base-unreadable","severity":"error","file":"nope","domain":"urn:demo:booking","message":"nope is not a commit of this repository: fetch it, with enough history, or give another ref","fix":"Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists."}]}
+--- stderr

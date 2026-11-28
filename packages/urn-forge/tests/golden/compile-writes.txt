@@ -1,0 +1,16 @@
+$ urn-forge compile
+exit 0
+--- stdout
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+wrote      generated/domain.generated.ts
+removed    generated/old.generated.ts
+--- stderr
+
+$ urn-forge compile
+exit 0
+--- stdout
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+unchanged  generated/domain.generated.ts
+--- stderr
