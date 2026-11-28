@@ -13,6 +13,7 @@ import { baseContract } from '../verify/base.js';
 import { contractGate } from '../verify/contract.js';
 import { driftGate } from '../verify/drift.js';
 import { gherkinGate } from '../verify/gherkin.js';
+import { summarizeVerify, type DomainOutcomes } from '../verify/summary.js';
 import type { GateOutcome, GateProblem } from '../verify/types.js';
 
 /** The .feature files of a path, and the problems of the path: it does not exist, or it is not a .feature file. */
@@ -37,14 +38,8 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     return report.end(1, { gates: [], domains: [] });
   }
   const show = (path: string): string => display(io, path);
-  const several = results.length > 1;
-  const domains: { urn: string; gates: { gate: number; name: string; pass: boolean; summary: string }[] }[] = [];
-  const failures: string[] = [];
-  // The warnings of the manifest, such as deprecated-use, count with those of the gates.
-  let warnings = results.reduce((n, r) => n + r.compiled.diagnostics.filter((d) => d.severity === 'warning').length, 0);
-  // A problem of the shared shell is shown once, not once for each domain.
-  const shellProblems = new Set<string>();
-  let ran = '';
+  // Gather: the outcomes of the gates of each domain, from its files, TypeScript and git.
+  const gathered: DomainOutcomes[] = [];
   for (const result of results) {
     const d = result.domain;
     const generatedPath = join(d.outDir, GENERATED_FILE);
@@ -52,18 +47,9 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     const program = coreProgram(coreOptions);
     const found = features(d.featuresPath, show);
     const featureFiles = found.files.map((path) => ({ path: show(path), text: readFileSync(path, 'utf8') }));
-    const boundary = boundaryGate({ ...coreOptions, shell: p.shell }, program);
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      {
-        ...boundary,
-        problems: boundary.problems.filter((problem) => {
-          const key = `${problem.code} ${problem.file} ${problem.line ?? ''} ${problem.message}`;
-          if (shellProblems.has(key)) return false;
-          shellProblems.add(key);
-          return true;
-        }),
-      },
+      boundaryGate({ ...coreOptions, shell: p.shell }, program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       await driftGate(d.outDir, result.files, show),
     ];
@@ -81,26 +67,19 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
         }),
       );
     }
-    if (several) report.out(result.urn);
-    for (const outcome of outcomes) {
+    gathered.push({ urn: result.urn, manifestWarnings: result.compiled.diagnostics.filter((x) => x.severity === 'warning').length, outcomes });
+  }
+  // Decide, then render.
+  const summary = summarizeVerify(gathered);
+  for (const d of summary.domains) {
+    if (summary.domains.length > 1) report.out(d.urn);
+    for (const outcome of d.outcomes) {
       report.out(`gate ${outcome.gate}  ${outcome.name.padEnd(12)}  ${outcome.pass ? 'PASS' : 'FAIL'}  ${outcome.summary}`);
-      for (const problem of outcome.problems) {
-        if (problem.severity === 'warning') warnings++;
-        report.problem({ ...problem, domain: result.urn }, '    ');
-      }
+      for (const problem of outcome.problems) report.problem({ ...problem, domain: d.urn }, '    ');
     }
-    domains.push({ urn: result.urn, gates: outcomes.map((o) => ({ gate: o.gate, name: o.name, pass: o.pass, summary: o.summary })) });
-    const failed = outcomes.filter((o) => !o.pass).map((o) => o.gate);
-    if (failed.length > 0) failures.push(several ? `${result.urn} gate ${failed.join(', ')}` : `gate ${failed.join(', ')}`);
-    ran = `gates ${outcomes.map((o) => o.gate).join(', ')}`;
   }
+  const domains = summary.domains.map((d) => ({ urn: d.urn, gates: d.outcomes.map((o) => ({ gate: o.gate, name: o.name, pass: o.pass, summary: o.summary })) }));
   const gates = domains.flatMap((d) => d.gates.map((g) => ({ domain: d.urn, ...g })));
-  const extra = { gates, domains, warnings };
-  if (failures.length > 0) {
-    report.out(`verify failed: ${failures.join('; ')}`);
-    return report.end(1, extra);
-  }
-  const what = several ? `${results.length} domains, ${ran}` : ran;
-  report.out(warnings > 0 ? `verify passed with ${warnings} warning(s) (${what})` : `verify passed (${what})`);
-  return report.end(0, extra);
+  report.out(summary.verdict);
+  return report.end(summary.passed ? 0 : 1, { gates, domains, warnings: summary.warnings });
 }
