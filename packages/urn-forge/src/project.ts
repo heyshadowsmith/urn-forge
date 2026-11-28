@@ -8,6 +8,8 @@ import { CONFIG_FILE, loadConfig, type UrnForgeConfig } from './config.js';
 import { UsageError } from './options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from './report.js';
 import { domainUrn } from './urn.js';
+import { resolveProject, type DomainProject, type Project } from './project-paths.js';
+export type { DomainProject, Project } from './project-paths.js';
 
 /**
  * The key of a path, so that two names of one file or folder are equal: its real path through each
@@ -24,25 +26,6 @@ function samePath(path: string): string {
   const real = join(realpathSync.native(existing), ...rest);
   return process.platform === 'darwin' || process.platform === 'win32' ? real.toLowerCase() : real;
 }
-
-/** One domain of a project, with its paths resolved. */
-export interface DomainProject {
-  readonly manifestPath: string;
-  readonly outDir: string;
-  readonly corePath: string;
-  readonly featuresPath: string;
-}
-
-export interface Project {
-  readonly configPath: string;
-  readonly base: string;
-  readonly tsconfigPath: string;
-  readonly shell: readonly string[];
-  readonly domains: readonly DomainProject[];
-}
-
-/** The flags that name the paths of one domain. */
-const DOMAIN_FLAGS = ['manifest', 'out', 'core', 'features'] as const;
 
 export async function project(io: CliIo, report: Report, values: Record<string, string | undefined>): Promise<Project | undefined> {
   const configPath = values['config'] ? resolve(io.cwd, values['config']) : join(io.cwd, CONFIG_FILE);
@@ -61,47 +44,13 @@ export async function project(io: CliIo, report: Report, values: Record<string, 
     }
     config = loaded.config;
   }
-  const domains = config.domains ?? [{}];
-  const flags = DOMAIN_FLAGS.filter((flag) => values[flag] !== undefined);
-  if (flags.length > 0 && domains.length > 1) {
-    throw new UsageError(`--${flags[0]} names the path of one domain, and the config has ${domains.length} domains: change the config`);
+  const resolved = resolveProject(config, values, { cwd: io.cwd, configPath, same: samePath, show: (path) => display(io, path) });
+  if ('usage' in resolved) throw new UsageError(resolved.usage);
+  if ('problems' in resolved) {
+    for (const message of resolved.problems) report.problem({ code: 'config-invalid', severity: 'error', file: display(io, configPath), message });
+    return undefined;
   }
-  // A path of the config is relative to the config; a path of a flag to the working directory.
-  const base = dirname(configPath);
-  const path = (flag: string | undefined, option: string | undefined, fallback: string): string =>
-    flag !== undefined ? resolve(io.cwd, flag) : resolve(base, option ?? fallback);
-  const resolved: DomainProject[] = domains.map((d) => ({
-    manifestPath: path(values['manifest'], d.manifest, 'domain.manifest.yaml'),
-    outDir: path(values['out'], d.out, 'src/generated'),
-    corePath: path(values['core'], d.core, 'src/core.ts'),
-    featuresPath: path(values['features'], d.features, 'features'),
-  }));
-  // Two domains must not share a manifest, a folder of generated files or a folder of scenarios.
-  const clashes: [keyof DomainProject, string][] = [
-    ['manifestPath', 'read the manifest'],
-    ['outDir', 'write to'],
-    ['featuresPath', 'read the scenarios of'],
-  ];
-  let clash = false;
-  for (const [key, what] of clashes) {
-    const seen = new Set<string>();
-    for (const d of resolved) {
-      const value = d[key] as string;
-      if (seen.has(samePath(value))) {
-        report.problem({ code: 'config-invalid', severity: 'error', file: display(io, configPath), message: `two domains ${what} ${display(io, value)}; give each domain its own` });
-        clash = true;
-      }
-      seen.add(samePath(value));
-    }
-  }
-  if (clash) return undefined;
-  return {
-    configPath,
-    base,
-    tsconfigPath: path(values['tsconfig'], config.tsconfig, 'tsconfig.json'),
-    shell: (config.shell ?? []).map((s) => resolve(base, s)),
-    domains: resolved,
-  };
+  return resolved.project;
 }
 
 export interface CompiledDomain {
