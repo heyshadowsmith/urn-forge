@@ -1,0 +1,45 @@
+$ urn-forge compile --manfest x
+exit 2
+--- stdout
+--- stderr
+urn-forge compile: unknown option --manfest; did you mean --manifest?
+Run urn-forge compile --help for its options.
+
+$ urn-forge compile --manfest x --format json
+exit 2
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"usage","severity":"error","message":"unknown option --manfest; did you mean --manifest?","fix":"Run urn-forge --help, and call the command with the arguments and options that it shows."}]}
+--- stderr
+
+$ urn-forge verify --base
+exit 2
+--- stdout
+--- stderr
+urn-forge verify: --base needs a value
+Run urn-forge verify --help for its options.
+
+$ urn-forge verify --base --format json
+exit 2
+--- stdout
+{"ok":false,"gates":[],"domains":[],"warnings":0,"problems":[{"code":"usage","severity":"error","message":"--base needs a value","fix":"Run urn-forge --help, and call the command with the arguments and options that it shows."}]}
+--- stderr
+
+$ urn-forge diff one.yaml
+exit 2
+--- stdout
+--- stderr
+urn-forge diff: takes two manifests: urn-forge diff <old manifest> <new manifest>
+Run urn-forge diff --help for its options.
+
+$ urn-forge diff one.yaml --format json
+exit 2
+--- stdout
+{"ok":false,"changes":[],"problems":[{"code":"usage","severity":"error","message":"takes two manifests: urn-forge diff <old manifest> <new manifest>","fix":"Run urn-forge --help, and call the command with the arguments and options that it shows."}]}
+--- stderr
+
+$ urn-forge build
+exit 2
+--- stdout
+--- stderr
+urn-forge: unknown command build
+Run urn-forge --help for the commands.
