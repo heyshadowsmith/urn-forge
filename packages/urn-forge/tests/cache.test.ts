@@ -78,6 +78,27 @@ describe('the cache of gate 1', () => {
     expect(JSON.parse(readFileSync(join(CACHE(dir), file!), 'utf8'))).toBeTypeOf('object');
   });
 
+  it('keeps one cache for each core, and finds a type error in the second after warm runs', async () => {
+    const dir = mkdtempSync(join(FIXTURES, '.cli-'));
+    dirs.push(dir);
+    for (const name of ['booking', 'second']) {
+      mkdirSync(join(dir, name));
+      for (const part of ['core.ts', 'domain.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
+    }
+    edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+    const domain = (name: string): string => `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    writeFileSync(join(dir, 'urn-forge.config.ts'), `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`);
+    mkdirSync(join(dir, 'node_modules'));
+    await main(['compile'], { cwd: dir, stdout: () => {}, stderr: () => {} });
+    expect((await verify(dir)).code).toBe(0);
+    expect((await verify(dir)).code).toBe(0);
+    expect(cacheFiles(dir)).toHaveLength(2);
+    edit(join(dir, 'second', 'core.ts'), (t) => `${t}\nexport const wrong: number = 'text';\n`);
+    const r = await verify(dir);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/second\/core\.ts:\d+ {2}error {2}type-error {2}TS2322/);
+  });
+
   // Guards, which pass with no cache too: the cache must not change them.
   it('ignores a cache folder that cannot be written', async () => {
     const dir = project();
