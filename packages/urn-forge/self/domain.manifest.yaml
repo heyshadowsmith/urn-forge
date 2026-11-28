@@ -9,7 +9,7 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
-  version: 0.2.5
+  version: 0.2.6
 
 definitions:
   # 1. The vocabulary
@@ -1609,7 +1609,7 @@ operations:
                 commands: [verify]
                 fix: Run urn-forge compile, and do not edit a generated file by hand.
               base-unreadable:
-                meaning: "Gate 5: the folder is not in a git repository, or the ref is not a commit"
+                meaning: "Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref"
                 severity: error
                 commands: [verify]
                 fix: Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.

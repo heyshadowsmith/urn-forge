@@ -69,7 +69,7 @@ export const CODES = {
   drift: { meaning: 'Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it', severity: 'error', commands: ['verify'], fix: 'Run urn-forge compile, and do not edit a generated file by hand.' },
 
   // Gate 5: the contract against the base.
-  'base-unreadable': { meaning: 'Gate 5: the folder is not in a git repository, or the ref is not a commit', severity: 'error', commands: ['verify'], fix: 'Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.' },
+  'base-unreadable': { meaning: 'Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref', severity: 'error', commands: ['verify'], fix: 'Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.' },
   'removed-rule': { meaning: 'Gate 5: a rule of the base is gone', severity: 'by-version', commands: ['verify'], fix: 'Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.' },
   'wider-rule': { meaning: 'Gate 5: a rule accepts more than at the base', severity: 'by-version', commands: ['verify'], fix: 'Put the argument or the text of the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.' },
   'removed-output': { meaning: 'Gate 5: an output of the base is gone', severity: 'by-version', commands: ['verify'], fix: 'Put the output back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.' },

@@ -1,51 +1,19 @@
 /** `urn-forge verify`: compiles each domain in memory and runs the gates. */
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
-import { compileManifest, GENERATED_FILE } from '../compile.js';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { GENERATED_FILE } from '../compile.js';
+import { gitTree } from '../git.js';
 import { filesUnder } from '../files.js';
 import { parseOptions, UsageError } from '../options.js';
-import { compileProject, project, type DomainProject } from '../project.js';
+import { compileProject, project } from '../project.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
 import { completenessGate, coreProgram } from '../verify/completeness.js';
-import { contractGate, type ContractGateInput } from '../verify/contract.js';
+import { baseContract } from '../verify/base.js';
+import { contractGate } from '../verify/contract.js';
 import { driftGate } from '../verify/drift.js';
 import { gherkinGate } from '../verify/gherkin.js';
 import type { GateOutcome, GateProblem } from '../verify/types.js';
-
-/** The contract at a git ref: the manifest and the features of a domain at their paths of the working tree. */
-function baseContract(io: CliIo, d: DomainProject, ref: string): ContractGateInput['old'] {
-  const git = (args: string[]): string =>
-    execFileSync('git', args, { cwd: dirname(d.manifestPath), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
-  let root: string;
-  try {
-    root = git(['rev-parse', '--show-toplevel']).trim();
-  } catch {
-    return { problem: 'the manifest is not in a git repository' };
-  }
-  try {
-    git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-  } catch {
-    return { problem: `${ref} is not a commit of this repository: fetch it, with enough history, or give another ref` };
-  }
-  // Paths in the tree of a commit are relative to the root, with forward slashes.
-  const real = (path: string): string => (existsSync(path) ? realpathSync(path) : path);
-  const inTree = (path: string): string => relative(real(root), real(path)).split('\\').join('/');
-  let text: string;
-  try {
-    text = git(['show', `${ref}:${inTree(d.manifestPath)}`]);
-  } catch {
-    return { nothing: `the manifest is new since ${ref}` };
-  }
-  const compiled = compileManifest(text);
-  if (!compiled.model) return { nothing: `the manifest at ${ref} does not compile` };
-  const names = git(['ls-tree', '-r', '--full-tree', '--name-only', ref, '--', inTree(d.featuresPath)])
-    .split('\n')
-    .filter((name) => name.endsWith('.feature'));
-  const features = names.map((name) => ({ path: display(io, join(root, name)), text: git(['show', `${ref}:${name}`]) }));
-  return { side: { model: compiled.model, applications: compiled.applications }, features };
-}
 
 /** The .feature files of a path, and the problems of the path: it does not exist, or it is not a .feature file. */
 function features(path: string, show: (path: string) => string): { files: string[]; problems: GateProblem[] } {
@@ -104,7 +72,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
       outcomes.push(
         contractGate({
           base: values['base'],
-          old: baseContract(io, d, values['base']),
+          old: baseContract(gitTree(dirname(d.manifestPath)), { manifest: d.manifestPath, features: d.featuresPath }, values['base'], show),
           next: { side: { model: result.compiled.model, applications: result.compiled.applications }, features: featureFiles },
           at: (path) => {
             const line = lineOf(result.text, path);
