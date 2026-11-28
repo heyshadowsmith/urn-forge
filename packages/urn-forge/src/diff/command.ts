@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseOptions, UsageError } from '../options.js';
-import { display, showDiagnostics, unreadable, type CliIo, type Report } from '../cli.js';
+import { display, showDiagnostics, unreadable, type CliIo, type Report } from '../report.js';
 import { compileManifest } from '../compile.js';
 import { decide } from '../self.js';
 import { classify, type Change } from './classify.js';

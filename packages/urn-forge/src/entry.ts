@@ -2,7 +2,7 @@
  * The entry of the bin. A command line with no command of urn-forge is answered here, with the usage and
  * the version alone; a command loads the CLI and its own modules only then.
  */
-import type { CliIo } from './cli.js';
+import type { CliIo } from './report.js';
 import { answerWithoutCommand } from './usage.js';
 
 export async function run(argv: readonly string[], io?: CliIo): Promise<number> {
