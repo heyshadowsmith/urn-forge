@@ -63,6 +63,7 @@ Changes from the plan:
 
 - **A handler of a signal needs an event loop that turns.** The first handlers did nothing: both scripts ran each command with a synchronous call, so Node ran the handler only after the script ended, and a handler of SIGINT would even have kept Ctrl-C from stopping the script. The slow commands of both scripts now run asynchronously. A run of the tarball test, stopped with SIGTERM during `npm run verify`, removed its folder and ended with exit 143.
 - **The tarball test read the name of the tarball from stdout and stderr.** The asynchronous `run` first joined the two streams, so the name came from a line of npm's notices. It reads stdout alone.
+- **The first macOS run found a test of one system.** The test of a full stdout wrote to `/dev/full`, which macOS does not have, so `sh` refused the redirection before urn-forge ran. It now opens stdout for reading only (`1</dev/null`), so each write fails on Linux and on macOS, through the same handler. With the message of the handler removed, the test fails.
 - **An anchor and its alias still work.** They are plain data; only the merge key `<<` builds a map from another map.
 
 The sabotages, each caught:
@@ -70,4 +71,4 @@ The sabotages, each caught:
 1. A Promise accepted as the config → the test of D9.
 2. Merge keys on, and no check of `<<` → the test of the merge key.
 3. Gate 2 counted before the shared problems are removed → its unit test, and the golden case of two domains.
-4. A test that passes only where the file system keeps case → the macOS run of CI on the pull request of this plan.
+4. A test that runs only on one system → the macOS run of CI, which failed the test of `/dev/full` (see above).
