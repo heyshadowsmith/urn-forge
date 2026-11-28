@@ -55,7 +55,9 @@ const isTexts = (value: unknown): boolean => Array.isArray(value) && value.every
 
 /** The problems of a config, as messages. */
 export function configProblems(config: unknown): string[] {
-  if (!isRecord(config)) return ['the config must be an object: export default defineConfig({ … })'];
+  // A plain object only: a Promise, a class instance or a function has no options to read.
+  const proto = isRecord(config) ? Object.getPrototypeOf(config) : undefined;
+  if (!isRecord(config) || (proto !== Object.prototype && proto !== null)) return ['the config must be a plain object: export default defineConfig({ … })'];
   const problems: string[] = [];
   for (const key of Object.keys(config)) {
     if (REMOVED[key]) problems.push(REMOVED[key]);

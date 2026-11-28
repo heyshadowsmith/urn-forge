@@ -9,7 +9,7 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
-  version: 0.2.6
+  version: 0.2.7
 
 definitions:
   # 1. The vocabulary
@@ -1442,7 +1442,7 @@ operations:
                 meaning: The config does not load, or an option is unknown or of the wrong type
                 severity: error
                 commands: [compile, verify]
-                fix: Change the config to use only the options of defineConfig, with the types that the message names.
+                fix: "Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types."
               manifest-unreadable:
                 meaning: The manifest file does not exist, or cannot be read
                 severity: error

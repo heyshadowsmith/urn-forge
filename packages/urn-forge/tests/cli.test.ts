@@ -157,7 +157,7 @@ describe('the command line', () => {
     edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace("  domains:", "  plugins: [],\n  domains:") );
     expect((await run(dir, ['compile'])).out).toEqual([
       'urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains',
-      '  fix: Change the config to use only the options of defineConfig, with the types that the message names.',
+      '  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
     ]);
   });
 

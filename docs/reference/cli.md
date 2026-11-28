@@ -3,7 +3,7 @@
 Run `npx urn-forge <command>` in a project where urn-forge is installed. This is the output of `npx urn-forge --help`:
 
 ```
-urn-forge 0.2.6: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.2.7: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>]

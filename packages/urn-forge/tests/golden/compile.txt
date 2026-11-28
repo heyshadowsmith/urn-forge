@@ -44,11 +44,11 @@ $ urn-forge compile
 exit 1
 --- stdout
 urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains
-  fix: Change the config to use only the options of defineConfig, with the types that the message names.
+  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.
 --- stderr
 
 $ urn-forge compile --format json
 exit 1
 --- stdout
-{"ok":false,"files":[],"problems":[{"code":"config-invalid","severity":"error","file":"urn-forge.config.ts","message":"config.plugins is not an option; the options are tsconfig, shell, domains","fix":"Change the config to use only the options of defineConfig, with the types that the message names."}]}
+{"ok":false,"files":[],"problems":[{"code":"config-invalid","severity":"error","file":"urn-forge.config.ts","message":"config.plugins is not an option; the options are tsconfig, shell, domains","fix":"Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types."}]}
 --- stderr
