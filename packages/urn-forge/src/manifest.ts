@@ -2,7 +2,7 @@
  * Reads the YAML of a manifest into its parts, and checks the shape of each part: the keys, and the
  * type of each value. Names between the parts are checked later, in the model.
  */
-import { isMap, parseDocument } from 'yaml';
+import { isMap, isNode, isScalar, LineCounter, parseDocument, visit } from 'yaml';
 import type { Diagnostics, Path } from './diagnostics.js';
 
 /** The types of JSON Schema. A definition can also name another definition as its type. */
@@ -188,13 +188,42 @@ function show(path: Path): string {
   return path.length === 0 ? 'the manifest' : path.join('.');
 }
 
+const CORE_TAGS = new Set(['str', 'int', 'float', 'bool', 'null', 'map', 'seq'].map((tag) => `tag:yaml.org,2002:${tag}`));
+
+/**
+ * Whether a manifest is plain data: each tag of the core schema, each key a scalar, and no merge key. Each
+ * other construct is one manifest-shape problem at its line, before the document becomes values, so that it
+ * gives no cascade of problems of its parts, and Node no warning.
+ */
+function plainData(document: ReturnType<typeof parseDocument>, lines: LineCounter, diagnostics: Diagnostics): boolean {
+  let plain = true;
+  const at = (node: unknown): number | undefined => (isNode(node) && node.range ? lines.linePos(node.range[0]).line : undefined);
+  const problem = (node: unknown, message: string): void => {
+    diagnostics.error('manifest-shape', [], message, at(node));
+    plain = false;
+  };
+  visit(document, {
+    Pair(_, pair) {
+      if (!isScalar(pair.key)) problem(pair.key, 'a key must be a name, not a list or a map');
+      else if (pair.key.value === '<<') problem(pair.key, 'YAML merge keys (<<) are not allowed in a manifest; write the keys out');
+    },
+    Node(_, node) {
+      if (node.tag !== undefined && !CORE_TAGS.has(node.tag)) problem(node, `${node.tag.replace('tag:yaml.org,2002:', '!!')} is not a tag of a manifest; write the value as text, a number, a boolean, a list or a map`);
+    },
+  });
+  return plain;
+}
+
 /** Reads the parts of a manifest. Undefined when the YAML does not parse or the header is wrong. */
 export function readManifest(text: string, diagnostics: Diagnostics, options: { readonly ruleName?: RegExp } = {}): ManifestDecl | undefined {
-  const document = parseDocument(text, { uniqueKeys: true });
+  const lines = new LineCounter();
+  // The core schema of YAML 1.2, with no merge keys: a manifest is data, as JSON is.
+  const document = parseDocument(text, { uniqueKeys: true, schema: 'core', merge: false, lineCounter: lines, logLevel: 'error' });
   if (document.errors.length > 0) {
     for (const error of document.errors) diagnostics.error('yaml-syntax', [], error.message.split('\n')[0]!, error.linePos?.[0]?.line);
     return undefined;
   }
+  if (!plainData(document, lines, diagnostics)) return undefined;
   if (!isMap(document.contents)) {
     diagnostics.error('manifest-shape', [], 'the manifest must be a map');
     return undefined;
