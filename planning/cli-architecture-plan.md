@@ -62,3 +62,32 @@ Not in this plan: declaring these decisions in `self/`, as operations with scena
 - **The golden test is only as good as its cases.** A path of the output that no case reaches can change without a word. The existing tests of `cli.test.ts`, `bin.test.ts` and `domains.test.ts` pin more lines, and they stay.
 - **A temporary file in the out folder.** If `compile` stops between the write and the rename, a temporary file stays. Its name does not end in `.generated.ts`, so gate 4 and the writer do not take it as a generated file. The next `compile` removes it.
 - **Most of the diff is moves.** Steps 2 and 3 are moves, with no change to the code that moves, so that a reviewer can read them as moves.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | `tests/golden.test.ts`: the text and the JSON of `compile`, `verify`, `diff`, `init` and a wrong command line over 10 cases, in `tests/golden/`. The test of direct calls reads each file of `src/` |
+| 2 | `src/report.ts`: `CliIo`, `Problem`, `Report`, `display`, `lineOf`, `showDiagnostics`, `unreadable` and `fixFor`. `Report` has no `domain` field |
+| 3 | `src/commands/`: `compile.ts`, `verify.ts`, `diff.ts` (from `diff/command.ts`) and `init.ts`; `src/project.ts`. `cli.ts` has 77 lines, not 542 |
+| 4 | `resolveProject` in `src/project-paths.ts`, with one result: the project, a usage error, or the clashes |
+| 5 | `src/git.ts` and `baseContract` in `src/verify/base.ts`, over a `TreeReader`. A read that fails is `base-unreadable`, and its meaning says so; 0.2.6 |
+| 6 | `summarizeVerify` in `src/verify/summary.ts` |
+| 7 | `planGenerated` in `src/generate/plan.ts`, which the writer and gate 4 follow. The writer writes through a temporary file and a rename, and removes a temporary file that a stopped `compile` left |
+| 8 | `planInit` in `src/init.ts`, and `src/assets.ts`, which reads each file of the package once |
+| 9 | `contributing/architecture.md` has a table of the modules of the CLI, and `add-a-diagnostic.md` names `report.ts` for `lineOf` |
+
+Changes from the plan:
+
+- **The pure decisions are in their own modules,** not in `project.ts` and `write.ts`, which read files: `project-paths.ts` and `generate/plan.ts`. `planInit` stays in `init.ts`, as the gathering of `initProject` is ten lines.
+- **The writer takes its file operations as an argument,** so that a test records each write and rename (sabotage 3). The default is the file system.
+- **Sabotage 1 found a weak golden case.** The shell file of the case of two domains called only the core of the first domain, so the second domain never reported its problem, and the case did not reach the step that keeps a shared problem once. The file now also has `@ts-nocheck`, which gate 2 of each domain finds.
+- **Found, and not changed:** in the case of two domains, the summary of gate 2 of the second domain says "1 problem(s)" and lists none, as its problem is shown under the first domain. This plan changes no output, so `tests/golden/verify-domains.txt` records it. A later change can count the problems after `summarizeVerify`.
+
+The sabotages, each caught:
+
+1. `summarizeVerify` keeps each shared shell problem → its unit test, and (after the change above) the golden case of two domains.
+2. A `GitReadError` that escapes `baseContract` → the test of gate 5 with a reader in memory.
+3. The writer writes in place → the test of the writer, which records each write and rename.
+4. A problem of a gate without its domain → 4 golden cases, by the `domain` of each JSON problem.
+5. `resolveProject` resolves a flag against the config folder → its unit test.

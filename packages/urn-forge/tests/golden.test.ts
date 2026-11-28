@@ -57,8 +57,8 @@ function twoDomains(): string {
     join(dir, 'urn-forge.config.ts'),
     `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  shell: ['shell.ts'],\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
-  // One shell file that calls each core directly: its problem is shown once, not once for each domain.
-  writeFileSync(join(dir, 'shell.ts'), "import { core } from './booking/core.js';\n\nexport const seated = core.seat_booking;\n");
+  // One shell file of both domains, with a suppressed check that the gate 2 of each domain finds: it is shown once.
+  writeFileSync(join(dir, 'shell.ts'), "// @ts-nocheck\nimport { core } from './booking/core.js';\n\nexport const seated = core.seat_booking;\n");
   return dir;
 }
 

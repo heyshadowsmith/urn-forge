@@ -37,7 +37,7 @@ Do not check a problem in a later stage if an earlier stage can find it. For exa
 
 ## Write the check
 
-1. Give the most exact path: the keys and the list indexes of the part, such as `['definitions', 'booking', 'rules', 1]`. The CLI finds the line of the path with `lineOf` in `src/cli.ts`. If a key does not exist, it uses the nearest part that exists.
+1. Give the most exact path: the keys and the list indexes of the part, such as `['definitions', 'booking', 'rules', 1]`. The CLI finds the line of the path with `lineOf` in `src/report.ts`. If a key does not exist, it uses the nearest part that exists.
 2. Write the message in the style of the other messages:
    - Start with a lowercase letter, and name the part near the start. Do not put a period at the end.
    - Tell what is wrong, then what to write, after a semicolon: `the identifier weight_grams is optional; list it in the required rule of quote`.
