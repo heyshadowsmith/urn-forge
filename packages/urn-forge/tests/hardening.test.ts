@@ -12,7 +12,7 @@ import { summarizeVerify } from '../src/verify/summary.js';
 import type { GateOutcome, GateProblem } from '../src/verify/types.js';
 
 /** A finding of the plan that is not fixed yet: it.fails until its step, then it. */
-const target = { config: it, yaml: it, count: it.fails };
+const target = { config: it, yaml: it, count: it };
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const BIN = fileURLToPath(new URL('../bin/urn-forge.js', import.meta.url));
