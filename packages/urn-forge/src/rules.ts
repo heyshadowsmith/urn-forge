@@ -4,7 +4,7 @@
  * rule is typed where it is used: `self` is the definition's value; `input` and `output` are the
  * operation's objects. A rule with a parameter's name reads the argument.
  */
-import { readFileSync } from 'node:fs';
+import { asset } from './assets.js';
 import { BOOL, checkRule, DOUBLE, INT, STRING, type CelType, type PropertyType, type Scope } from './cel/check.js';
 import type { Expr } from './cel/parse.js';
 import { Diagnostics, type Path } from './diagnostics.js';
@@ -17,7 +17,7 @@ let standardSet: { readonly model: Model; readonly applications: readonly Applic
 function loadStandard(): NonNullable<typeof standardSet> {
   if (standardSet) return standardSet;
   const diagnostics = new Diagnostics();
-  const text = readFileSync(new URL('./standard.manifest.yaml', import.meta.url), 'utf8');
+  const text = asset('standard.manifest.yaml');
   const decl = readManifest(text, diagnostics, { ruleName: RULE_NAME });
   const model = decl ? buildModel(decl, diagnostics) : undefined;
   if (!model || diagnostics.hasErrors) throw new Error(`the standard set has problems: ${JSON.stringify(diagnostics.list)}`);
