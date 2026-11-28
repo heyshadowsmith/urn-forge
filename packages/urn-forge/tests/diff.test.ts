@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { compileManifest } from '../src/index.js';
 import { classify } from '../src/diff/classify.js';
-import { allowsBreaking } from '../src/diff/command.js';
+import { allowsBreaking } from '../src/diff/versions.js';
 
 const BASE = `manifest:
   namespace: demo

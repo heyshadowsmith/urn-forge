@@ -9,10 +9,7 @@ import { parseOptions, UsageError } from '../options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from '../report.js';
 import { compileManifest } from '../compile.js';
 import { decide } from '../self.js';
-import { classify, type Change } from './classify.js';
-
-export { allowsBreaking } from './versions.js';
-import { allowsBreaking } from './versions.js';
+import { classify, type Change } from '../diff/classify.js';
 
 export async function diffCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseOptions('diff', argv);
