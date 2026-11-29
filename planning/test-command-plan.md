@@ -156,7 +156,7 @@ These codes go in `src/codes.ts`, `AGENTS.md`, `docs/reference/cli.md` and `self
 | 1 | A new command, or a flag of `verify`? | **A new command, `test`** | `verify` runs no code of the project today, and its help says that it writes nothing and only compiles. A flag would change that promise. A CI job runs `verify` and then `test`, and each one fails with its own codes |
 | 2 | Which Cucumber? | **The one that urn-forge depends on (`^13.3.0`), through `@cucumber/cucumber/api`** | It is the copy that `registerSteps` uses, so the steps and the runner are always the same copy. The project needs no Cucumber of its own |
 | 3 | The support code of the project | **`test` loads none.** It registers the seven steps of urn-forge only | Gate 3 reads only these steps, and it skips each other step without a problem. Thus a step of the project passes `verify` but proves nothing about the contract. `test` reports it as `undefined-step`. A project that needs its own steps keeps `cucumber-js`, which still works. The steps of the project in `features/support/` would also register the same steps two times, and Cucumber would refuse them as ambiguous |
-| 4 | One domain after another: in one process, or in a child process for each domain? | **Spike first, then choose.** The recommendation is a child process for each domain when there is more than one domain | The steps of Cucumber register into one library for each process, and Node keeps a module in its cache after its first import. A second domain in the same process could see the steps or the core of the first one. A child process is simple and isolates each core. The cost is about 300 ms for each extra domain, to measure in the spike. One domain runs in the process of the CLI |
+| 4 | One domain after another: in one process, or in a child process for each domain? | **One process, with one support library for each domain** (the spike, below) | `runCucumber` takes a support library that is already built, for several runs in one process. `test` resets the builder of Cucumber, registers the steps of the domain, and builds its library. The steps of a domain hold its own generated file and core, so they do not match in another domain. A child process costs about 500 ms for each domain |
 | 5 | How does `test` know that a failure is a `ContractViolation`? | **`test` keeps the last result of each scenario.** It registers the steps with a `run` and a `check` that record the result, as the scenario runs | The message of the error of a step is text for a person. The result has the `kind` and the `failures` as data, so the code and the rule come from the data and not from a parse of a message |
 | 6 | Must the generated file be current? | **Yes. `test` fails the domain with `drift` before it runs a scenario** | Without this check, a change to the manifest without `compile` runs the scenarios against the old harness. The check costs one compile in memory, which `verify` already does |
 | 7 | Filters | **`--name <pattern>` only** | `--name` is the filter that an agent needs to run again one failed scenario. Tags, line numbers and `--domain` can come later. `--domain` is already an option of `init`, with another meaning |
@@ -165,6 +165,33 @@ These codes go in `src/codes.ts`, `AGENTS.md`, `docs/reference/cli.md` and `self
 | 10 | `urn-forge init` | **Write no Cucumber glue. Set `test:features` to `urn-forge test`** | The starter then has three fewer files, and the hazard of `npx cucumber-js` goes away for each new project |
 | 11 | A project that already uses `cucumber-js` | **No change, and no warning** | `urn-forge/cucumber` and `urn-forge/register-tsx` stay. A later plan can mark them as deprecated, after `test` has had one release |
 | 12 | Version | **0.3.0** | The command is new, and the files of `init` change |
+
+## The spike (step 1)
+
+A script ran the booking fixture and `self/` one after the other, in one process, with a support library built in memory for each: `supportCodeLibraryBuilder.reset`, `registerSteps`, `supportCodeLibraryBuilder.finalize`, then `runCucumber` with that library as `support`.
+
+| Measure | Result |
+| --- | --- |
+| The booking fixture | Passed: 87 steps, 112 ms to run |
+| `self/` | Passed: 672 steps, 238 ms to load its core and generated file, 234 ms to run |
+| The two domains | 590 ms in all |
+| The library of the booking fixture on the features of `self/` | Failed, as it must: its steps know only the operations of the booking fixture |
+| A child process that loads tsx and the API of Cucumber | 465 to 548 ms, before it loads a domain |
+
+Thus each domain runs in the process of the CLI.
+A formatter of Cucumber needs a real stream as its stdout, so `test` gives it a stream that drops its output, and reads the messages of the run.
+
+## Corrections after the review
+
+- No tutorial is left in the repository.
+  The acceptance runs `test` on the booking fixture, the starter of `init` and `self/`.
+- `tests/fixtures/` has one domain.
+  The test of two domains adds a second fixture domain, with other operations, in one config with the booking fixture.
+- Tablekeeper is not in this repository.
+  The test of speed uses the 224 scenarios of `self/`.
+- The tarball test installs with npm today.
+  It also installs with pnpm where pnpm is available, through corepack.
+- The build is one pull request: this plan, then one commit for each step.
 
 ## Scope
 
@@ -185,11 +212,11 @@ These codes go in `src/codes.ts`, `AGENTS.md`, `docs/reference/cli.md` and `self
 
 ## Steps
 
-Each step is one PR of under 250 lines, with its tests.
+One pull request, with one commit for each step, each with its tests.
 
 | # | Step | Depends |
 | --- | --- | --- |
-| 1 | Spike for decision 4: run two domains of `tests/fixtures/` in one process and in child processes. Measure the time, and look for steps or modules that leak from one domain to the next. Write the result in this plan | |
+| 1 | Spike for decision 4: run two domains in one process and in child processes. Measure the time, and look for steps or modules that leak from one domain to the next. Write the result in this plan (done, above) | |
 | 2 | `test` for one domain: the options, the help, the compile and the drift check, the load of the core, the run, and the codes `scenario-failed`, `core-load-failed`, `undefined-step` and `no-scenarios`. Text and JSON output | 1 |
 | 3 | The result of each scenario as data: `contract-violation` and `core-threw`, with the operation, the output and the rule in the message | 2 |
 | 4 | More than one domain, as step 1 decided | 2 |
@@ -199,7 +226,7 @@ Each step is one PR of under 250 lines, with its tests.
 
 ## Acceptance
 
-- `npx urn-forge test` passes in the booking fixture, the starter of `init`, `self/` and each tutorial.
+- `npx urn-forge test` passes in the booking fixture, the starter of `init` and `self/`.
 - The tarball test installs the package with npm and with pnpm, in a project that does not depend on `@cucumber/cucumber`.
   `npx urn-forge test` passes in both, and nothing is downloaded from npm.
 - A golden test for each new code, in text and in JSON.
@@ -211,7 +238,7 @@ Each step is one PR of under 250 lines, with its tests.
   A step of one domain does not match in the other.
 - `urn-forge --help` and `urn-forge test --help` do not load Cucumber or TypeScript.
   The startup test guards this.
-- The 68 scenarios of a project the size of Tablekeeper run in less than 1.5 s on CI.
+- The 224 scenarios of `self/` run in less than 1.5 s on CI.
 
 ## Risks
 
