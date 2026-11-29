@@ -5,11 +5,12 @@
  * would switch the gate off.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { sweepSync, writeAtomicSync } from '../atomic.js';
 import { dirname, join, resolve } from 'node:path';
 import type * as TS from 'typescript';
 import { ts } from '../ts.js';
-import { VERSION } from '../usage.js';
+import { VERSION } from '../version.js';
 import { gateOutcome, type GateOutcome, type GateProblem } from './types.js';
 
 export interface CoreOptions {
@@ -20,6 +21,30 @@ export interface CoreOptions {
   readonly show: (path: string) => string;
   /** The folder of the cache of gate 1, when the project may have one: node_modules/.cache/urn-forge. */
   readonly cacheDir?: string;
+  /**
+   * The files that the programs of one run parsed, by name: the domains of a run share one tsconfig, so the
+   * second domain parses again none of the libraries and types that the first one read.
+   */
+  readonly sourceFiles?: SourceFiles;
+}
+
+/** Parsed files, shared by the programs of one run that have the same compiler options. */
+export type SourceFiles = Map<string, TS.SourceFile>;
+
+/** A host that gives a file parsed before from the shared files, and adds each file that it parses. */
+function sharing(host: TS.CompilerHost, files: SourceFiles | undefined): TS.CompilerHost {
+  if (files === undefined) return host;
+  const parse = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, version, onError, shouldCreate) => {
+    const key = `${name}\0${typeof version === 'object' ? `${version.languageVersion}/${version.impliedNodeFormat}` : version}`;
+    let file = files.get(key);
+    if (file === undefined) {
+      file = parse(name, version, onError, shouldCreate);
+      if (file) files.set(key, file);
+    }
+    return file;
+  };
+  return host;
 }
 
 /** The program of the core, and its diagnostics: from the cache of earlier runs, when there is one. */
@@ -43,9 +68,8 @@ function cacheFile(options: CoreOptions): string | undefined {
 function writeCache(path: string, text: string): void {
   try {
     mkdirSync(dirname(path), { recursive: true });
-    const temporary = `${path}.${process.pid}.tmp`;
-    writeFileSync(temporary, text);
-    renameSync(temporary, path);
+    writeAtomicSync(path, text);
+    sweepSync(dirname(path));
   } catch {
     // The cache only makes verify faster: the next run checks the whole program again.
   }
@@ -54,7 +78,8 @@ function writeCache(path: string, text: string): void {
 /** The program of the core, with the project's tsconfig, or the error of the tsconfig. */
 export function coreProgram(options: CoreOptions): CoreProgram | string {
   const config = ts.readConfigFile(options.tsconfigPath, ts.sys.readFile);
-  if (config.error) return ts.flattenDiagnosticMessageText(config.error.messageText, '\n');
+  // The message names the tsconfig as the output shows each path, not by its absolute path.
+  if (config.error) return ts.flattenDiagnosticMessageText(config.error.messageText, '\n').split(options.tsconfigPath).join(options.show(options.tsconfigPath));
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(options.tsconfigPath));
   const compilerOptions = { ...parsed.options, noEmit: true };
   const file = cacheFile(options);
@@ -62,19 +87,19 @@ export function coreProgram(options: CoreOptions): CoreProgram | string {
     // A cache file that TypeScript cannot read is removed, and the program is checked as if there were none.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return incremental(options.corePath, { ...compilerOptions, incremental: true, tsBuildInfoFile: file });
+        return incremental(options.corePath, { ...compilerOptions, incremental: true, tsBuildInfoFile: file }, options.sourceFiles);
       } catch {
         rmSync(file, { force: true });
       }
     }
   }
-  const program = ts.createProgram({ rootNames: [options.corePath], options: compilerOptions });
+  const program = ts.createProgram({ rootNames: [options.corePath], options: compilerOptions, host: sharing(ts.createCompilerHost(compilerOptions), options.sourceFiles) });
   return { program, diagnostics: () => ts.getPreEmitDiagnostics(program) };
 }
 
 /** The program through TypeScript's incremental builder, which checks again only what changed since the cache. */
-function incremental(corePath: string, options: TS.CompilerOptions): CoreProgram {
-  const host = ts.createIncrementalCompilerHost(options);
+function incremental(corePath: string, options: TS.CompilerOptions, files: SourceFiles | undefined): CoreProgram {
+  const host = sharing(ts.createIncrementalCompilerHost(options), files);
   const builder = ts.createIncrementalProgram({ rootNames: [corePath], options, host });
   return {
     program: builder.getProgram(),
@@ -134,13 +159,12 @@ function satisfyingExports(source: TS.SourceFile, checker: TS.TypeChecker, gener
 }
 
 export function completenessGate(options: CoreOptions, core: CoreProgram | string): GateOutcome {
-  const result = (_pass: boolean, summary: string, problems: GateProblem[]): GateOutcome => gateOutcome(1, summary, problems);
   if (typeof core === 'string') {
-    return result(false, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: core }]);
+    return gateOutcome(1, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: core }]);
   }
   const { program } = core;
   const source = program.getSourceFile(options.corePath);
-  if (!source) return result(false, 'no core', [{ code: 'core-not-found', severity: 'error', file: options.show(options.corePath), message: 'the core file does not exist' }]);
+  if (!source) return gateOutcome(1, 'no core', [{ code: 'core-not-found', severity: 'error', file: options.show(options.corePath), message: 'the core file does not exist' }]);
   const problems: GateProblem[] = core
     .diagnostics()
     .filter((d) => d.category === ts.DiagnosticCategory.Error)
@@ -159,5 +183,5 @@ export function completenessGate(options: CoreOptions, core: CoreProgram | strin
     });
   }
   const errors = problems.length;
-  return result(errors === 0, `tsc: ${errors} error(s) over ${options.show(options.corePath)}${exported.length > 0 ? `; ${exported.join(', ')} satisfies DomainCore` : ''}`, problems);
+  return gateOutcome(1, `tsc: ${errors} error(s) over ${options.show(options.corePath)}${exported.length > 0 ? `; ${exported.join(', ')} satisfies DomainCore` : ''}`, problems);
 }

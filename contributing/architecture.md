@@ -118,10 +118,14 @@ The CLI keeps one rule: a decision is a pure function in a module that reads no 
 | `report.ts` | `CliIo`, `Problem` and `Report`, which writes the problems as text or as one JSON object. Each problem names its domain. A command module imports this, never `cli.ts` |
 | `project.ts`, `project-paths.ts` | `project.ts` reads the config and compiles each domain. `resolveProject` in `project-paths.ts` decides the paths of each domain from the config and the flags, and finds two domains with one path |
 | `verify/summary.ts` | `summarizeVerify` decides the verdict of `verify` from the outcomes of the gates |
+| `diff/summary.ts` | `summarizeDiff` decides the verdict of `diff` from its changes and the judge of the versions |
+| `verify/inputs.ts` | Decides which features path gate 3 can read and where the cache of gate 1 is, from what is on disk, and reads the features |
 | `generate/plan.ts`, `write.ts` | `planGenerated` decides which generated file is current, which to write and which to remove. The writer of `compile` and gate 4 both follow it. `write.ts` writes each file through a temporary file in the same folder and a rename |
+| `atomic.ts` | Writes a file in one step, through a temporary file named after its process and a rename. A sweep removes only the temporary files of a process that is gone. `compile`, `init` and the cache of gate 1 write through it |
 | `verify/base.ts`, `git.ts` | `baseContract` reads the contract at a git ref through a `TreeReader`, which a test gives in memory. `git.ts` is the one module that runs `git` |
 | `init.ts` | `planInit` decides what `init` writes from what is in the folder; `initProject` gathers, plans and writes |
 | `config.ts` | Loads `urn-forge.config.ts` and checks its options (`config-invalid`). A path in the config is relative to the config file |
+| `version.ts` | The version of urn-forge, from `package.json`, with no other import |
 | `assets.ts` | Reads each file of the package once: the standard set, the runtime and the starter |
 
 `tests/starter.test.ts` makes sure that the starter compiles, verifies with no warning, and passes its scenarios.

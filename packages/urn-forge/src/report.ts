@@ -12,6 +12,13 @@ export interface CliIo {
   readonly cwd: string;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
+  /** The environment, which a test gives; process.env when it is absent. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+/** Whether a variable of the environment is on: set, and not empty, 0 or false. */
+export function isOn(value: string | undefined): boolean {
+  return value !== undefined && !['', '0', 'false'].includes(value.toLowerCase());
 }
 
 
@@ -33,6 +40,7 @@ export type Format = 'text' | 'json';
 
 /** The keys of the report of each command, empty: the report of a failure has them too. */
 const EMPTY_REPORT: Readonly<Record<Command, Record<string, unknown>>> = {
+  init: { files: [] },
   compile: { files: [] },
   verify: { gates: [], domains: [], warnings: 0 },
   diff: { changes: [] },
@@ -52,7 +60,7 @@ export class Report {
     private readonly command?: Command,
   ) {}
 
-  private get definition(): 'compile_report' | 'verify_report' | 'diff_report' | undefined {
+  private get definition(): 'init_report' | 'compile_report' | 'verify_report' | 'diff_report' | undefined {
     return this.command && `${this.command}_report`;
   }
 
@@ -148,4 +156,15 @@ export function fixFor(code: Code, severity: 'error' | 'warning', command: Comma
   // self: the fixes of urn-forge's own failures are read directly, so that a fix_of that fails can still be reported.
   if (code === 'internal-contract' || code === 'internal-error') return fixOf(code);
   return decide('fix_of', { code, severity, ...(command ? { command } : {}) }).value.fix;
+}
+
+/** An error of the system, such as ENOENT or EACCES, with the call and the path that failed. */
+export function isSystemError(error: unknown): error is Error & { code: string; syscall?: string; path?: string } {
+  const code = (error as { code?: unknown } | null)?.code;
+  return error instanceof Error && typeof code === 'string' && /^E[A-Z]+$/.test(code);
+}
+
+/** The io-error problem of an error of the system. */
+export function ioProblem(io: CliIo, error: { code: string; syscall?: string; path?: string }): Problem {
+  return { code: 'io-error', severity: 'error', ...(error.path === undefined ? {} : { file: display(io, error.path) }), message: `${error.syscall ?? 'the operation'} failed: ${error.code}` };
 }

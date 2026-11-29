@@ -19,7 +19,7 @@ describe('planInit', () => {
   });
 
   it('writes no file when a file of the starter exists, and keeps the instructions for agents', () => {
-    expect(planInit(input({ present: new Set(['domain.manifest.yaml']) }))).toEqual({ ok: false, message: 'init writes no file: these exist already: domain.manifest.yaml' });
+    expect(planInit(input({ present: new Set(['domain.manifest.yaml']) }))).toEqual({ ok: false, code: 'init-conflict', message: 'init writes no file: these exist already: domain.manifest.yaml' });
     const kept = planInit(input({ present: new Set(['AGENTS.md']) }));
     expect(kept.ok && kept.lines[0]).toBe('kept       AGENTS.md (it exists: point it at node_modules/urn-forge/AGENTS.md)');
   });
@@ -28,6 +28,6 @@ describe('planInit', () => {
     const plan = planInit(input({ packageJson: '{"name":"x","scripts":{"test":"vitest","verify":"old"}}' }));
     expect(plan.ok && JSON.parse(plan.writes.at(-1)!.text).scripts).toEqual({ test: 'vitest', verify: 'urn-forge verify', compile: 'urn-forge compile', 'test:features': 'cucumber-js' });
     expect(plan.ok && plan.lines.at(-1)).toBe('updated    package.json');
-    expect(planInit(input({ packageJson: '[]' }))).toEqual({ ok: false, message: 'init writes no file: package.json must be a JSON object' });
+    expect(planInit(input({ packageJson: '[]' }))).toEqual({ ok: false, code: 'package-json-invalid', message: 'init writes no file: package.json must be a JSON object' });
   });
 });

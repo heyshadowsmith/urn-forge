@@ -8,7 +8,7 @@ const STRING = { type: 'string' } as const;
 const PROJECT = { config: STRING, manifest: STRING, out: STRING } as const;
 
 export const COMMAND_OPTIONS = {
-  init: { namespace: STRING, domain: STRING },
+  init: { namespace: STRING, domain: STRING, format: STRING },
   compile: { ...PROJECT, format: STRING },
   verify: { ...PROJECT, core: STRING, features: STRING, tsconfig: STRING, base: STRING, format: STRING },
   diff: { report: { type: 'boolean' }, format: STRING },
@@ -35,8 +35,11 @@ export function parseOptions<C extends OptionsCommand>(command: C, argv: readonl
   for (const token of parsed.tokens) {
     if (token.kind !== 'option') continue;
     if (seen.has(token.name)) throw new UsageError(`--${token.name} is given two times`);
+    // An empty path is the working directory: --out '' would write to it, and remove its generated files.
+    if (token.value === '') throw new UsageError(`--${token.name} needs a value, not an empty string`);
     seen.add(token.name);
   }
+  if (parsed.positionals.includes('')) throw new UsageError('an argument is an empty string');
   return parsed;
 }
 
@@ -48,8 +51,9 @@ function usageOf(command: OptionsCommand, error: unknown): unknown {
     const raw = /'(-[^']*)'/.exec(message)?.[1] ?? '';
     const name = raw.replace(/^--?/, '').split('=')[0]!;
     const elsewhere = (Object.keys(COMMAND_OPTIONS) as OptionsCommand[]).filter((c) => c !== command && Object.hasOwn(COMMAND_OPTIONS[c], name));
-    if (raw.startsWith('--') && elsewhere.length > 0) return new UsageError(`--${name} is not an option of ${command}; it is an option of ${elsewhere.join(' and ')}`);
-    const near = raw.startsWith('--') ? nearest(name, Object.keys(COMMAND_OPTIONS[command])) : undefined;
+    if (name === 'help' || raw.startsWith('-h=')) return new UsageError(`${raw.split('=')[0]} takes no value`);
+    if (raw.startsWith('--') && elsewhere.length > 0) return new UsageError(`--${name} is not an option of ${command}; it is an option of ${listOf(elsewhere)}`);
+    const near = raw.startsWith('--') ? nearest(name, [...Object.keys(COMMAND_OPTIONS[command]), 'help']) : undefined;
     return new UsageError(`unknown option ${raw}${near ? `; did you mean --${near}?` : ''}`);
   }
   if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
@@ -76,4 +80,9 @@ function nearest(name: string, options: readonly string[]): string | undefined {
   };
   const ranked = options.map((o) => ({ o, d: distance(name, o) })).filter((x) => x.d <= 2).sort((x, y) => x.d - y.d);
   return ranked[0]?.o;
+}
+
+/** A list in words: "a", "a and b", "a, b and c". */
+export function listOf(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }

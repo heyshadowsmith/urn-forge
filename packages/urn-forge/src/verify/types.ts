@@ -25,4 +25,6 @@ export interface GateOutcome {
   readonly pass: boolean;
   readonly summary: string;
   readonly problems: readonly GateProblem[];
+  /** The summary for another count of problems, for a gate whose problems verify can show under another domain. */
+  readonly summaryOf?: (problems: number) => string;
 }

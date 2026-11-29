@@ -4,16 +4,23 @@
  */
 import { answerWithoutCommand, usageLine } from './usage.js';
 import { InternalContractError } from './self.js';
-import { display, Report, type CliIo } from './report.js';
-import { UsageError } from './options.js';
+import { ioProblem, isOn, isSystemError, Report, type CliIo } from './report.js';
+import { UsageError, type OptionsCommand } from './options.js';
 export { VERSION } from './usage.js';
 export { lineOf, Report, type CliIo, type Format, type Problem } from './report.js';
 
-/** The format that a command line asks for, before its options are read: the first --format before --. */
-function formatOf(args: readonly string[]): string {
+/**
+ * The format that a command line asks for, before its options are read: the first --format before --.
+ * Undefined when --format has no value, as in `--manifest --format`: the parser of the options then names
+ * the option that misses its value, here the manifest.
+ */
+function formatOf(args: readonly string[]): string | undefined {
   for (let i = 0; i < args.length && args[i] !== '--'; i++) {
     const arg = args[i]!;
-    if (arg === '--format') return args[i + 1] ?? '';
+    if (arg === '--format') {
+      const value = args[i + 1];
+      return value === undefined || value.startsWith('-') ? undefined : value;
+    }
     if (arg.startsWith('--format=')) return arg.slice('--format='.length);
   }
   return 'text';
@@ -25,14 +32,14 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
   const answered = answerWithoutCommand(argv, io);
   if (answered !== undefined) return answered;
   const [command, ...args] = argv;
-  // --format is an option of compile, verify and diff; the report needs it before the options are read.
-  const asked = command === 'compile' || command === 'verify' || command === 'diff' ? formatOf(args) : 'text';
-  const report = new Report(io, asked === 'json' ? 'json' : 'text', command === 'compile' || command === 'verify' || command === 'diff' ? command : undefined);
+  // --format is an option of each command; the report needs it before the options are read.
+  const asked = formatOf(args);
+  const report = new Report(io, asked === 'json' ? 'json' : 'text', command as OptionsCommand);
   try {
-    if (asked !== 'text' && asked !== 'json') throw new UsageError(`--format must be text or json, not "${asked}"`);
+    if (asked !== undefined && asked !== 'text' && asked !== 'json') throw new UsageError(`--format must be text or json, not "${asked}"`);
     switch (command) {
       case 'init':
-        return await (await import('./commands/init.js')).initCommand(io, args);
+        return await (await import('./commands/init.js')).initCommand(io, report, args);
       case 'compile':
         return await (await import('./commands/compile.js')).compileCommand(io, report, args);
       case 'verify':
@@ -48,8 +55,7 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
       return report.end(3);
     }
     if (isSystemError(error)) {
-      const where = error.path === undefined ? {} : { file: display(io, error.path) };
-      report.problem({ code: 'io-error', severity: 'error', ...where, message: `${error.syscall ?? 'the operation'} failed: ${error.code}` });
+      report.problem(ioProblem(io, error));
       return report.end(1);
     }
     if (error instanceof UsageError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS')) {
@@ -63,15 +69,11 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
     // A failure that urn-forge does not expect: exit 3, with no stack unless URN_FORGE_DEBUG asks for it.
     const message = error instanceof Error ? error.message : String(error);
     report.problem({ code: 'internal-error', severity: 'error', message });
-    if (process.env['URN_FORGE_DEBUG'] && error instanceof Error && error.stack) io.stderr(error.stack);
+    if (isOn((io.env ?? process.env)['URN_FORGE_DEBUG']) && error instanceof Error && error.stack) io.stderr(error.stack);
     return report.end(3);
   }
 }
 
 /** An error of the system, such as ENOENT or EACCES, with the call and the path that failed. */
-function isSystemError(error: unknown): error is { code: string; syscall?: string; path?: string } {
-  const code = (error as { code?: unknown } | null)?.code;
-  return error instanceof Error && typeof code === 'string' && /^E[A-Z]+$/.test(code);
-}
 
 export { UsageError };

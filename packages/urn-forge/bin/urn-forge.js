@@ -16,6 +16,13 @@ for (const stream of [process.stdout, process.stderr]) {
   });
 }
 
-register();
-const { run } = await import('../src/entry.ts');
-process.exitCode = await run(process.argv.slice(2));
+// A broken install (tsx or the entry cannot load) is a failure of urn-forge: exit 3, not a stack and exit 1.
+try {
+  register();
+  const { run } = await import('../src/entry.ts');
+  process.exitCode = await run(process.argv.slice(2));
+} catch (error) {
+  process.stderr.write(`urn-forge: internal-error: cannot load urn-forge: ${error?.message?.split('\n')[0] ?? error}\n`);
+  if (!['', '0', 'false', undefined].includes(process.env.URN_FORGE_DEBUG?.toLowerCase()) && error?.stack) process.stderr.write(`${error.stack}\n`);
+  process.exitCode = 3;
+}

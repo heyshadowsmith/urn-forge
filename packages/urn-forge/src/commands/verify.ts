@@ -1,60 +1,52 @@
 /** `urn-forge verify`: compiles each domain in memory and runs the gates. */
-import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { GENERATED_FILE } from '../compile.js';
 import { gitTree } from '../git.js';
-import { filesUnder } from '../files.js';
 import { parseOptions, UsageError } from '../options.js';
-import { compileProject, project } from '../project.js';
+import { compileProject, project, stopped } from '../project.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
-import { completenessGate, coreProgram } from '../verify/completeness.js';
+import { completenessGate, coreProgram, type SourceFiles } from '../verify/completeness.js';
 import { baseContract } from '../verify/base.js';
 import { contractGate } from '../verify/contract.js';
 import { driftGate } from '../verify/drift.js';
+import { readGenerated } from '../write.js';
 import { gherkinGate } from '../verify/gherkin.js';
 import { summarizeVerify, type DomainOutcomes } from '../verify/summary.js';
-import type { GateOutcome, GateProblem } from '../verify/types.js';
-
-/** The .feature files of a path, and the problems of the path: it does not exist, or it is not a .feature file. */
-function features(path: string, show: (path: string) => string): { files: string[]; problems: GateProblem[] } {
-  const problem = (message: string): GateProblem => ({ code: 'missing-input', severity: 'error', file: show(path), message });
-  if (!existsSync(path)) return { files: [], problems: [problem('the features path does not exist, so gate 3 would read no scenario')] };
-  if (!statSync(path).isDirectory() && !path.endsWith('.feature')) return { files: [], problems: [problem('the features path is a file, and not a .feature file')] };
-  return { files: filesUnder(path, (name) => name.endsWith('.feature')).sort(), problems: [] };
-}
+import { cacheFolder, gatherFeatures, stateOf } from '../verify/inputs.js';
+import type { GateOutcome } from '../verify/types.js';
 
 export async function verifyCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { values, positionals } = parseOptions('verify', argv);
   if (positionals.length > 0) throw new UsageError(`takes no argument: ${positionals.join(' ')}`);
   const p = await project(io, report, values);
   if (!p) {
-    report.out(`verify failed: ${report.problems.some((x) => x.code === 'config-unreadable') ? 'the config cannot be read' : 'the config is not valid'}`);
+    report.out(`verify failed: ${stopped(report, 'config')}`);
     return report.end(1, { gates: [], domains: [] });
   }
   const results = compileProject(io, report, p);
   if (!results) {
-    report.out(`verify failed: ${report.problems.some((x) => x.code === 'manifest-unreadable') ? 'the manifest cannot be read' : 'the manifest does not compile'}`);
+    report.out(`verify failed: ${stopped(report, 'manifest')}`);
     return report.end(1, { gates: [], domains: [] });
   }
   const show = (path: string): string => display(io, path);
   // Gather: the outcomes of the gates of each domain, from its files, TypeScript and git.
   const gathered: DomainOutcomes[] = [];
+  // One tsconfig for each run, so one set of parsed files for its domains.
+  const sourceFiles: SourceFiles = new Map();
   for (const result of results) {
     const d = result.domain;
     const generatedPath = join(d.outDir, GENERATED_FILE);
-    // The cache of gate 1 is in node_modules of the folder of the config, and only when that exists.
-    const nodeModules = join(p.base, 'node_modules');
-    const cacheDir = existsSync(nodeModules) ? join(nodeModules, '.cache', 'urn-forge') : undefined;
-    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, ...(cacheDir ? { cacheDir } : {}) };
+    const cacheDir = cacheFolder(p.base, stateOf(join(p.base, 'node_modules')));
+    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, sourceFiles, ...(cacheDir ? { cacheDir } : {}) };
     const program = coreProgram(coreOptions);
-    const found = features(d.featuresPath, show);
-    const featureFiles = found.files.map((path) => ({ path: show(path), text: readFileSync(path, 'utf8') }));
+    const found = gatherFeatures(d.featuresPath, show);
+    const featureFiles = found.files;
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
       boundaryGate({ ...coreOptions, shell: p.shell }, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
-      await driftGate(d.outDir, result.files, show),
+      driftGate(d.outDir, await readGenerated(d.outDir, result.files), result.files, show),
     ];
     if (values['base'] !== undefined) {
       const manifestFile = show(d.manifestPath);

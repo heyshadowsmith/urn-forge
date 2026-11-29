@@ -1,6 +1,7 @@
 .starter-*/
 tests/fixtures/.cli-*/
 tests/fixtures/.golden-*/
+tests/fixtures/.bin-*/
 .agents-*/
 .skill-*/
 .domains-*/

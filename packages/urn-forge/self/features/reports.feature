@@ -1,9 +1,15 @@
 Feature: The report of a command
 
-  With --format json, compile, verify and diff write one object: ok, the problems, and what the
+  With --format json, init, compile, verify and diff write one object: ok, the problems, and what the
   command found. A key that does not apply is absent. A command with an error does not pass, and
   verify does not pass when a gate fails. urn-forge checks each report against this contract before
   it writes it.
+
+  Scenario: A report of init gives each file of the starter
+    When I check a "init_report" with:
+      | ok   | files                                                                                     | problems |
+      | true | [{"status": "wrote", "path": "domain.manifest.yaml"}, {"status": "kept", "path": "AGENTS.md"}] | []       |
+    Then the value is accepted
 
   Scenario: A report of compile gives each generated file
     When I check a "compile_report" with:
@@ -40,6 +46,10 @@ Feature: The report of a command
       | pattern             | problem_message | compile_report | false |                                                          |                                                                  |                                        |          |          |                                                 | [{"code": "usage", "severity": "error", "message": " ", "fix": "F"}]                              |
       | minimum             | line_number    | compile_report | false |                                                           |                                                                  |                                        |          |          |                                                 | [{"code": "usage", "severity": "error", "line": 0, "message": "M", "fix": "F"}]                   |
       | minimum             | key_index      | compile_report | false |                                                           |                                                                  |                                        |          |          |                                                 | [{"code": "usage", "severity": "error", "path": ["rules", -1], "message": "M", "fix": "F"}]       |
+      | required            | init_report    | init_report    | true  |                                                           |                                                                  |                                        |          |          |                                                 |                                                                                                   |
+      | an_error_fails | init_report | init_report | true | [] |  |  |  |  |  | [{"code": "init-conflict", "severity": "error", "message": "M", "fix": "F"}] |
+      | required            | init_file      | init_report    | true  | [{"status": "wrote"}]                                      |                                                                  |                                        |          |          |                                                 | []                                                                                                |
+      | enum                | init_status    | init_report    | true  | [{"status": "removed", "path": "a.ts"}]                  |                                                                  |                                        |          |          |                                                 | []                                                                                                |
       | required            | verify_report  | verify_report  | true  |                                                           |                                                                  |                                        |          |          |                                                 |                                                                                                   |
       | an_error_fails | verify_report | verify_report | true |  | [] | [] | 0 |  |  | [{"code": "drift", "severity": "error", "message": "M", "fix": "F"}] |
       | a_failed_gate_fails | verify_report | verify_report | true |  | [{"gate": 4, "name": "drift", "pass": false, "summary": "S"}] | [] | 0 |  |  | [] |

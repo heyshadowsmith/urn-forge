@@ -137,6 +137,23 @@ describe('the output of verify', () => {
   });
 });
 
+describe('the output of the inputs at an edge', () => {
+  it('a tsconfig that does not exist, an empty flag value, a name that init refuses, and manifests with a BOM or aliases', async () => {
+    const dir = copy();
+    let text = await both(dir, ['verify', '--tsconfig', 'nope.json']);
+    text += `\n${await both(dir, ['compile', '--out', ''])}`;
+    const fresh = mkdtempSync(join(tmpdir(), 'urn-forge-golden-'));
+    dirs.push(fresh);
+    text += `\n${await both(fresh, ['init', '--namespace', 'Bad_Name'])}`;
+    const manifest = readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8');
+    writeFileSync(join(dir, 'bom.yaml'), `\uFEFF${manifest}`);
+    writeFileSync(join(dir, 'alias.yaml'), manifest.replace('description: The reference of a booking', 'description: &text The reference of a booking').replace('description: The number of guests', 'description: *text'));
+    text += `\n${await both(dir, ['diff', 'domain.manifest.yaml', 'bom.yaml'])}`;
+    text += `\n${await both(dir, ['compile', '--manifest', 'alias.yaml', '--out', 'alias'])}`;
+    await golden('inputs-edge', text);
+  });
+});
+
 describe('the output of diff, init and a wrong command line', () => {
   it('diff', async () => {
     const dir = copy();

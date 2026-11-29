@@ -183,9 +183,9 @@ With several domains, `compile` and `verify` handle each one in one run, and sta
 
 | Command | What it does |
 | --- | --- |
-| `urn-forge init [--namespace <n>] [--domain <n>]` | Writes a starter project that passes `verify`, with `AGENTS.md` and a Claude Code skill for coding agents |
+| `urn-forge init [--namespace <n>] [--domain <n>] [--format json]` | Writes a starter project that passes `verify`, with `AGENTS.md` and a Claude Code skill for coding agents |
 | `urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format json]` | Writes the generated files |
-| `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <dir>] [--tsconfig <file>] [--base <ref>] [--format json]` | Compiles in memory and runs the gates; writes no file of the project (gate 1 keeps a cache in `node_modules/.cache/urn-forge/`) |
+| `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--tsconfig <file>] [--base <ref>] [--format json]` | Compiles in memory and runs the gates; writes no file of the project (gate 1 keeps a cache in `node_modules/.cache/urn-forge/`) |
 | `urn-forge diff <old> <new> [--report] [--format json]` | Classifies the changes between two manifests as breaking or compatible |
 
 Each command takes only the options of its line: an option of another command is `usage`, with exit 2, such as `compile --base main`.
@@ -208,10 +208,12 @@ Each problem has one of these codes. The fix is the same as the `fix` of `--form
 
 | Code | Meaning | Severity | Commands | Fix |
 | --- | --- | --- | --- | --- |
-| `usage` | The command line is wrong | error | compile, verify, diff | Run urn-forge --help, and call the command with the arguments and options that it shows. |
+| `usage` | The command line is wrong | error | init, compile, verify, diff | Run urn-forge --help, and call the command with the arguments and options that it shows. |
 | `config-unreadable` | The config file that `--config` names does not exist, or cannot be read | error | compile, verify | Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts. |
 | `config-invalid` | The config does not load, or an option is unknown or of the wrong type | error | compile, verify | Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types. |
 | `manifest-unreadable` | The manifest file does not exist, or cannot be read | error | compile, verify, diff | Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff. |
+| `init-conflict` | init writes no file: a file of the starter is there already, or a folder of the starter is a file | error | init | Run init in a folder with none of the files that the message lists, or move them away first. |
+| `package-json-invalid` | init writes no file: package.json is not valid JSON, or is not a JSON object | error | init | Correct package.json to a JSON object, as the message says, or remove it to let init write one. |
 | `yaml-syntax` | The file is not valid YAML, or a map has one key two times | error | compile, verify, diff | Correct the YAML at the line that the problem gives. |
 | `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/domain.manifest.yaml of the package states each key. |
 | `unknown-definition` | A name that the manifest does not have | error | compile, verify, diff | Add the definition to definitions:, or correct the name to one that is in definitions:. |
@@ -249,6 +251,6 @@ Each problem has one of these codes. The fix is the same as the `fix` of `--form
 | `wider-rule` | Gate 5: a rule accepts more than at the base | by-version | verify | Put the argument or the text of the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-output` | Gate 5: an output of the base is gone | by-version | verify | Put the output back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-scenario` | Gate 5: a scenario of the base is gone | by-version | verify | Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
-| `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | compile, verify, diff | Correct the path or the permissions that the message names, and run the command again. |
-| `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | compile, verify, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
-| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge | error | compile, verify, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |
+| `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | init, compile, verify, diff | Correct the path or the permissions that the message names, and run the command again. |
+| `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | init, compile, verify, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
+| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |
