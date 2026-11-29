@@ -21,6 +21,30 @@ export interface CoreOptions {
   readonly show: (path: string) => string;
   /** The folder of the cache of gate 1, when the project may have one: node_modules/.cache/urn-forge. */
   readonly cacheDir?: string;
+  /**
+   * The files that the programs of one run parsed, by name: the domains of a run share one tsconfig, so the
+   * second domain parses again none of the libraries and types that the first one read.
+   */
+  readonly sourceFiles?: SourceFiles;
+}
+
+/** Parsed files, shared by the programs of one run that have the same compiler options. */
+export type SourceFiles = Map<string, TS.SourceFile>;
+
+/** A host that gives a file parsed before from the shared files, and adds each file that it parses. */
+function sharing(host: TS.CompilerHost, files: SourceFiles | undefined): TS.CompilerHost {
+  if (files === undefined) return host;
+  const parse = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, version, onError, shouldCreate) => {
+    const key = `${name}\0${typeof version === 'object' ? `${version.languageVersion}/${version.impliedNodeFormat}` : version}`;
+    let file = files.get(key);
+    if (file === undefined) {
+      file = parse(name, version, onError, shouldCreate);
+      if (file) files.set(key, file);
+    }
+    return file;
+  };
+  return host;
 }
 
 /** The program of the core, and its diagnostics: from the cache of earlier runs, when there is one. */
@@ -62,19 +86,19 @@ export function coreProgram(options: CoreOptions): CoreProgram | string {
     // A cache file that TypeScript cannot read is removed, and the program is checked as if there were none.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return incremental(options.corePath, { ...compilerOptions, incremental: true, tsBuildInfoFile: file });
+        return incremental(options.corePath, { ...compilerOptions, incremental: true, tsBuildInfoFile: file }, options.sourceFiles);
       } catch {
         rmSync(file, { force: true });
       }
     }
   }
-  const program = ts.createProgram({ rootNames: [options.corePath], options: compilerOptions });
+  const program = ts.createProgram({ rootNames: [options.corePath], options: compilerOptions, host: sharing(ts.createCompilerHost(compilerOptions), options.sourceFiles) });
   return { program, diagnostics: () => ts.getPreEmitDiagnostics(program) };
 }
 
 /** The program through TypeScript's incremental builder, which checks again only what changed since the cache. */
-function incremental(corePath: string, options: TS.CompilerOptions): CoreProgram {
-  const host = ts.createIncrementalCompilerHost(options);
+function incremental(corePath: string, options: TS.CompilerOptions, files: SourceFiles | undefined): CoreProgram {
+  const host = sharing(ts.createIncrementalCompilerHost(options), files);
   const builder = ts.createIncrementalProgram({ rootNames: [corePath], options, host });
   return {
     program: builder.getProgram(),

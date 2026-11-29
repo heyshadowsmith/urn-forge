@@ -8,7 +8,7 @@ import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project, stopped } from '../project.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
-import { completenessGate, coreProgram } from '../verify/completeness.js';
+import { completenessGate, coreProgram, type SourceFiles } from '../verify/completeness.js';
 import { baseContract } from '../verify/base.js';
 import { contractGate } from '../verify/contract.js';
 import { driftGate } from '../verify/drift.js';
@@ -40,13 +40,15 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
   const show = (path: string): string => display(io, path);
   // Gather: the outcomes of the gates of each domain, from its files, TypeScript and git.
   const gathered: DomainOutcomes[] = [];
+  // One tsconfig for each run, so one set of parsed files for its domains.
+  const sourceFiles: SourceFiles = new Map();
   for (const result of results) {
     const d = result.domain;
     const generatedPath = join(d.outDir, GENERATED_FILE);
     // The cache of gate 1 is in node_modules of the folder of the config, and only when that exists.
     const nodeModules = join(p.base, 'node_modules');
     const cacheDir = existsSync(nodeModules) ? join(nodeModules, '.cache', 'urn-forge') : undefined;
-    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, ...(cacheDir ? { cacheDir } : {}) };
+    const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, sourceFiles, ...(cacheDir ? { cacheDir } : {}) };
     const program = coreProgram(coreOptions);
     const found = features(d.featuresPath, show);
     const featureFiles = found.files.map((path) => ({ path: show(path), text: readFileSync(path, 'utf8') }));
