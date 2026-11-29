@@ -14,7 +14,19 @@
  */
 
 /** What the steps know of each definition: the generated `Definitions`. */
-export type DefinitionsTable = Readonly<Record<string, { readonly base: string; readonly items?: string; readonly properties?: readonly string[]; readonly propertyTypes?: Readonly<Record<string, string>>; readonly tag?: string; readonly tagged?: Readonly<Record<string, string>> }>>;
+export type DefinitionsTable = Readonly<
+  Record<
+    string,
+    {
+      readonly base: string;
+      readonly items?: string;
+      readonly properties?: readonly string[];
+      readonly propertyTypes?: Readonly<Record<string, string>>;
+      readonly tag?: string;
+      readonly tagged?: Readonly<Record<string, string>>;
+    }
+  >
+>;
 
 function json(text: string): { value: unknown } | undefined {
   try {

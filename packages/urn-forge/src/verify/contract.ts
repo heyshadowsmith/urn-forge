@@ -61,7 +61,8 @@ export function scenarioNames(features: readonly FeatureFile[]): Map<string, { c
 function placeOf(header: Side['model']['header'], application: Application): { key: string; path: (string | number)[] } {
   const place = application.place;
   if (place.kind === 'definition') return { key: partUrn(header, 'definition', place.definition), path: ['definitions', place.definition] };
-  if (place.kind === 'output') return { key: `${partUrn(header, 'operation', place.operation)} (the output ${place.object})`, path: ['operations', place.operation, 'output'] };
+  if (place.kind === 'output')
+    return { key: `${partUrn(header, 'operation', place.operation)} (the output ${place.object})`, path: ['operations', place.operation, 'output'] };
   return { key: partUrn(header, 'operation', place.operation), path: ['operations', place.operation] };
 }
 
@@ -109,7 +110,11 @@ export function contractGate(input: ContractGateInput): GateOutcome {
       const is = now.application.arguments[parameter];
       const direction = argumentDirection(now.application, was, is);
       if (direction === 'wider' || direction === 'both') {
-        add('wider-rule', now.path, `${application.rule.name} of ${place} is now ${JSON.stringify(is)}, not ${JSON.stringify(was)}: it accepts ${direction === 'wider' ? 'more' : 'other values'}`);
+        add(
+          'wider-rule',
+          now.path,
+          `${application.rule.name} of ${place} is now ${JSON.stringify(is)}, not ${JSON.stringify(was)}: it accepts ${direction === 'wider' ? 'more' : 'other values'}`,
+        );
       }
     }
   }
@@ -118,18 +123,31 @@ export function contractGate(input: ContractGateInput): GateOutcome {
     const was = old.model.rules[rule.name];
     if (!was?.expr || !rule.expr || print(was.expr) === print(rule.expr)) continue;
     if (!next.applications.some((a) => a.rule.name === rule.name && a.owner === next.model)) continue;
-    add('wider-rule', ['rules', rule.name, 'rule'], `the rule ${partUrn(next.model.header, 'rule', rule.name)} is now ${print(rule.expr)}, not ${print(was.expr)}: it can accept other values`);
+    add(
+      'wider-rule',
+      ['rules', rule.name, 'rule'],
+      `the rule ${partUrn(next.model.header, 'rule', rule.name)} is now ${print(rule.expr)}, not ${print(was.expr)}: it can accept other values`,
+    );
   }
 
   // The outputs.
   for (const operation of Object.values(old.model.operations)) {
     const now = next.model.operations[operation.name];
     if (!now) {
-      add('removed-output', ['operations'], `the operation ${partUrn(next.model.header, 'operation', operation.name)} is removed, with its outputs ${operation.outputs.map((o) => o.object).join(', ')}`);
+      add(
+        'removed-output',
+        ['operations'],
+        `the operation ${partUrn(next.model.header, 'operation', operation.name)} is removed, with its outputs ${operation.outputs.map((o) => o.object).join(', ')}`,
+      );
       continue;
     }
     for (const output of operation.outputs) {
-      if (!now.outputs.some((o) => o.object === output.object)) add('removed-output', ['operations', operation.name, 'output'], `the output ${output.object} of ${partUrn(next.model.header, 'operation', operation.name)} is removed`);
+      if (!now.outputs.some((o) => o.object === output.object))
+        add(
+          'removed-output',
+          ['operations', operation.name, 'output'],
+          `the output ${output.object} of ${partUrn(next.model.header, 'operation', operation.name)} is removed`,
+        );
     }
   }
 
@@ -150,6 +168,7 @@ export function contractGate(input: ContractGateInput): GateOutcome {
     return { code: c.code, severity: allowed ? 'warning' : 'error', ...where, message: c.message };
   });
   if (changes.length === 0) return outcome(true, `the contract keeps each rule, output and scenario of ${input.base}`, []);
-  if (allowed) return outcome(true, `${changes.length} change(s) make the contract weaker than ${input.base}, allowed by the version ${from} → ${to}`, problems);
+  if (allowed)
+    return outcome(true, `${changes.length} change(s) make the contract weaker than ${input.base}, allowed by the version ${from} → ${to}`, problems);
   return outcome(false, `${changes.length} change(s) make the contract weaker than ${input.base}, and the version ${from} → ${to} does not allow it`, problems);
 }

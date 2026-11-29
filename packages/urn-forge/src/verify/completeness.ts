@@ -60,7 +60,9 @@ export interface CoreProgram {
  */
 function cacheFile(options: CoreOptions): string | undefined {
   if (options.cacheDir === undefined) return undefined;
-  const key = createHash('sha256').update([resolve(options.tsconfigPath), resolve(options.corePath), VERSION, ts.version].join('\n')).digest('hex');
+  const key = createHash('sha256')
+    .update([resolve(options.tsconfigPath), resolve(options.corePath), VERSION, ts.version].join('\n'))
+    .digest('hex');
   return join(options.cacheDir, `${key.slice(0, 16)}.tsbuildinfo`);
 }
 
@@ -93,7 +95,11 @@ export function coreProgram(options: CoreOptions): CoreProgram | string {
       }
     }
   }
-  const program = ts.createProgram({ rootNames: [options.corePath], options: compilerOptions, host: sharing(ts.createCompilerHost(compilerOptions), options.sourceFiles) });
+  const program = ts.createProgram({
+    rootNames: [options.corePath],
+    options: compilerOptions,
+    host: sharing(ts.createCompilerHost(compilerOptions), options.sourceFiles),
+  });
   return { program, diagnostics: () => ts.getPreEmitDiagnostics(program) };
 }
 
@@ -160,18 +166,29 @@ function satisfyingExports(source: TS.SourceFile, checker: TS.TypeChecker, gener
 
 export function completenessGate(options: CoreOptions, core: CoreProgram | string): GateOutcome {
   if (typeof core === 'string') {
-    return gateOutcome(1, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: core }]);
+    return gateOutcome(1, 'the tsconfig cannot be read', [
+      { code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: core },
+    ]);
   }
   const { program } = core;
   const source = program.getSourceFile(options.corePath);
-  if (!source) return gateOutcome(1, 'no core', [{ code: 'core-not-found', severity: 'error', file: options.show(options.corePath), message: 'the core file does not exist' }]);
+  if (!source)
+    return gateOutcome(1, 'no core', [
+      { code: 'core-not-found', severity: 'error', file: options.show(options.corePath), message: 'the core file does not exist' },
+    ]);
   const problems: GateProblem[] = core
     .diagnostics()
     .filter((d) => d.category === ts.DiagnosticCategory.Error)
     .map((d) => {
       const message = `TS${d.code}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`;
       if (!d.file) return { code: 'type-error', severity: 'error' as const, file: options.show(options.tsconfigPath), message };
-      return { code: 'type-error', severity: 'error' as const, file: options.show(d.file.fileName), line: d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1, message };
+      return {
+        code: 'type-error',
+        severity: 'error' as const,
+        file: options.show(d.file.fileName),
+        line: d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1,
+        message,
+      };
     });
   const exported = satisfyingExports(source, program.getTypeChecker(), options.generatedPath);
   if (exported.length === 0) {
@@ -183,5 +200,9 @@ export function completenessGate(options: CoreOptions, core: CoreProgram | strin
     });
   }
   const errors = problems.length;
-  return gateOutcome(1, `tsc: ${errors} error(s) over ${options.show(options.corePath)}${exported.length > 0 ? `; ${exported.join(', ')} satisfies DomainCore` : ''}`, problems);
+  return gateOutcome(
+    1,
+    `tsc: ${errors} error(s) over ${options.show(options.corePath)}${exported.length > 0 ? `; ${exported.join(', ')} satisfies DomainCore` : ''}`,
+    problems,
+  );
 }

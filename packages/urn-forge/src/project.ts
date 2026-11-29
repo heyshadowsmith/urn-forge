@@ -89,7 +89,12 @@ export function compileProject(io: CliIo, report: Report, p: Project): CompiledD
   let clash = false;
   for (const c of compiled) {
     if (seen.has(c.urn)) {
-      report.problem({ code: 'config-invalid', severity: 'error', file: display(io, p.configPath), message: `two domains have the URN ${c.urn}; give each a namespace and a domain of its own` });
+      report.problem({
+        code: 'config-invalid',
+        severity: 'error',
+        file: display(io, p.configPath),
+        message: `two domains have the URN ${c.urn}; give each a namespace and a domain of its own`,
+      });
       clash = true;
     }
     seen.add(c.urn);

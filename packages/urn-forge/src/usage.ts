@@ -152,6 +152,7 @@ export function asksForJson(argv: readonly string[]): boolean {
 function misplaced(word: string): string {
   if (!word.startsWith('-')) return `unknown command ${word}`;
   const name = word.replace(/^--?/, '').split('=')[0]!;
-  if (word === '-v' || (word.startsWith('--v') && !Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name)))) return `unknown option ${word}; did you mean --version (-V)?`;
+  if (word === '-v' || (word.startsWith('--v') && !Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name))))
+    return `unknown option ${word}; did you mean --version (-V)?`;
   return Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name)) ? `put ${word} after the command` : `unknown option ${word}`;
 }

@@ -48,7 +48,10 @@ export function summarizeVerify(domains: readonly DomainOutcomes[]): VerifySumma
       return { ...o, problems, summary };
     }),
   }));
-  const warnings = kept.reduce((n, d) => n + d.manifestWarnings + d.outcomes.reduce((m, o) => m + o.problems.filter((p) => p.severity === 'warning').length, 0), 0);
+  const warnings = kept.reduce(
+    (n, d) => n + d.manifestWarnings + d.outcomes.reduce((m, o) => m + o.problems.filter((p) => p.severity === 'warning').length, 0),
+    0,
+  );
   const failures = kept.flatMap((d) => {
     const failed = d.outcomes.filter((o) => !o.pass).map((o) => o.gate);
     return failed.length === 0 ? [] : [several ? `${d.urn} gate ${failed.join(', ')}` : `gate ${failed.join(', ')}`];

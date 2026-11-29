@@ -52,7 +52,8 @@ function twoDomains(): string {
     for (const part of ['core.ts', 'domain.manifest.yaml', 'features', 'generated']) cpSync(join(BOOKING, part), join(dir, name, part), { recursive: true });
   }
   edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
-  const domain = (name: string): string => `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+  const domain = (name: string): string =>
+    `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
     `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  shell: ['shell.ts'],\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
@@ -147,7 +148,12 @@ describe('the output of the inputs at an edge', () => {
     text += `\n${await both(fresh, ['init', '--namespace', 'Bad_Name'])}`;
     const manifest = readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8');
     writeFileSync(join(dir, 'bom.yaml'), `\uFEFF${manifest}`);
-    writeFileSync(join(dir, 'alias.yaml'), manifest.replace('description: The reference of a booking', 'description: &text The reference of a booking').replace('description: The number of guests', 'description: *text'));
+    writeFileSync(
+      join(dir, 'alias.yaml'),
+      manifest
+        .replace('description: The reference of a booking', 'description: &text The reference of a booking')
+        .replace('description: The number of guests', 'description: *text'),
+    );
     text += `\n${await both(dir, ['diff', 'domain.manifest.yaml', 'bom.yaml'])}`;
     text += `\n${await both(dir, ['compile', '--manifest', 'alias.yaml', '--out', 'alias'])}`;
     await golden('inputs-edge', text);
@@ -161,7 +167,10 @@ describe('the output of diff, init and a wrong command line', () => {
     edit(manifest, (t) => t.replace('version: 0.1.0', 'version: 1.0.0'));
     cpSync(manifest, join(dir, 'old.yaml'));
     edit(manifest, (t) => t.replace('version: 1.0.0', 'version: 1.1.0').replace('      - maximum: 12', '      - maximum: 10'));
-    writeFileSync(join(dir, 'bad.yaml'), readFileSync(manifest, 'utf8').replace(/^definitions:$/m, 'definitions:\n  wrong: {description: Wrong, type: string, colour: red}'));
+    writeFileSync(
+      join(dir, 'bad.yaml'),
+      readFileSync(manifest, 'utf8').replace(/^definitions:$/m, 'definitions:\n  wrong: {description: Wrong, type: string, colour: red}'),
+    );
     let text = await both(dir, ['diff', 'old.yaml', 'domain.manifest.yaml']);
     text += `\n${await both(dir, ['diff', 'old.yaml', 'domain.manifest.yaml', '--report'])}`;
     text += `\n${await both(dir, ['diff', 'bad.yaml', 'nope.yaml'])}`;

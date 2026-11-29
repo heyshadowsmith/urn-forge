@@ -24,7 +24,10 @@ function project(withNodeModules = true): string {
   dirs.push(dir);
   cpSync(join(FIXTURES, 'booking'), dir, { recursive: true });
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: [] }));
-  writeFileSync(join(dir, 'urn-forge.config.ts'), readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace("tsconfig: '../../../tsconfig.json'", "tsconfig: 'tsconfig.json'"));
+  writeFileSync(
+    join(dir, 'urn-forge.config.ts'),
+    readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace("tsconfig: '../../../tsconfig.json'", "tsconfig: 'tsconfig.json'"),
+  );
   if (withNodeModules) mkdirSync(join(dir, 'node_modules'));
   return dir;
 }
@@ -86,8 +89,12 @@ describe('the cache of gate 1', () => {
       for (const part of ['core.ts', 'domain.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
     }
     edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
-    const domain = (name: string): string => `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
-    writeFileSync(join(dir, 'urn-forge.config.ts'), `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`);
+    const domain = (name: string): string =>
+      `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    );
     mkdirSync(join(dir, 'node_modules'));
     await main(['compile'], { cwd: dir, stdout: () => {}, stderr: () => {} });
     expect((await verify(dir)).code).toBe(0);

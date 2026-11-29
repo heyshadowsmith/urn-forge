@@ -34,9 +34,15 @@ function theme(name: string, type: 'light' | 'dark', c: Palette) {
         scope: ['constant', 'constant.numeric', 'constant.language', 'support.constant', 'variable.other.constant', 'constant.other'],
         settings: { foreground: c.constant },
       },
-      { scope: ['entity.name.function', 'support.function', 'entity.name.type', 'support.type', 'entity.other.inherited-class'], settings: { foreground: c.fg, fontStyle: 'bold' } },
+      {
+        scope: ['entity.name.function', 'support.function', 'entity.name.type', 'support.type', 'entity.other.inherited-class'],
+        settings: { foreground: c.fg, fontStyle: 'bold' },
+      },
       { scope: ['variable', 'variable.parameter', 'punctuation', 'keyword.operator', 'meta.brace'], settings: { foreground: c.fg } },
-      { scope: ['markup.heading', 'keyword.control.directive', 'keyword.other.gherkin', 'keyword.language.gherkin'], settings: { foreground: c.keyword, fontStyle: 'bold' } },
+      {
+        scope: ['markup.heading', 'keyword.control.directive', 'keyword.other.gherkin', 'keyword.language.gherkin'],
+        settings: { foreground: c.keyword, fontStyle: 'bold' },
+      },
     ],
   };
 }

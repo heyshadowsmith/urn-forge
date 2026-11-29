@@ -10,11 +10,21 @@ import { compileManifest } from '../src/compile.js';
 const target = it;
 
 const BOOKING = readFileSync(new URL('./fixtures/booking/domain.manifest.yaml', import.meta.url), 'utf8');
-const booking = { reference: 'ABCDEFGH', party_size: 0, state: 'confirmed', starts_at: '2026-11-24T19:00:00Z', ends_at: '2026-11-24T21:00:00Z', contact: { email: 'ada@example.com' } };
+const booking = {
+  reference: 'ABCDEFGH',
+  party_size: 0,
+  state: 'confirmed',
+  starts_at: '2026-11-24T19:00:00Z',
+  ends_at: '2026-11-24T21:00:00Z',
+  contact: { email: 'ada@example.com' },
+};
 
 describe('a failure', () => {
   target('has failure_message, not message, in runOperation and in check', async () => {
-    const generated = (await import('./fixtures/booking/generated/domain.generated.js')) as unknown as Record<string, (...args: unknown[]) => { failures: Record<string, unknown>[] }>;
+    const generated = (await import('./fixtures/booking/generated/domain.generated.js')) as unknown as Record<
+      string,
+      (...args: unknown[]) => { failures: Record<string, unknown>[] }
+    >;
     const { core } = (await import('./fixtures/booking/core.js')) as { core: unknown };
     const ran = generated['runOperation']!(core, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking });
     expect(ran.failures).toEqual([{ definition: 'party_size', rule: 'minimum', path: 'stored_booking.party_size', failure_message: 'Must be at least 1' }]);
@@ -40,6 +50,8 @@ describe('the manifest', () => {
 
   target('refuses a {parameter} in failure_message that the rule does not have', () => {
     const text = asFailureMessage.replace('    failure_message: Must be at least {limit}', '    failure_message: Must be at least {bound}');
-    expect(compileManifest(text).diagnostics).toContainEqual(expect.objectContaining({ code: 'invalid-message', path: ['rules', 'at_least', 'failure_message'] }));
+    expect(compileManifest(text).diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'invalid-message', path: ['rules', 'at_least', 'failure_message'] }),
+    );
   });
 });

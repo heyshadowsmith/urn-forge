@@ -77,13 +77,17 @@ export function configProblems(config: unknown): string[] {
 function domainProblems(domain: unknown, at: string): string[] {
   if (!isRecord(domain)) return [`${at} must be an object: { manifest, out, core, features }`];
   const problems: string[] = [];
-  for (const key of Object.keys(domain)) if (!DOMAIN_KEYS.includes(key)) problems.push(`${at}.${key} is not an option; the options are ${DOMAIN_KEYS.join(', ')}`);
-  for (const key of ['manifest', 'out', 'core', 'features']) if (domain[key] !== undefined && !isText(domain[key])) problems.push(`${at}.${key} must be a path`);
+  for (const key of Object.keys(domain))
+    if (!DOMAIN_KEYS.includes(key)) problems.push(`${at}.${key} is not an option; the options are ${DOMAIN_KEYS.join(', ')}`);
+  for (const key of ['manifest', 'out', 'core', 'features'])
+    if (domain[key] !== undefined && !isText(domain[key])) problems.push(`${at}.${key} must be a path`);
   return problems;
 }
 
 /** Imports a config module (TypeScript, through tsx) and checks its default export. */
-export async function loadConfig(path: string): Promise<{ readonly ok: true; readonly config: UrnForgeConfig } | { readonly ok: false; readonly problems: readonly string[] }> {
+export async function loadConfig(
+  path: string,
+): Promise<{ readonly ok: true; readonly config: UrnForgeConfig } | { readonly ok: false; readonly problems: readonly string[] }> {
   let module: { default?: unknown };
   try {
     module = (await import(pathToFileURL(path).href)) as { default?: unknown };

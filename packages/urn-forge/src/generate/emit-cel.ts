@@ -35,7 +35,9 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
       case 'select':
         return `(${emit(e.operand, scope)} as any)[${JSON.stringify(e.field)}]`;
       case 'index':
-        return typeOf(e.operand)?.kind === 'map' ? `$key(${emit(e.operand, scope)}, ${emit(e.index, scope)})` : `$index(${emit(e.operand, scope)}, ${emit(e.index, scope)})`;
+        return typeOf(e.operand)?.kind === 'map'
+          ? `$key(${emit(e.operand, scope)}, ${emit(e.index, scope)})`
+          : `$index(${emit(e.operand, scope)}, ${emit(e.index, scope)})`;
       case 'call': {
         if (e.fn === 'has') {
           const select = e.args[0] as Expr & { kind: 'select' };
@@ -46,7 +48,11 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
           return arg.kind === 'string' ? String(durationMs(arg.value)) : emit(arg, scope);
         }
         const target = e.target ? typeOf(e.target) : undefined;
-        const resolved = resolve(e.fn, target, e.args.map((a) => typeOf(a)!));
+        const resolved = resolve(
+          e.fn,
+          target,
+          e.args.map((a) => typeOf(a)!),
+        );
         if (!resolved) throw new Error(`no overload of ${e.fn}`);
         const operands = [...(e.target ? [e.target] : []), ...e.args].map((a) => emit(a, scope));
         if (resolved.overload.typed) operands.push(JSON.stringify([...(e.target ? [e.target] : []), ...e.args].map((a) => typeOf(a))));
@@ -72,7 +78,9 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
           case 'filter':
             return `${list}.filter(${fn(e.body)})`;
           case 'transformList':
-            return e.filter ? `${list}.flatMap((${variable}: any, ${index}: number) => (${emit(e.filter, inner)} ? [${emit(e.body, inner)}] : []))` : `${list}.map(${fn(e.body)})`;
+            return e.filter
+              ? `${list}.flatMap((${variable}: any, ${index}: number) => (${emit(e.filter, inner)} ? [${emit(e.body, inner)}] : []))`
+              : `${list}.map(${fn(e.body)})`;
         }
       }
       case 'unary':
@@ -82,7 +90,7 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
         return `((${name}: any) => ${emit(e.body, { ...scope, [e.name]: name })})(${emit(e.value, scope)})`;
       }
       case 'conditional':
-        return `(${emit(e.condition, scope)} ? ${emit(e.then, scope)} : ${emit(e.otherwise, scope)})`;
+        return `(${emit(e.condition, scope)} ? ${emit(e.whenTrue, scope)} : ${emit(e.otherwise, scope)})`;
       case 'binary': {
         const left = emit(e.left, scope);
         const right = emit(e.right, scope);

@@ -46,7 +46,9 @@ const TIME = /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) => {
     if (typeof v === 'string' && TIME.test(v) && !Number.isNaN(Date.parse(v))) return `time ${Date.parse(v)}`;
-    return typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v;
+    return typeof v === 'object' && v !== null && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v;
   });
 }
 
@@ -61,7 +63,8 @@ export function registerSteps(options: StepOptions): void {
     last = undefined;
   });
   const need = (step: 'run' | 'check'): NonNullable<typeof last> => {
-    if (!last || last.step !== step) throw new Error(step === 'run' ? 'run an operation first: When I run "<operation>" with:' : 'check a value first: When I check a "<definition>" with:');
+    if (!last || last.step !== step)
+      throw new Error(step === 'run' ? 'run an operation first: When I run "<operation>" with:' : 'check a value first: When I check a "<definition>" with:');
     return last;
   };
 

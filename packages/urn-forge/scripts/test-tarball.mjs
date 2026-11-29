@@ -72,7 +72,10 @@ try {
   const corePath = join(project, 'src/core.ts');
   writeFileSync(corePath, readFileSync(corePath, 'utf8').replace('total_cents / people.length', 'total_cents / people.length + 1'));
   const broken = await run('npm', ['run', 'test:features'], project);
-  expect('a wrong core fails the scenarios', broken.code !== 0 && broken.output.includes('ContractViolation: shares_add_up of split: The shares do not add up to the total'));
+  expect(
+    'a wrong core fails the scenarios',
+    broken.code !== 0 && broken.output.includes('ContractViolation: shares_add_up of split: The shares do not add up to the total'),
+  );
 
   // A hand edit of a generated file: verify must fail at gate 4.
   const generated = join(project, 'src/generated/domain.generated.ts');

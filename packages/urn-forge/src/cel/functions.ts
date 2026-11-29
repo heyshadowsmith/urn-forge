@@ -163,7 +163,11 @@ function instance(pattern: Pattern, bound: { T?: CelType }): CelType {
 }
 
 /** The first overload that takes these types, and the type that it gives. */
-export function resolve(name: string, target: CelType | undefined, args: readonly CelType[]): { readonly overload: Overload; readonly result: CelType } | undefined {
+export function resolve(
+  name: string,
+  target: CelType | undefined,
+  args: readonly CelType[],
+): { readonly overload: Overload; readonly result: CelType } | undefined {
   for (const overload of FUNCTIONS[name] ?? []) {
     if ((overload.target === undefined) !== (target === undefined)) continue;
     if (overload.variadic ? args.length < overload.args.length : overload.args.length !== args.length) continue;
@@ -177,6 +181,7 @@ export function resolve(name: string, target: CelType | undefined, args: readonl
 
 /** The types that a name takes, for a message: `string.startsWith(string)`. */
 export function signatures(name: string): string {
-  const show = (p: Pattern): string => (p.kind === 'var' ? 'T' : p.kind === 'list' ? `list(${show(p.of)})` : p.kind === 'map' ? `map(string, ${show(p.of)})` : p.kind);
+  const show = (p: Pattern): string =>
+    p.kind === 'var' ? 'T' : p.kind === 'list' ? `list(${show(p.of)})` : p.kind === 'map' ? `map(string, ${show(p.of)})` : p.kind;
   return (FUNCTIONS[name] ?? []).map((o) => `${o.target ? `${show(o.target)}.` : ''}${name}(${o.args.map(show).join(', ')})`).join(', ');
 }

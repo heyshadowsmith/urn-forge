@@ -34,7 +34,8 @@ function withShell(coreProgram: TS.Program, rootNames: readonly string[]): TS.Pr
   const base = ts.createCompilerHost(options);
   const host: TS.CompilerHost = {
     ...base,
-    getSourceFile: (fileName, languageVersion, onError, shouldCreate) => coreProgram.getSourceFile(fileName) ?? base.getSourceFile(fileName, languageVersion, onError, shouldCreate),
+    getSourceFile: (fileName, languageVersion, onError, shouldCreate) =>
+      coreProgram.getSourceFile(fileName) ?? base.getSourceFile(fileName, languageVersion, onError, shouldCreate),
   };
   return ts.createProgram({ rootNames, options, host, oldProgram: coreProgram });
 }
@@ -49,7 +50,9 @@ export interface BoundaryOptions {
 
 export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program | string): GateOutcome {
   if (typeof coreProgram === 'string') {
-    return gateOutcome(2, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: coreProgram }]);
+    return gateOutcome(2, 'the tsconfig cannot be read', [
+      { code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: coreProgram },
+    ]);
   }
   // Each path is compared by its real path: a project reached through a symlink has one file under two names.
   const coreDir = dirname(real(options.corePath)) + sep;
@@ -65,22 +68,36 @@ export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program |
   // A shell path that does not exist would check no file and pass: it is a problem of the gate.
   const problems: GateProblem[] = options.shell
     .filter((path) => !existsSync(path))
-    .map((path) => ({ code: 'missing-input', severity: 'error', file: options.show(path), message: 'the shell path does not exist, so gate 2 would check no file of it' }));
-  const at = (source: TS.SourceFile, position: number) => ({ file: options.show(source.fileName), line: source.getLineAndCharacterOfPosition(position).line + 1 });
+    .map((path) => ({
+      code: 'missing-input',
+      severity: 'error',
+      file: options.show(path),
+      message: 'the shell path does not exist, so gate 2 would check no file of it',
+    }));
+  const at = (source: TS.SourceFile, position: number) => ({
+    file: options.show(source.fileName),
+    line: source.getLineAndCharacterOfPosition(position).line + 1,
+  });
 
   // The exports of the core: a shell that reads a property of one calls the core directly.
   const coreSource = program.getSourceFile(resolve(options.corePath));
   const coreExports = new Set<TS.Symbol>();
   if (coreSource) {
     const moduleSymbol = checker.getSymbolAtLocation(coreSource);
-    for (const symbol of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : []) coreExports.add(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+    for (const symbol of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [])
+      coreExports.add(symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
   }
 
   for (const file of [...coreFiles, ...shellFiles]) {
     const source = program.getSourceFile(file);
     if (!source) continue;
     for (const match of source.text.matchAll(/@ts-(ignore|expect-error|nocheck)\b/g)) {
-      problems.push({ code: 'suppressed-check', severity: 'error', ...at(source, match.index), message: `@ts-${match[1]} can hide a broken contract; fix the type error` });
+      problems.push({
+        code: 'suppressed-check',
+        severity: 'error',
+        ...at(source, match.index),
+        message: `@ts-${match[1]} can hide a broken contract; fix the type error`,
+      });
     }
     if (!shellFiles.includes(file)) continue;
     const isCore = (expression: TS.Expression): boolean => {

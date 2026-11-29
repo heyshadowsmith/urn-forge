@@ -75,7 +75,9 @@ const ignoreUnknown = (t: string): string => t.replace('  version: 1.0.0\n', '  
 
 describe('a rule of a definition', () => {
   it('accepts less on the input: breaking', () => {
-    expect(changes((t) => t.replace('- minimum: 1', '- minimum: 2'))).toEqual(['breaking urn:demo:shop:definition:quantity: minimum is now 2, not 1: it accepts less']);
+    expect(changes((t) => t.replace('- minimum: 1', '- minimum: 2'))).toEqual([
+      'breaking urn:demo:shop:definition:quantity: minimum is now 2, not 1: it accepts less',
+    ]);
   });
 
   it('accepts more on the input only: compatible', () => {
@@ -115,7 +117,10 @@ describe('a rule of a definition', () => {
   });
 
   it('of the manifest takes its direction from its form: self >= parameter', () => {
-    const use = (n: number) => (t: string) => t.replace('  sku:\n    description: A SKU\n    type: string\n', `  sku:\n    description: A SKU\n    type: string\n`).replace('      - maximum: 10\n', `      - maximum: 10\n      - at_least: ${n}\n`);
+    const use = (n: number) => (t: string) =>
+      t
+        .replace('  sku:\n    description: A SKU\n    type: string\n', `  sku:\n    description: A SKU\n    type: string\n`)
+        .replace('      - maximum: 10\n', `      - maximum: 10\n      - at_least: ${n}\n`);
     const old = compileManifest(use(1)(BASE));
     const next = compileManifest(use(3)(BASE));
     expect(classify(old as never, next as never).map((c) => `${c.class} ${c.message}`)).toEqual(['breaking at_least is now 3, not 1: it accepts less']);
@@ -129,7 +134,10 @@ describe('a rule of a definition', () => {
 });
 
 it('calls a change of a definition that no operation uses compatible', () => {
-  const withSpare = BASE.replace('  note:\n    description: A note\n    type: string\n', '  note:\n    description: A note\n    type: string\n    rules:\n      - pattern: a\n');
+  const withSpare = BASE.replace(
+    '  note:\n    description: A note\n    type: string\n',
+    '  note:\n    description: A note\n    type: string\n    rules:\n      - pattern: a\n',
+  );
   const old = compileManifest(withSpare);
   const next = compileManifest(withSpare.replace('- pattern: a', '- pattern: b'));
   expect(classify(old as never, next as never).map((c) => `${c.class} ${c.place}`)).toEqual(['compatible urn:demo:shop:definition:note']);
@@ -139,11 +147,15 @@ describe('an operation', () => {
   it('with a new output: breaking, unless callers ignore what they do not know', () => {
     const add = (t: string) => t.replace('      - order: [same_sku]\n', '      - order: [same_sku]\n      - refusal\n');
     expect(changes(add)).toEqual(['breaking urn:demo:shop:operation:place: the output refusal is new: callers can get an answer that they do not handle']);
-    expect(classify(compileManifest(ignoreUnknown(BASE)) as never, compileManifest(add(ignoreUnknown(BASE))) as never).map((c) => c.class)).toEqual(['compatible']);
+    expect(classify(compileManifest(ignoreUnknown(BASE)) as never, compileManifest(add(ignoreUnknown(BASE))) as never).map((c) => c.class)).toEqual([
+      'compatible',
+    ]);
   });
 
   it('whose output promises less: breaking; more: compatible', () => {
-    expect(changes((t) => t.replace('      - order: [same_sku]', '      - order'))).toEqual(['breaking urn:demo:shop:operation:place: the rule same_sku of the output order is removed: the answer promises less']);
+    expect(changes((t) => t.replace('      - order: [same_sku]', '      - order'))).toEqual([
+      'breaking urn:demo:shop:operation:place: the rule same_sku of the output order is removed: the answer promises less',
+    ]);
     const none = (t: string) => t.replace('      - order: [same_sku]', '      - order');
     expect(classify(compileManifest(none(BASE)) as never, compileManifest(BASE) as never).map((c) => `${c.class} ${c.message}`)).toEqual([
       'compatible the rule same_sku of the output order is new: the answer promises more',
@@ -152,8 +164,12 @@ describe('an operation', () => {
 
   it('that is removed: breaking; new: compatible', () => {
     const without = BASE.slice(0, BASE.indexOf('operations:'));
-    expect(classify(compileManifest(BASE) as never, compileManifest(without) as never).map((c) => `${c.class} ${c.place}`)).toContain('breaking urn:demo:shop:operation:place');
-    expect(classify(compileManifest(without) as never, compileManifest(BASE) as never).map((c) => `${c.class} ${c.place}`)).toContain('compatible urn:demo:shop:operation:place');
+    expect(classify(compileManifest(BASE) as never, compileManifest(without) as never).map((c) => `${c.class} ${c.place}`)).toContain(
+      'breaking urn:demo:shop:operation:place',
+    );
+    expect(classify(compileManifest(without) as never, compileManifest(BASE) as never).map((c) => `${c.class} ${c.place}`)).toContain(
+      'compatible urn:demo:shop:operation:place',
+    );
   });
 });
 

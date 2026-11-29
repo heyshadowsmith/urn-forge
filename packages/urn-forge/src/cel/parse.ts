@@ -54,7 +54,7 @@ export type Expr =
   | { readonly kind: 'binary'; readonly op: BinaryOp; readonly left: Expr; readonly right: Expr; readonly at: number }
   /** cel.bind(name, value, body): the body, with the name for the value. */
   | { readonly kind: 'bind'; readonly name: string; readonly value: Expr; readonly body: Expr; readonly at: number }
-  | { readonly kind: 'conditional'; readonly condition: Expr; readonly then: Expr; readonly otherwise: Expr; readonly at: number };
+  | { readonly kind: 'conditional'; readonly condition: Expr; readonly whenTrue: Expr; readonly otherwise: Expr; readonly at: number };
 
 /** A rule that does not parse: the message, and the offset where the problem is. */
 export class CelSyntaxError extends Error {
@@ -75,7 +75,20 @@ type Token =
   | { readonly kind: 'end'; readonly at: number };
 
 const SYMBOLS = ['||', '&&', '==', '!=', '<=', '>=', '<', '>', '!', '+', '-', '*', '/', '%', '(', ')', '[', ']', ',', '.', '?', ':'];
-const ESCAPES: Readonly<Record<string, string>> = { '\\': '\\', "'": "'", '"': '"', '`': '`', '?': '?', n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v' };
+const ESCAPES: Readonly<Record<string, string>> = {
+  '\\': '\\',
+  "'": "'",
+  '"': '"',
+  '`': '`',
+  '?': '?',
+  n: '\n',
+  t: '\t',
+  r: '\r',
+  a: '\x07',
+  b: '\b',
+  f: '\f',
+  v: '\v',
+};
 
 /** An escape of a string, at the backslash: the text that it stands for, and its length. */
 function escape(text: string, i: number): [string, number] {
@@ -83,7 +96,8 @@ function escape(text: string, i: number): [string, number] {
   if (e !== undefined && Object.hasOwn(ESCAPES, e)) return [ESCAPES[e]!, 2];
   const code = (digits: string | undefined, base: number, length: number): [string, number] => {
     const point = digits === undefined ? NaN : parseInt(digits, base);
-    if (Number.isNaN(point) || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) throw new CelSyntaxError(`the escape ${text.slice(i, i + length)} is not a character`, i);
+    if (Number.isNaN(point) || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff))
+      throw new CelSyntaxError(`the escape ${text.slice(i, i + length)} is not a character`, i);
     return [String.fromCodePoint(point), length];
   };
   if (e === 'x' || e === 'X') return code(/^[0-9a-fA-F]{2}/.exec(text.slice(i + 2))?.[0], 16, 4);
@@ -177,7 +191,29 @@ const MACROS: readonly string[] = ['all', 'exists', 'exists_one', 'existsOne', '
 const TWO_VARIABLES: readonly string[] = ['all', 'exists', 'existsOne', 'transformList'];
 /** The namespaces of functions, such as math in math.greatest(). */
 const NAMESPACES: readonly string[] = ['math', 'lists', 'strings'];
-const RESERVED = new Set(['true', 'false', 'null', 'in', 'as', 'break', 'const', 'continue', 'else', 'for', 'function', 'if', 'import', 'let', 'loop', 'package', 'namespace', 'return', 'var', 'void', 'while']);
+const RESERVED = new Set([
+  'true',
+  'false',
+  'null',
+  'in',
+  'as',
+  'break',
+  'const',
+  'continue',
+  'else',
+  'for',
+  'function',
+  'if',
+  'import',
+  'let',
+  'loop',
+  'package',
+  'namespace',
+  'return',
+  'var',
+  'void',
+  'while',
+]);
 
 class Parser {
   private index = 0;
@@ -216,9 +252,9 @@ class Parser {
     const condition = this.or();
     const at = this.next.at;
     if (!this.symbol('?')) return condition;
-    const then = this.or();
+    const whenTrue = this.or();
     this.expect(':', ': after the first value of ?');
-    return { kind: 'conditional', condition, then, otherwise: this.expr(), at };
+    return { kind: 'conditional', condition, whenTrue, otherwise: this.expr(), at };
   }
 
   private or(): Expr {
@@ -306,16 +342,21 @@ class Parser {
         const macro = token.text as MacroName;
         const name = (): string => {
           const variable = this.next;
-          if (variable.kind !== 'name' || RESERVED.has(variable.text)) throw new CelSyntaxError(`the first argument of ${macro} must be a name for each item`, variable.at);
+          if (variable.kind !== 'name' || RESERVED.has(variable.text))
+            throw new CelSyntaxError(`the first argument of ${macro} must be a name for each item`, variable.at);
           this.index++;
           this.expect(',', `, after ${variable.text}`);
           return variable.text;
         };
         const first = name();
         // A second name before the body: all(i, x, p), where i is the position.
-        const second = this.next.kind === 'name' && this.tokens[this.index + 1]?.kind === 'symbol' && (this.tokens[this.index + 1] as { text: string }).text === ',' ? name() : undefined;
+        const second =
+          this.next.kind === 'name' && this.tokens[this.index + 1]?.kind === 'symbol' && (this.tokens[this.index + 1] as { text: string }).text === ','
+            ? name()
+            : undefined;
         if (second !== undefined && !TWO_VARIABLES.includes(macro)) throw new CelSyntaxError(`${macro}() takes one name for each item, not two`, token.at);
-        if (second === undefined && (macro === 'existsOne' || macro === 'transformList')) throw new CelSyntaxError(`${macro}() takes a name for the position and a name for each item`, token.at);
+        if (second === undefined && (macro === 'existsOne' || macro === 'transformList'))
+          throw new CelSyntaxError(`${macro}() takes a name for the position and a name for each item`, token.at);
         let body = this.expr();
         let filter: Expr | undefined;
         if (macro === 'transformList' && this.symbol(',')) {

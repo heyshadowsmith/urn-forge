@@ -16,13 +16,27 @@ export interface DiffSummary {
   readonly why: string;
 }
 
-export function summarizeDiff(changes: readonly Change[], from: string, to: string, reportOnly: boolean, judge: (from: string, to: string) => { readonly allowed: boolean; readonly why: string }): DiffSummary {
+export function summarizeDiff(
+  changes: readonly Change[],
+  from: string,
+  to: string,
+  reportOnly: boolean,
+  judge: (from: string, to: string) => { readonly allowed: boolean; readonly why: string },
+): DiffSummary {
   const breaking = changes.filter((c) => c.class === 'breaking').length;
   const summary = `${changes.length} change(s), ${breaking} breaking, ${from} → ${to}`;
   if (breaking === 0) return { passed: true, verdict: `diff passed: ${summary}`, from, to, breaking, allowed: true, why: 'no change is breaking' };
   const { allowed, why } = judge(from, to);
   if (allowed || reportOnly) {
-    return { passed: true, verdict: `diff passed: ${summary}: ${allowed ? `allowed, as ${why}` : `not allowed, as ${why} (reported only)`}`, from, to, breaking, allowed, why };
+    return {
+      passed: true,
+      verdict: `diff passed: ${summary}: ${allowed ? `allowed, as ${why}` : `not allowed, as ${why} (reported only)`}`,
+      from,
+      to,
+      breaking,
+      allowed,
+      why,
+    };
   }
   return { passed: false, verdict: `diff failed: ${summary}: ${why}`, from, to, breaking, allowed, why };
 }

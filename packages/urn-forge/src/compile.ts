@@ -41,9 +41,16 @@ function checkArguments(model: Model, applications: readonly Application[], diag
     for (const [parameter, value] of Object.entries(application.arguments)) {
       const failures: Failure[] = [];
       if (checks[parameter]!(value, '', failures)) continue;
-      const path = application.rule.parameters.length === 1 ? [...application.use.path, application.rule.name] : [...application.use.path, application.rule.name, parameter];
+      const path =
+        application.rule.parameters.length === 1
+          ? [...application.use.path, application.rule.name]
+          : [...application.use.path, application.rule.name, parameter];
       for (const failure of failures) {
-        diagnostics.error('rule-argument', path, `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${parameter}: ${failure.failure_message}`);
+        diagnostics.error(
+          'rule-argument',
+          path,
+          `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${parameter}: ${failure.failure_message}`,
+        );
       }
     }
   }
@@ -59,7 +66,10 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
     if (!['string', 'number', 'integer', 'boolean', 'object', 'array'].includes(definition.type) && deprecated(definition.type)) {
       warn([...definition.path, 'type'], definition.name, definition.type, 'definition');
     }
-    definition.properties?.forEach((p, i) => deprecated(propertyType(definition, p)) && warn([...definition.path, 'properties', i], definition.name, propertyType(definition, p), 'definition'));
+    definition.properties?.forEach(
+      (p, i) =>
+        deprecated(propertyType(definition, p)) && warn([...definition.path, 'properties', i], definition.name, propertyType(definition, p), 'definition'),
+    );
     if (definition.items && deprecated(definition.items)) warn([...definition.path, 'items'], definition.name, definition.items, 'definition');
     for (const use of definition.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, definition.name, use.rule, 'rule');
   }

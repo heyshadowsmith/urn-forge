@@ -17,7 +17,13 @@ describe('the load of TypeScript', () => {
 describe('the parsed files of one run', () => {
   it('are shared by the programs of its domains', () => {
     const sourceFiles: SourceFiles = new Map();
-    const options = { corePath: `${PACKAGE}self/core.ts`, generatedPath: `${PACKAGE}self/generated/domain.generated.ts`, tsconfigPath: `${PACKAGE}tsconfig.json`, show: (p: string) => p, sourceFiles };
+    const options = {
+      corePath: `${PACKAGE}self/core.ts`,
+      generatedPath: `${PACKAGE}self/generated/domain.generated.ts`,
+      tsconfigPath: `${PACKAGE}tsconfig.json`,
+      show: (p: string) => p,
+      sourceFiles,
+    };
     const first = coreProgram(options);
     const second = coreProgram(options);
     if (typeof first === 'string' || typeof second === 'string') throw new Error('no program');

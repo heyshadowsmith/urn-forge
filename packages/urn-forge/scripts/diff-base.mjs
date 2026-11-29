@@ -23,9 +23,7 @@ const pkg = fileURLToPath(new URL('..', import.meta.url));
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: pkg, encoding: 'utf8' }).trim();
 
 /** The manifest of each domain, relative to the package. */
-const DOMAINS = [
-  'self/domain.manifest.yaml',
-];
+const DOMAINS = ['self/domain.manifest.yaml'];
 
 const temp = mkdtempSync(join(tmpdir(), 'urn-forge-diff-'));
 /** The temporary folder goes also when the script is stopped: Node runs no finally on a signal. */
@@ -54,7 +52,9 @@ try {
     const old = join(temp, manifest.replaceAll('/', '_'));
     writeFileSync(old, atRef.stdout);
     // It runs asynchronously, so that the handler of a signal runs while it runs.
-    const status = await new Promise((done) => spawn(process.execPath, ['bin/urn-forge.js', 'diff', old, manifest], { cwd: pkg, stdio: 'inherit' }).on('close', done));
+    const status = await new Promise((done) =>
+      spawn(process.execPath, ['bin/urn-forge.js', 'diff', old, manifest], { cwd: pkg, stdio: 'inherit' }).on('close', done),
+    );
     if (status !== 0) failed += 1;
   }
 } finally {

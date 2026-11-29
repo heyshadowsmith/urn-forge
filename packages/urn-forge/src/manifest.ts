@@ -212,7 +212,11 @@ function plainData(document: ReturnType<typeof parseDocument>, lines: LineCounte
       else if (pair.key.value === '<<') problem(pair.key, 'YAML merge keys (<<) are not allowed in a manifest; write the keys out');
     },
     Node(_, node) {
-      if (node.tag !== undefined && !CORE_TAGS.has(node.tag)) problem(node, `${node.tag.replace('tag:yaml.org,2002:', '!!')} is not a tag of a manifest; write the value as text, a number, a boolean, a list or a map`);
+      if (node.tag !== undefined && !CORE_TAGS.has(node.tag))
+        problem(
+          node,
+          `${node.tag.replace('tag:yaml.org,2002:', '!!')} is not a tag of a manifest; write the value as text, a number, a boolean, a list or a map`,
+        );
     },
   });
   return plain;
@@ -237,7 +241,11 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
     root = document.toJS() as Json;
   } catch (error) {
     // The guard of the YAML library against an alias bomb: a problem of the manifest, not of urn-forge.
-    diagnostics.error('manifest-shape', [], `the manifest cannot be read as data: ${(error as Error).message}; write the values out instead of so many aliases`);
+    diagnostics.error(
+      'manifest-shape',
+      [],
+      `the manifest cannot be read as data: ${(error as Error).message}; write the values out instead of so many aliases`,
+    );
     return undefined;
   }
   const read = new Reader(diagnostics);
@@ -257,7 +265,7 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
     }
     for (const [name, decl] of Object.entries(value)) {
       const path: Path = [section, name];
-      if (read.name(name, path, section === 'rules' ? options.ruleName ?? NAME : NAME) === undefined) continue;
+      if (read.name(name, path, section === 'rules' ? (options.ruleName ?? NAME) : NAME) === undefined) continue;
       if (section === 'definitions') {
         const definition = readDefinition(read, name, decl, path);
         if (definition) sections.definitions.push(definition);
@@ -304,7 +312,12 @@ export function propertyType(object: Pick<DefinitionDecl, 'propertyTypes'>, prop
 }
 
 function readDefinition(read: Reader, name: string, value: unknown, path: Path): DefinitionDecl | undefined {
-  const decl = read.map(value, path, ['description', 'type', 'properties', 'items', 'values', 'keys', 'tag', 'variants', 'identifier', 'rules', 'deprecated'], ['description', 'type']);
+  const decl = read.map(
+    value,
+    path,
+    ['description', 'type', 'properties', 'items', 'values', 'keys', 'tag', 'variants', 'identifier', 'rules', 'deprecated'],
+    ['description', 'type'],
+  );
   if (!decl) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
   const type = read.name(decl['type'], [...path, 'type']);
@@ -356,7 +369,11 @@ function readDefinition(read: Reader, name: string, value: unknown, path: Path):
   if (decl['variants'] !== undefined && only('variants', 'union')) {
     const raw = decl['variants'];
     if (tag !== undefined) {
-      if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) read.shape([...path, 'variants'], `${show([...path, 'variants'])} of a union with a tag maps each value of the tag to its variant, such as { circle: circle }`);
+      if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+        read.shape(
+          [...path, 'variants'],
+          `${show([...path, 'variants'])} of a union with a tag maps each value of the tag to its variant, such as { circle: circle }`,
+        );
       else {
         const named: Record<string, string> = {};
         for (const [value, variant] of Object.entries(raw)) {
@@ -398,7 +415,12 @@ function readRule(read: Reader, name: string, value: unknown, path: Path): RuleD
   const renamed = isRecord(value) && Object.hasOwn(value, 'message');
   if (renamed) read.shape([...path, 'message'], `${show([...path, 'message'])} is now failure_message: rename the key`);
   const fields = renamed ? Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => key !== 'message')) : value;
-  const decl = read.map(fields, path, ['description', 'parameters', 'rule', 'failure_message', 'deprecated'], renamed ? ['description', 'rule'] : ['description', 'rule', 'failure_message']);
+  const decl = read.map(
+    fields,
+    path,
+    ['description', 'parameters', 'rule', 'failure_message', 'deprecated'],
+    renamed ? ['description', 'rule'] : ['description', 'rule', 'failure_message'],
+  );
   if (!decl || renamed) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
   const parameters = decl['parameters'] === undefined ? [] : read.names(decl['parameters'], [...path, 'parameters']);

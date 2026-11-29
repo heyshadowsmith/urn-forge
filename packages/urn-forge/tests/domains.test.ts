@@ -51,7 +51,8 @@ function twoDomains(config?: string): string {
     `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
-    config ?? `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    config ??
+      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
   return dir;
 }
@@ -136,7 +137,9 @@ describe('several domains', () => {
     const { code, out } = await run(dir, ['verify', '--format', 'json']);
     expect(code).toBe(1);
     const json = JSON.parse(out[0]!);
-    expect(json.problems.filter((p: { code: string }) => p.code === 'direct-call')).toEqual([expect.objectContaining({ file: 'shell.ts', domain: 'urn:demo:second' })]);
+    expect(json.problems.filter((p: { code: string }) => p.code === 'direct-call')).toEqual([
+      expect.objectContaining({ file: 'shell.ts', domain: 'urn:demo:second' }),
+    ]);
     expect(json.domains.map((d: { gates: { pass: boolean }[] }) => d.gates[1]!.pass)).toEqual([true, false]);
   });
 

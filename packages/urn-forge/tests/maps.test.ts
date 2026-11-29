@@ -63,7 +63,9 @@ describe('a map', () => {
 
   target.maps('refuses a map whose keys are not strings, and a rule that gives a map the wrong key', () => {
     const bad = compileManifest(manifest().replace('keys: tag', 'keys: count'));
-    expect(bad.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain('manifest-shape: counts: the keys of a map are a string definition, and count is an integer');
+    expect(bad.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain(
+      'manifest-shape: counts: the keys of a map are a string definition, and count is an integer',
+    );
     expect(compileManifest(manifest('self.counts[1] == 1')).diagnostics.map((d) => d.code)).toContain('rule-type');
   });
 });

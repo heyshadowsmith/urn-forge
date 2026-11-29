@@ -159,8 +159,13 @@ class Checker {
         const index = this.type(expr.index, names, guards);
         if (!operand || !index) return undefined;
         // A map and a string key; a list and an int.
-        if (operand.kind === 'map') return index.kind === 'string' || index.kind === 'any' ? operand.of : this.wrong(expr, '[ ] of a map takes a string key', operand, index);
-        return (operand.kind === 'list' || operand.kind === 'any') && (index.kind === 'int' || index.kind === 'any') ? (operand.kind === 'list' ? operand.of : operand) : this.wrong(expr, '[ ] takes a list and an int', operand, index);
+        if (operand.kind === 'map')
+          return index.kind === 'string' || index.kind === 'any' ? operand.of : this.wrong(expr, '[ ] of a map takes a string key', operand, index);
+        return (operand.kind === 'list' || operand.kind === 'any') && (index.kind === 'int' || index.kind === 'any')
+          ? operand.kind === 'list'
+            ? operand.of
+            : operand
+          : this.wrong(expr, '[ ] takes a list and an int', operand, index);
       }
       case 'unary': {
         const operand = this.type(expr.operand, names, guards);
@@ -180,7 +185,7 @@ class Checker {
       case 'conditional': {
         const condition = this.type(expr.condition, names, guards);
         // Each value can read what the condition shows present, as after && and ||.
-        const then = this.type(expr.then, names, new Set([...guards, ...facts(expr.condition, true)]));
+        const then = this.type(expr.whenTrue, names, new Set([...guards, ...facts(expr.condition, true)]));
         const otherwise = this.type(expr.otherwise, names, new Set([...guards, ...facts(expr.condition, false)]));
         if (!condition || !then || !otherwise) return undefined;
         if (condition.kind !== 'bool') return this.wrong(expr, 'the condition of ?: must be a bool', condition);
@@ -192,13 +197,19 @@ class Checker {
         const target = this.type(expr.target, names, guards);
         if (!target) return undefined;
         // A macro of a map runs over its keys, as in CEL.
-        if (target.kind === 'map' && !['all', 'exists', 'exists_one'].includes(expr.macro)) return this.wrong(expr, `${expr.macro}() is a macro of a list; of a map, all(), exists() and exists_one() run over its keys`, target);
-        if (target.kind !== 'list' && target.kind !== 'any' && target.kind !== 'map') return this.wrong(expr, `${expr.macro}() is a macro of a list or a map`, target);
+        if (target.kind === 'map' && !['all', 'exists', 'exists_one'].includes(expr.macro))
+          return this.wrong(expr, `${expr.macro}() is a macro of a list; of a map, all(), exists() and exists_one() run over its keys`, target);
+        if (target.kind !== 'list' && target.kind !== 'any' && target.kind !== 'map')
+          return this.wrong(expr, `${expr.macro}() is a macro of a list or a map`, target);
         for (const name of [expr.variable, ...(expr.index !== undefined ? [expr.index] : [])]) {
           if (Object.hasOwn(names, name)) return this.problem('rule-scope', expr.at, `${name} is already a name; give each item another name`);
         }
         if (expr.index === expr.variable) return this.problem('rule-scope', expr.at, `${expr.index} names both the position and the item`);
-        const inner = { ...names, [expr.variable]: target.kind === 'list' ? target.of : target.kind === 'map' ? STRING : target, ...(expr.index !== undefined ? { [expr.index]: INT } : {}) };
+        const inner = {
+          ...names,
+          [expr.variable]: target.kind === 'list' ? target.of : target.kind === 'map' ? STRING : target,
+          ...(expr.index !== undefined ? { [expr.index]: INT } : {}),
+        };
         if (expr.filter) {
           const filter = this.type(expr.filter, inner, guards);
           if (!filter) return undefined;
@@ -223,7 +234,8 @@ class Checker {
     const operand = this.type(expr.operand, names, guards);
     if (!operand) return undefined;
     if (operand.kind === 'union') return this.variantProperty(expr, operand.name, guards);
-    if (operand.kind !== 'object') return this.problem('rule-type', expr.at, `${print(expr.operand)} is a ${showType(operand)}, which has no property ${expr.field}`);
+    if (operand.kind !== 'object')
+      return this.problem('rule-type', expr.at, `${print(expr.operand)} is a ${showType(operand)}, which has no property ${expr.field}`);
     const property = this.scope.properties(operand.name)?.[expr.field];
     if (!property) {
       const known = Object.keys(this.scope.properties(operand.name) ?? {});
@@ -253,10 +265,16 @@ class Checker {
       return this.problem('rule-guard', expr.at, `${print(expr)} is a property of one variant of ${union}: read it after ${having.join(' or ')} &&`);
     }
     const property = this.scope.properties(shown[1])?.[expr.field];
-    if (!property) return this.problem('rule-type', expr.at, `${expr.field} is not a property of ${shown[1]}, the variant of ${print(expr.operand)}.${info.tag} == '${shown[0]}'`);
+    if (!property)
+      return this.problem(
+        'rule-type',
+        expr.at,
+        `${expr.field} is not a property of ${shown[1]}, the variant of ${print(expr.operand)}.${info.tag} == '${shown[0]}'`,
+      );
     if (property.optional) {
       const name = chain(expr);
-      if (name === undefined || !guards.has(name)) return this.problem('rule-guard', expr.at, `${print(expr)} can be absent: read it after has(${print(expr)}) &&, or after !has(${print(expr)}) ||`);
+      if (name === undefined || !guards.has(name))
+        return this.problem('rule-guard', expr.at, `${print(expr)} can be absent: read it after has(${print(expr)}) &&, or after !has(${print(expr)}) ||`);
     }
     return property.type;
   }
@@ -267,7 +285,9 @@ class Checker {
       // The right side can read what the left side shows present: has(x) && …, !has(x) || ….
       const right = this.type(expr.right, names, new Set([...guards, ...facts(expr.left, expr.op === '&&')]));
       if (!left || !right) return undefined;
-      return (left.kind === 'bool' || left.kind === 'any') && (right.kind === 'bool' || right.kind === 'any') ? BOOL : this.wrong(expr, `${expr.op} takes two bools`, left, right);
+      return (left.kind === 'bool' || left.kind === 'any') && (right.kind === 'bool' || right.kind === 'any')
+        ? BOOL
+        : this.wrong(expr, `${expr.op} takes two bools`, left, right);
     }
     const typedLeft = this.type(expr.left, names, guards);
     const typedRight = this.type(expr.right, names, guards);
@@ -305,7 +325,9 @@ class Checker {
       case '/':
         return same(left, right) && isNumber(left) ? left : this.wrong(expr, `${expr.op} takes two ints or two doubles`, left, right);
       case '%':
-        return (left.kind === 'int' || left.kind === 'any') && (right.kind === 'int' || right.kind === 'any') ? INT : this.wrong(expr, '% takes two ints', left, right);
+        return (left.kind === 'int' || left.kind === 'any') && (right.kind === 'int' || right.kind === 'any')
+          ? INT
+          : this.wrong(expr, '% takes two ints', left, right);
     }
   }
 
@@ -327,7 +349,8 @@ class Checker {
       if (!/^-?(\d+(\.\d+)?(h|m|s|ms|us|ns))+$/.test(arg.value)) {
         return this.problem('rule-type', expr.at, `'${arg.value}' is not a duration; write hours, minutes or seconds, such as '2h', '30m' or '1h30m'`);
       }
-      if (Math.abs(durationMs(arg.value)) > MAX_DURATION_MS) return this.problem('rule-type', expr.at, `'${arg.value}' is longer than CEL's longest duration, about 10000 years`);
+      if (Math.abs(durationMs(arg.value)) > MAX_DURATION_MS)
+        return this.problem('rule-type', expr.at, `'${arg.value}' is longer than CEL's longest duration, about 10000 years`);
       return DURATION;
     }
     const target = expr.target ? this.type(expr.target, names, guards) : undefined;

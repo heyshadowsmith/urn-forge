@@ -24,7 +24,12 @@ export async function diffCommand(io: CliIo, report: Report, argv: readonly stri
       return undefined;
     }
     const compiled = compileManifest(text);
-    showDiagnostics(report, display(io, resolve(io.cwd, path)), text, compiled.diagnostics.filter((x) => x.severity === 'error'));
+    showDiagnostics(
+      report,
+      display(io, resolve(io.cwd, path)),
+      text,
+      compiled.diagnostics.filter((x) => x.severity === 'error'),
+    );
     return compiled.model ? { model: compiled.model, applications: compiled.applications } : undefined;
   });
   const [old, next] = sides;

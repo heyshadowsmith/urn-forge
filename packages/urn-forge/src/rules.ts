@@ -163,7 +163,8 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
   // A manifest's rule cannot take the name of a standard rule: a reader would not know which one applies.
   if (model !== standardSet) {
     for (const rule of Object.values(model.rules)) {
-      if (Object.hasOwn(standardSet.rules, rule.name)) diagnostics.error('standard-name', rule.path, `${rule.name} is a standard rule; give this rule another name`);
+      if (Object.hasOwn(standardSet.rules, rule.name))
+        diagnostics.error('standard-name', rule.path, `${rule.name} is a standard rule; give this rule another name`);
     }
   }
   for (const rule of Object.values(model.rules)) checkMessage(rule, diagnostics);
@@ -205,12 +206,14 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       diagnostics.error('rule-type', use.path, `${rule.name} gives the type ${type.kind}; a rule must give a bool`);
       return;
     }
-    const args = parameters.length === 1 ? { [parameters[0]!]: use.argument!.value } : parameters.length === 0 ? {} : (use.argument!.value as Record<string, unknown>);
+    const args =
+      parameters.length === 1 ? { [parameters[0]!]: use.argument!.value } : parameters.length === 0 ? {} : (use.argument!.value as Record<string, unknown>);
     applications.push({ use, rule: rule as Application['rule'], owner, place, arguments: args, types });
   };
 
   for (const definition of Object.values(model.definitions)) {
-    for (const use of definition.rules) apply(use, { self: celType(definition, model) }, `the definition ${definition.name}`, { kind: 'definition', definition: definition.name });
+    for (const use of definition.rules)
+      apply(use, { self: celType(definition, model) }, `the definition ${definition.name}`, { kind: 'definition', definition: definition.name });
   }
   for (const operation of Object.values(model.operations)) {
     const object = (name: string): CelType | undefined => {
@@ -223,7 +226,11 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       const type = object(output.object);
       if (!type) continue;
       for (const use of output.rules) {
-        apply(use, { input, output: type }, `the output ${output.object} of ${operation.name}`, { kind: 'output', operation: operation.name, object: output.object });
+        apply(use, { input, output: type }, `the output ${output.object} of ${operation.name}`, {
+          kind: 'output',
+          operation: operation.name,
+          object: output.object,
+        });
       }
     }
     // The operation's own rules hold whichever output comes back: they read output only when there is one.
@@ -256,7 +263,8 @@ function checkArgument(use: RuleUse, rule: Rule, owner: Model, diagnostics: Diag
   const value = use.argument.value;
   if (!isRecord(value)) return wrong(at, `the rule has the parameters ${parameters.join(', ')}; give a map of each to its value`);
   let ok = true;
-  for (const key of Object.keys(value)) if (!parameters.includes(key)) ok = wrong([...at, key], `${key} is not a parameter; the parameters are ${parameters.join(', ')}`) ?? false;
+  for (const key of Object.keys(value))
+    if (!parameters.includes(key)) ok = wrong([...at, key], `${key} is not a parameter; the parameters are ${parameters.join(', ')}`) ?? false;
   for (const parameter of parameters) {
     if (!Object.hasOwn(value, parameter)) ok = wrong(at, `the argument has no ${parameter}`) ?? false;
     else if (!fits(value[parameter], parameter, [...at, parameter])) ok = false;

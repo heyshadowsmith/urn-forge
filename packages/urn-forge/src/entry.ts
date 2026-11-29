@@ -17,7 +17,8 @@ export async function run(argv: readonly string[], io?: CliIo): Promise<number> 
     const out = io ?? { stdout: (t: string) => console.log(t), stderr: (t: string) => console.error(t) };
     const message = `cannot load urn-forge: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`;
     const { CODES } = await import('./codes.js');
-    if (asksForJson(argv)) out.stdout(JSON.stringify({ ok: false, problems: [{ code: 'internal-error', severity: 'error', message, fix: CODES['internal-error'].fix }] }));
+    if (asksForJson(argv))
+      out.stdout(JSON.stringify({ ok: false, problems: [{ code: 'internal-error', severity: 'error', message, fix: CODES['internal-error'].fix }] }));
     else out.stderr(`urn-forge: internal-error: ${message}\n  fix: ${CODES['internal-error'].fix}`);
     return 3;
   }

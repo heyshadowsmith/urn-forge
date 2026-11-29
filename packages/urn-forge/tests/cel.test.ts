@@ -32,7 +32,7 @@ function check(rule: string, names: Record<string, CelType> = { self: { kind: 'o
 function typeOf(rule: string, names?: Record<string, CelType>): string {
   const { type, problems } = check(rule, names);
   if (problems.length > 0) return `${problems[0]!.code}: ${problems[0]!.message}`;
-  return type?.kind === 'list' ? `list(${type.of.kind})` : type?.kind ?? 'none';
+  return type?.kind === 'list' ? `list(${type.of.kind})` : (type?.kind ?? 'none');
 }
 
 function syntax(rule: string): string {
@@ -111,10 +111,19 @@ describe('types', () => {
   });
 
   it.each([
-    ['self.party_size + 1.5', 'rule-type: self.party_size + 1.5: + adds two ints, two doubles, two strings, two lists, two durations, or a timestamp and a duration, not int and double'],
+    [
+      'self.party_size + 1.5',
+      'rule-type: self.party_size + 1.5: + adds two ints, two doubles, two strings, two lists, two durations, or a timestamp and a duration, not int and double',
+    ],
     ["self.party_size == 'seven'", "rule-type: self.party_size == 'seven': == compares two values of one type, not int and string"],
-    ['self.size < 7', 'rule-type: size is not a property of booking; the properties are party_size, deposit, starts_at, ends_at, contact, dishes, tables, state'],
-    ['self.starts_at > self.ends_at + 1', 'rule-type: self.ends_at + 1: + adds two ints, two doubles, two strings, two lists, two durations, or a timestamp and a duration, not string and int'],
+    [
+      'self.size < 7',
+      'rule-type: size is not a property of booking; the properties are party_size, deposit, starts_at, ends_at, contact, dishes, tables, state',
+    ],
+    [
+      'self.starts_at > self.ends_at + 1',
+      'rule-type: self.ends_at + 1: + adds two ints, two doubles, two strings, two lists, two durations, or a timestamp and a duration, not string and int',
+    ],
     ["duration('2 days')", "rule-type: '2 days' is not a duration; write hours, minutes or seconds, such as '2h', '30m' or '1h30m'"],
     ['duration(self.state)', "rule-type: duration() takes a literal string, such as duration('2h')"],
     ['self.party_size % 2.0 == 0', 'rule-type: self.party_size % 2.0: % takes two ints, not int and double'],

@@ -20,10 +20,25 @@
     "docs:build": "npm run build --workspace urn-forge-docs",
     "docs:preview": "npm run preview --workspace urn-forge-docs",
     "pack:tarball": "npm pack --workspace urn-forge",
-    "test:tarball": "npm run test:tarball --workspace urn-forge"
+    "test:tarball": "npm run test:tarball --workspace urn-forge",
+    "lint": "oxlint . && eslint .",
+    "format": "prettier --write .",
+    "check:format": "prettier --check .",
+    "lint:prune": "eslint . --prune-suppressions"
   },
   "devDependencies": {
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
-    "secretlint": "^14.1.0"
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-actionlint": "^1.0.6",
+    "eslint-plugin-oxlint": "^1.95.0",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-unicorn": "^80.0.0",
+    "jiti": "^2.7.0",
+    "oxlint": "^1.95.0",
+    "prettier": "^3.10.1",
+    "secretlint": "^14.1.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

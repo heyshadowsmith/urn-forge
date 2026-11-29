@@ -19,10 +19,18 @@ export function driftGate(outDir: string, existing: ReadonlyMap<string, string>,
   const problems: GateProblem[] = [];
   for (const entry of planGenerated(existing, files)) {
     const file = show(join(outDir, entry.name));
-    if (entry.status === 'write' && entry.existing === undefined) problems.push({ code: 'drift', severity: 'error', file, message: 'the generated file does not exist; run urn-forge compile' });
+    if (entry.status === 'write' && entry.existing === undefined)
+      problems.push({ code: 'drift', severity: 'error', file, message: 'the generated file does not exist; run urn-forge compile' });
     else if (entry.status === 'write') {
-      problems.push({ code: 'drift', severity: 'error', file, line: firstDifferentLine(entry.existing!, entry.content), message: 'the generated file is not current; run urn-forge compile' });
-    } else if (entry.status === 'remove') problems.push({ code: 'drift', severity: 'error', file, message: 'compile no longer makes this file; run urn-forge compile, which removes it' });
+      problems.push({
+        code: 'drift',
+        severity: 'error',
+        file,
+        line: firstDifferentLine(entry.existing!, entry.content),
+        message: 'the generated file is not current; run urn-forge compile',
+      });
+    } else if (entry.status === 'remove')
+      problems.push({ code: 'drift', severity: 'error', file, message: 'compile no longer makes this file; run urn-forge compile, which removes it' });
   }
   return { ...gateOutcome(4, '', problems), summary: `${files.length} generated file(s) compared byte for byte against ${show(outDir)}`, problems };
 }

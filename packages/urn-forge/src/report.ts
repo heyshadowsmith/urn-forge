@@ -21,8 +21,6 @@ export function isOn(value: string | undefined): boolean {
   return value !== undefined && !['', '0', 'false'].includes(value.toLowerCase());
 }
 
-
-
 /** A problem as the commands report it: a stable code, where it is, what is wrong, and (from its code) the fix. */
 export interface Problem {
   readonly code: Code;
@@ -105,7 +103,13 @@ export class Report {
       const broken = this.definition && brokenBy(this.definition, value);
       if (broken) {
         // urn-forge itself failed: exit 3, as for internal-error, with the keys of the command.
-        this.io.stdout(JSON.stringify({ ok: false, ...(this.command ? EMPTY_REPORT[this.command] : {}), problems: [{ code: 'internal-contract', severity: 'error', message: broken, fix: fixFor('internal-contract', 'error', this.command) }] }));
+        this.io.stdout(
+          JSON.stringify({
+            ok: false,
+            ...(this.command ? EMPTY_REPORT[this.command] : {}),
+            problems: [{ code: 'internal-contract', severity: 'error', message: broken, fix: fixFor('internal-contract', 'error', this.command) }],
+          }),
+        );
         return 3;
       }
       this.io.stdout(JSON.stringify(value));
@@ -169,5 +173,10 @@ export function isSystemError(error: unknown): error is Error & { code: string; 
 
 /** The io-error problem of an error of the system. */
 export function ioProblem(io: CliIo, error: { code: string; syscall?: string; path?: string }): Problem {
-  return { code: 'io-error', severity: 'error', ...(error.path === undefined ? {} : { file: display(io, error.path) }), message: `${error.syscall ?? 'the operation'} failed: ${error.code}` };
+  return {
+    code: 'io-error',
+    severity: 'error',
+    ...(error.path === undefined ? {} : { file: display(io, error.path) }),
+    message: `${error.syscall ?? 'the operation'} failed: ${error.code}`,
+  };
 }

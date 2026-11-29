@@ -80,7 +80,7 @@ export function print(expr: Expr): string {
     case 'bind':
       return `cel.bind(${expr.name}, ${print(expr.value)}, ${print(expr.body)})`;
     case 'conditional':
-      return `${at(expr.condition, 1)} ? ${at(expr.then, 1)} : ${print(expr.otherwise)}`;
+      return `${at(expr.condition, 1)} ? ${at(expr.whenTrue, 1)} : ${print(expr.otherwise)}`;
     case 'binary': {
       const own = LEVEL[expr.op];
       // Left to right: the left side binds at its own level, the right side one level higher.

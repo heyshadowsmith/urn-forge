@@ -18,8 +18,13 @@ export function planGenerated(existing: ReadonlyMap<string, string>, files: read
     ...files.map((f): PlanEntry => {
       const current = existing.get(f.path);
       if (current === f.content) return { name: f.path, status: 'unchanged' };
-      return current === undefined ? { name: f.path, status: 'write', content: f.content } : { name: f.path, status: 'write', existing: current, content: f.content };
+      return current === undefined
+        ? { name: f.path, status: 'write', content: f.content }
+        : { name: f.path, status: 'write', existing: current, content: f.content };
     }),
-    ...[...existing.keys()].filter((name) => !made.has(name)).sort().map((name): PlanEntry => ({ name, status: 'remove' })),
+    ...[...existing.keys()]
+      .filter((name) => !made.has(name))
+      .sort()
+      .map((name): PlanEntry => ({ name, status: 'remove' })),
   ];
 }

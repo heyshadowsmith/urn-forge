@@ -30,10 +30,16 @@ function loaded(args: readonly string[]): string[] {
   );
   writeFileSync(trace, '');
   spawnSync(process.execPath, ['--import', hook, BIN, ...args], { cwd: work, encoding: 'utf8', env: { ...process.env, URN_FORGE_TRACE: trace } });
-  return readFileSync(trace, 'utf8').split('\n').filter((l) => l !== '');
+  return readFileSync(trace, 'utf8')
+    .split('\n')
+    .filter((l) => l !== '');
 }
 
-const heavy = (urls: readonly string[]): string[] => [...new Set(urls.filter((u) => /\/node_modules\/(typescript|@cucumber\/cucumber)\//.test(u)).map((u) => /\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(u)![1]!))];
+const heavy = (urls: readonly string[]): string[] => [
+  ...new Set(
+    urls.filter((u) => /\/node_modules\/(typescript|@cucumber\/cucumber)\//.test(u)).map((u) => /\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(u)![1]!),
+  ),
+];
 
 describe('what a command loads', () => {
   it('records the modules that a command loads', () => {

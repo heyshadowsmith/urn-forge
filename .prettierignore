@@ -1,0 +1,13 @@
+# Generated, copied or recorded files: compile writes them, the tests compare them byte for byte.
+**/generated/**
+packages/urn-forge/templates/
+packages/urn-forge/tests/fixtures/
+packages/urn-forge/tests/golden/
+packages/urn-forge/self/features/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+package-lock.json
+# Markdown is checked by markdownlint; Prettier would align each table of the docs again.
+*.md
+# A manifest keeps its own style: the example that users read, with short lists on one line.
+*.manifest.yaml

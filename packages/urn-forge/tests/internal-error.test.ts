@@ -26,7 +26,13 @@ it('reports an unexpected error as internal-error, with exit 3 and one JSON obje
   expect(out).toHaveLength(1);
   const report = JSON.parse(out[0]!) as { ok: boolean; problems: { code: string; message: string; fix: string }[] };
   expect(report.ok).toBe(false);
-  expect(report.problems).toContainEqual(expect.objectContaining({ code: 'internal-error', message: 'a value that urn-forge does not expect', fix: expect.stringMatching(/^Report it in an issue/) }));
+  expect(report.problems).toContainEqual(
+    expect.objectContaining({
+      code: 'internal-error',
+      message: 'a value that urn-forge does not expect',
+      fix: expect.stringMatching(/^Report it in an issue/),
+    }),
+  );
 });
 
 it('gives the stack on stderr only with URN_FORGE_DEBUG', async () => {

@@ -38,7 +38,10 @@ it('init writes a project that compiles, verifies with no warning, and passes it
   expect(verify.err).toEqual([]);
   expect(verify.out.at(-1)).toBe('verify passed (gates 1, 2, 3, 4)');
 
-  const cucumber = execFileSync(process.execPath, [join(PACKAGE, '../../node_modules/@cucumber/cucumber/bin/cucumber.js'), '--format', 'summary'], { cwd: dir, encoding: 'utf8' });
+  const cucumber = execFileSync(process.execPath, [join(PACKAGE, '../../node_modules/@cucumber/cucumber/bin/cucumber.js'), '--format', 'summary'], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
   expect(cucumber).toMatch(/^11 scenarios \(11 passed\)$/m);
 
   expect((await run(['init'])).out[0]).toMatch(/^error {2}init-conflict {2}init writes no file: these exist already: /);

@@ -156,7 +156,10 @@ function $show(value: unknown, type: $Type | undefined): string {
       const d = new Date(value as number);
       const year = d.getUTCFullYear();
       // toISOString writes a year of 4 digits from 0 to 9999.
-      return d.toISOString().replace(/^[+-]?\d+/, String(year).padStart(4, '0')).replace('.000Z', 'Z');
+      return d
+        .toISOString()
+        .replace(/^[+-]?\d+/, String(year).padStart(4, '0'))
+        .replace('.000Z', 'Z');
     }
     case 'duration':
       return `${(value as number) / 1000}s`;
@@ -244,11 +247,29 @@ function $local(ms: number, zone?: unknown): { year: number; month: number; day:
   if (zone === undefined || offset) {
     if (offset) shifted += (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) * 60_000;
     const d = new Date(shifted);
-    return { year: d.getUTCFullYear(), month: d.getUTCMonth(), day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds(), weekday: d.getUTCDay() };
+    return {
+      year: d.getUTCFullYear(),
+      month: d.getUTCMonth(),
+      day: d.getUTCDate(),
+      hour: d.getUTCHours(),
+      minute: d.getUTCMinutes(),
+      second: d.getUTCSeconds(),
+      weekday: d.getUTCDay(),
+    };
   }
   let parts: Intl.DateTimeFormatPart[];
   try {
-    parts = new Intl.DateTimeFormat('en-US', { timeZone: zone as string, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', era: 'short' }).formatToParts(new Date(ms));
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone as string,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      era: 'short',
+    }).formatToParts(new Date(ms));
   } catch {
     throw new RuleError(`${JSON.stringify(zone)} is not a time zone`);
   }
@@ -549,4 +570,3 @@ export function $holds(rule: () => boolean): boolean {
     throw error;
   }
 }
-

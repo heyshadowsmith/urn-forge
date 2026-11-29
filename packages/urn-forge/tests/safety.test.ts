@@ -107,8 +107,12 @@ describe('compile after a write that fails', () => {
     }
     writeFileSync(join(dir, 'second', 'domain.manifest.yaml'), MANIFEST.replace('domain: booking', 'domain: second'));
     writeFileSync(join(dir, 'blocker'), 'a file where a folder would be');
-    const domain = (name: string, out: string): string => `{ manifest: '${name}/domain.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features' }`;
-    writeFileSync(join(dir, 'urn-forge.config.ts'), `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking', 'booking/generated')}, ${domain('second', 'blocker/generated')}],\n});\n`);
+    const domain = (name: string, out: string): string =>
+      `{ manifest: '${name}/domain.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features' }`;
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking', 'booking/generated')}, ${domain('second', 'blocker/generated')}],\n});\n`,
+    );
     const r = await run(dir, ['compile', '--format', 'json']);
     expect(r.code).toBe(1);
     const report = JSON.parse(r.out) as { files: { path: string; status: string }[]; problems: { code: string }[] };

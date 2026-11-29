@@ -85,7 +85,10 @@ describe('--format json', () => {
     const dir = copy();
     const compile = await run(dir, ['compile', '--format', 'json']);
     expect(compile.out).toHaveLength(1);
-    expect(JSON.parse(compile.out[0]!)).toMatchObject({ ok: true, files: expect.arrayContaining([expect.objectContaining({ status: 'unchanged', path: 'generated/domain.generated.ts' })]) });
+    expect(JSON.parse(compile.out[0]!)).toMatchObject({
+      ok: true,
+      files: expect.arrayContaining([expect.objectContaining({ status: 'unchanged', path: 'generated/domain.generated.ts' })]),
+    });
     const diff = await run(dir, ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml', '--format', 'json']);
     expect(diff.out).toHaveLength(1);
     expect(JSON.parse(diff.out[0]!)).toMatchObject({ ok: true, changes: [] });
@@ -101,11 +104,13 @@ describe('the reference in the package', () => {
     const { FUNCTIONS } = await import('../src/cel/functions.js');
     const names = [...Object.keys(FUNCTIONS), 'has', 'duration', 'all', 'exists', 'exists_one', 'existsOne', 'map', 'filter', 'transformList', 'cel.bind'];
     for (const fn of names) expect(reference, fn).toMatch(new RegExp(`[\`.]${fn.replace('.', '\\.')}[\`(]`));
-    for (const step of ['I run "', 'I check a "', 'the output is "', 'the input is rejected by "', 'the value is rejected by "', 'the value is accepted']) expect(reference, step).toContain(step);
+    for (const step of ['I run "', 'I check a "', 'the output is "', 'the input is rejected by "', 'the value is rejected by "', 'the value is accepted'])
+      expect(reference, step).toContain(step);
     for (const code of sourceCodes()) expect(reference, code).toContain(`\`${code}\``);
     const { CODES } = await import('../src/codes.js');
     const cell = (text: string): string => text.replaceAll('|', '\\|');
-    for (const [code, { meaning, severity, commands, fix }] of Object.entries(CODES)) expect(reference, code).toContain(`| \`${code}\` | ${cell(meaning)} | ${severity} | ${commands.join(', ')} | ${cell(fix)} |`);
+    for (const [code, { meaning, severity, commands, fix }] of Object.entries(CODES))
+      expect(reference, code).toContain(`| \`${code}\` | ${cell(meaning)} | ${severity} | ${commands.join(', ')} | ${cell(fix)} |`);
     // The CLI reference gives each code its severity, its commands and its cause, which is its meaning; codes of one meaning share a row.
     const cli = readFileSync(join(ROOT, 'docs/reference/cli.md'), 'utf8').split('\n');
     for (const [code, { meaning, severity, commands }] of Object.entries(CODES)) {
@@ -247,14 +252,21 @@ describe('gate 5, without git', () => {
   };
   const booking = readFileSync(join(FIXTURES, 'booking/domain.manifest.yaml'), 'utf8');
   const gate = (next: string) =>
-    contractGate({ base: 'main', old: { side: side(booking), features: [] }, next: { side: side(next), features: [] }, at: () => ({ file: 'domain.manifest.yaml' }) });
+    contractGate({
+      base: 'main',
+      old: { side: side(booking), features: [] },
+      next: { side: side(next), features: [] },
+      at: () => ({ file: 'domain.manifest.yaml' }),
+    });
 
   it('passes the same contract', () => {
     expect(gate(booking)).toMatchObject({ gate: 5, pass: true, problems: [] });
   });
 
   it('fails a removed output and a required rule that lists fewer properties', () => {
-    const next = booking.replace(/\n      - invalid_state:.*\n(?: {8}- .*\n)*/, '\n').replace('      - required: [reference, state]\n', '      - required: [reference]\n');
+    const next = booking
+      .replace(/\n      - invalid_state:.*\n(?: {8}- .*\n)*/, '\n')
+      .replace('      - required: [reference, state]\n', '      - required: [reference]\n');
     const outcome = gate(next);
     expect(outcome.pass).toBe(false);
     expect(outcome.problems.map((p) => p.code).sort()).toEqual(['removed-output', 'wider-rule']);
@@ -278,9 +290,8 @@ describe('the guardrails', () => {
 
   it('never tell the agent to change the version on its own', async () => {
     const { CODES } = await import('../src/codes.js');
-    for (const [code, { fix }] of Object.entries(CODES)) {
-      expect(fix, code).not.toMatch(/\bbump\b/i);
-      if (/version/.test(fix)) expect(fix, code).toMatch(/ask a person/);
-    }
+    for (const [code, { fix }] of Object.entries(CODES)) expect(fix, code).not.toMatch(/\bbump\b/i);
+    // A fix that names the version sends the agent to a person.
+    for (const [code, { fix }] of Object.entries(CODES).filter(([, { fix }]) => /version/.test(fix))) expect(fix, code).toMatch(/ask a person/);
   });
 });

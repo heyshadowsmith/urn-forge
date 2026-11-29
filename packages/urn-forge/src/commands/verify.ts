@@ -73,7 +73,10 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
       for (const problem of outcome.problems) report.problem({ ...problem, domain: d.urn }, '    ');
     }
   }
-  const domains = summary.domains.map((d) => ({ urn: d.urn, gates: d.outcomes.map((o) => ({ gate: o.gate, name: o.name, pass: o.pass, summary: o.summary })) }));
+  const domains = summary.domains.map((d) => ({
+    urn: d.urn,
+    gates: d.outcomes.map((o) => ({ gate: o.gate, name: o.name, pass: o.pass, summary: o.summary })),
+  }));
   const gates = domains.flatMap((d) => d.gates.map((g) => ({ domain: d.urn, ...g })));
   report.out(summary.verdict);
   return report.end(summary.passed ? 0 : 1, { gates, domains, warnings: summary.warnings });

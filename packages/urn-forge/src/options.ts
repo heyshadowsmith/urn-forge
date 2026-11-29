@@ -52,7 +52,8 @@ function usageOf(command: OptionsCommand, error: unknown): unknown {
     const name = raw.replace(/^--?/, '').split('=')[0]!;
     const elsewhere = (Object.keys(COMMAND_OPTIONS) as OptionsCommand[]).filter((c) => c !== command && Object.hasOwn(COMMAND_OPTIONS[c], name));
     if (name === 'help' || raw.startsWith('-h=')) return new UsageError(`${raw.split('=')[0]} takes no value`);
-    if (raw.startsWith('--') && elsewhere.length > 0) return new UsageError(`--${name} is not an option of ${command}; it is an option of ${listOf(elsewhere)}`);
+    if (raw.startsWith('--') && elsewhere.length > 0)
+      return new UsageError(`--${name} is not an option of ${command}; it is an option of ${listOf(elsewhere)}`);
     const near = raw.startsWith('--') ? nearest(name, [...Object.keys(COMMAND_OPTIONS[command]), 'help']) : undefined;
     return new UsageError(`unknown option ${raw}${near ? `; did you mean --${near}?` : ''}`);
   }
@@ -78,7 +79,10 @@ function nearest(name: string, options: readonly string[]): string | undefined {
     }
     return row[b.length]!;
   };
-  const ranked = options.map((o) => ({ o, d: distance(name, o) })).filter((x) => x.d <= 2).sort((x, y) => x.d - y.d);
+  const ranked = options
+    .map((o) => ({ o, d: distance(name, o) }))
+    .filter((x) => x.d <= 2)
+    .sort((x, y) => x.d - y.d);
   return ranked[0]?.o;
 }
 
