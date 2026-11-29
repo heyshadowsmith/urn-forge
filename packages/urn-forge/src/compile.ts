@@ -2,12 +2,10 @@
  * Compiles a manifest: the model, the uses of its rules, and every diagnostic. Then the generated
  * files of a manifest that has no error.
  */
-import { domainUrn } from './urn.js';
 import { createHash } from 'node:crypto';
 import { ts } from './ts.js';
-import type { DomainConfig } from './config.js';
 import { Diagnostics, type Diagnostic } from './diagnostics.js';
-import { checksModule, generatedFile, header, type GeneratedFile } from './generate/code.js';
+import { checksModule, generatedFile, type GeneratedFile } from './generate/code.js';
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';

@@ -1,11 +1,11 @@
 /**
  * Gate 4: drift. The generated files are the files that compile gives now, byte for byte, and there
- * is no generated file that compile no longer makes. It reads the plan that the writer of compile follows.
+ * is no generated file that compile no longer makes. A pure decision over the files of the folder, which
+ * the command reads, through the plan that the writer of compile follows.
  */
 import { join } from 'node:path';
 import type { GeneratedFile } from '../generate/code.js';
 import { planGenerated } from '../generate/plan.js';
-import { readGenerated } from '../write.js';
 import { gateOutcome, type GateOutcome, type GateProblem } from './types.js';
 
 function firstDifferentLine(a: string, b: string): number {
@@ -15,9 +15,9 @@ function firstDifferentLine(a: string, b: string): number {
   return 1;
 }
 
-export async function driftGate(outDir: string, files: readonly GeneratedFile[], show: (path: string) => string): Promise<GateOutcome> {
+export function driftGate(outDir: string, existing: ReadonlyMap<string, string>, files: readonly GeneratedFile[], show: (path: string) => string): GateOutcome {
   const problems: GateProblem[] = [];
-  for (const entry of planGenerated(await readGenerated(outDir, files), files)) {
+  for (const entry of planGenerated(existing, files)) {
     const file = show(join(outDir, entry.name));
     if (entry.status === 'write' && entry.existing === undefined) problems.push({ code: 'drift', severity: 'error', file, message: 'the generated file does not exist; run urn-forge compile' });
     else if (entry.status === 'write') {

@@ -3,12 +3,12 @@
  * unknown command. The bin answers these with this module alone, so that they load no compiler, no test
  * runner and no command.
  */
-import { readFileSync } from 'node:fs';
 import { CODES } from './codes.js';
 import { CONFIG_FILE } from './config.js';
 import { COMMAND_OPTIONS } from './options.js';
 
-export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version as string;
+import { VERSION } from './version.js';
+export { VERSION } from './version.js';
 
 /** The commands of urn-forge; each one loads its own modules when it runs. */
 export const COMMANDS = ['init', 'compile', 'verify', 'diff'] as const;

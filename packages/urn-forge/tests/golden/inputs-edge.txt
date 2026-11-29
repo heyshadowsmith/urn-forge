@@ -1,0 +1,74 @@
+$ urn-forge verify --tsconfig nope.json
+exit 1
+--- stdout
+domain.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+gate 1  completeness  FAIL  the tsconfig cannot be read
+    nope.json  error  tsconfig-unreadable  Cannot read file 'nope.json'.
+      fix: Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read.
+gate 2  boundary      FAIL  the tsconfig cannot be read
+    nope.json  error  tsconfig-unreadable  Cannot read file 'nope.json'.
+      fix: Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read.
+gate 3  gherkin       PASS  1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken
+gate 4  drift         PASS  1 generated file(s) compared byte for byte against generated
+verify failed: gate 1, 2
+--- stderr
+
+$ urn-forge verify --tsconfig nope.json --format json
+exit 1
+--- stdout
+{"ok":false,"gates":[{"domain":"urn:demo:booking","gate":1,"name":"completeness","pass":false,"summary":"the tsconfig cannot be read"},{"domain":"urn:demo:booking","gate":2,"name":"boundary","pass":false,"summary":"the tsconfig cannot be read"},{"domain":"urn:demo:booking","gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken"},{"domain":"urn:demo:booking","gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"}],"domains":[{"urn":"urn:demo:booking","gates":[{"gate":1,"name":"completeness","pass":false,"summary":"the tsconfig cannot be read"},{"gate":2,"name":"boundary","pass":false,"summary":"the tsconfig cannot be read"},{"gate":3,"name":"gherkin","pass":true,"summary":"1 feature(s), 29 scenario(s), 1/1 operation(s) run, 23 rule(s) broken"},{"gate":4,"name":"drift","pass":true,"summary":"1 generated file(s) compared byte for byte against generated"}]}],"warnings":1,"problems":[{"code":"deprecated-use","severity":"warning","file":"domain.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"tsconfig-unreadable","severity":"error","file":"nope.json","domain":"urn:demo:booking","message":"Cannot read file 'nope.json'.","fix":"Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read."},{"code":"tsconfig-unreadable","severity":"error","file":"nope.json","domain":"urn:demo:booking","message":"Cannot read file 'nope.json'.","fix":"Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read."}]}
+--- stderr
+
+$ urn-forge compile --out 
+exit 2
+--- stdout
+--- stderr
+urn-forge compile: --out needs a value, not an empty string
+Run urn-forge compile --help for its options.
+
+$ urn-forge compile --out  --format json
+exit 2
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"usage","severity":"error","message":"--out needs a value, not an empty string","fix":"Run urn-forge --help, and call the command with the arguments and options that it shows."}]}
+--- stderr
+
+$ urn-forge init --namespace Bad_Name
+exit 2
+--- stdout
+--- stderr
+urn-forge init: --namespace "Bad_Name" must be a URN namespace: 2 to 32 lowercase letters, digits and hyphens, starting with a letter
+Run urn-forge init --help for its options.
+
+$ urn-forge init --namespace Bad_Name --format json
+exit 2
+--- stdout
+{"ok":false,"files":[],"problems":[{"code":"usage","severity":"error","message":"--namespace \"Bad_Name\" must be a URN namespace: 2 to 32 lowercase letters, digits and hyphens, starting with a letter","fix":"Run urn-forge --help, and call the command with the arguments and options that it shows."}]}
+--- stderr
+
+$ urn-forge diff domain.manifest.yaml bom.yaml
+exit 0
+--- stdout
+diff passed: 0 change(s), 0 breaking, 0.1.0 → 0.1.0
+--- stderr
+
+$ urn-forge diff domain.manifest.yaml bom.yaml --format json
+exit 0
+--- stdout
+{"ok":true,"changes":[],"from":"0.1.0","to":"0.1.0","breaking":0,"allowed":true,"why":"no change is breaking","problems":[]}
+--- stderr
+
+$ urn-forge compile --manifest alias.yaml --out alias
+exit 0
+--- stdout
+alias.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+  fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
+wrote      alias/domain.generated.ts
+compile passed: 1 written, 0 unchanged, 0 removed
+--- stderr
+
+$ urn-forge compile --manifest alias.yaml --out alias --format json
+exit 0
+--- stdout
+{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"alias/domain.generated.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"alias.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+--- stderr

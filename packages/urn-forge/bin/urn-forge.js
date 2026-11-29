@@ -23,6 +23,6 @@ try {
   process.exitCode = await run(process.argv.slice(2));
 } catch (error) {
   process.stderr.write(`urn-forge: internal-error: cannot load urn-forge: ${error?.message?.split('\n')[0] ?? error}\n`);
-  if (process.env.URN_FORGE_DEBUG && error?.stack) process.stderr.write(`${error.stack}\n`);
+  if (!['', '0', 'false', undefined].includes(process.env.URN_FORGE_DEBUG?.toLowerCase()) && error?.stack) process.stderr.write(`${error.stack}\n`);
   process.exitCode = 3;
 }

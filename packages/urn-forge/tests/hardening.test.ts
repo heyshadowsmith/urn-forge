@@ -68,7 +68,8 @@ describe('the YAML of a manifest', () => {
 describe('the count of gate 2', () => {
   target.count('counts the problems that a domain lists, and names the domain that shows a shared one', () => {
     const shared: GateProblem = { code: 'suppressed-check', severity: 'error', file: 'shell.ts', line: 1, message: '@ts-nocheck' };
-    const boundary = (): GateOutcome => ({ gate: 2, name: 'boundary', pass: false, summary: '1 core file(s), 1 shell file(s): 1 problem(s)', problems: [shared] });
+    const summaryOf = (count: number): string => `1 core file(s), 1 shell file(s): ${count} problem(s)`;
+    const boundary = (): GateOutcome => ({ gate: 2, name: 'boundary', pass: false, summary: summaryOf(1), problems: [shared], summaryOf });
     const s = summarizeVerify([
       { urn: 'urn:a:one', manifestWarnings: 0, outcomes: [boundary()] },
       { urn: 'urn:a:two', manifestWarnings: 0, outcomes: [boundary()] },

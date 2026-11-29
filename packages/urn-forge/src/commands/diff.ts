@@ -10,6 +10,7 @@ import { display, showDiagnostics, unreadable, type CliIo, type Report } from '.
 import { compileManifest } from '../compile.js';
 import { decide } from '../self.js';
 import { classify, type Change } from '../diff/classify.js';
+import { summarizeDiff } from '../diff/summary.js';
 
 export async function diffCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseOptions('diff', argv);
@@ -28,27 +29,17 @@ export async function diffCommand(io: CliIo, report: Report, argv: readonly stri
   });
   const [old, next] = sides;
   if (!old || !next) {
-    report.out('diff failed: a manifest does not compile');
+    const unreadable = report.problems.some((x) => x.code === 'manifest-unreadable');
+    report.out(`diff failed: ${unreadable ? 'a manifest cannot be read' : 'a manifest does not compile'}`);
     return report.end(1, { changes: [] });
   }
+  // Gather the changes, decide, then render.
   const changes: Change[] = classify(old, next);
+  const s = summarizeDiff(changes, old.model.header.version, next.model.header.version, values.report === true, (from, to) => {
+    const verdict = decide('judge_version_change', { from_version: from, to_version: to });
+    return { allowed: verdict.output === 'breaking_allowed', why: verdict.value.reason };
+  });
   for (const change of changes) report.out(`${change.class.padEnd(10)}  ${change.place}  ${change.message}`);
-  const breaking = changes.filter((c) => c.class === 'breaking').length;
-  const from = old.model.header.version;
-  const to = next.model.header.version;
-  const summary = `${changes.length} change(s), ${breaking} breaking, ${from} → ${to}`;
-  const result = { from, to, breaking, changes };
-  if (breaking === 0) {
-    report.out(`diff passed: ${summary}`);
-    return report.end(0, { ...result, allowed: true, why: 'no change is breaking' });
-  }
-  const verdict = decide('judge_version_change', { from_version: from, to_version: to });
-  const allowed = verdict.output === 'breaking_allowed';
-  const why = verdict.value.reason;
-  if (allowed || values.report) {
-    report.out(`diff passed: ${summary}: ${allowed ? `allowed, as ${why}` : `not allowed, as ${why} (reported only)`}`);
-    return report.end(0, { ...result, allowed, why });
-  }
-  report.out(`diff failed: ${summary}: ${why}`);
-  return report.end(1, { ...result, allowed, why });
+  report.out(s.verdict);
+  return report.end(s.passed ? 0 : 1, { from: s.from, to: s.to, breaking: s.breaking, changes, allowed: s.allowed, why: s.why });
 }

@@ -48,9 +48,8 @@ export interface BoundaryOptions {
 }
 
 export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program | string): GateOutcome {
-  const result = (_pass: boolean, summary: string, problems: GateProblem[]): GateOutcome => gateOutcome(2, summary, problems);
   if (typeof coreProgram === 'string') {
-    return result(false, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: coreProgram }]);
+    return gateOutcome(2, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: coreProgram }]);
   }
   // Each path is compared by its real path: a project reached through a symlink has one file under two names.
   const coreDir = dirname(real(options.corePath)) + sep;
@@ -116,5 +115,6 @@ export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program |
     };
     visit(source);
   }
-  return result(problems.length === 0, `${coreFiles.length} core file(s), ${shellFiles.length} shell file(s): ${problems.length} problem(s)`, problems);
+  const summaryOf = (count: number): string => `${coreFiles.length} core file(s), ${shellFiles.length} shell file(s): ${count} problem(s)`;
+  return { ...gateOutcome(2, summaryOf(problems.length), problems), summaryOf };
 }

@@ -12,6 +12,13 @@ export interface CliIo {
   readonly cwd: string;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
+  /** The environment, which a test gives; process.env when it is absent. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+/** Whether a variable of the environment is on: set, and not empty, 0 or false. */
+export function isOn(value: string | undefined): boolean {
+  return value !== undefined && !['', '0', 'false'].includes(value.toLowerCase());
 }
 
 

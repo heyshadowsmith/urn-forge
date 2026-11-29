@@ -206,7 +206,6 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
   // An outline reports a problem of one step once, not once for each row.
   const unique = new Map(problems.map((p) => [`${p.code} ${p.file} ${p.line ?? ''} ${p.message}`, p]));
   problems.splice(0, problems.length, ...unique.values());
-  const errors = problems.filter((p) => p.severity === 'error').length;
   const operations = Object.keys(model.operations).length;
   return gateOutcome(3, `${features.length} feature(s), ${scenarios} scenario(s), ${ran.size}/${operations} operation(s) run, ${broken.size} rule(s) broken`, problems);
 }

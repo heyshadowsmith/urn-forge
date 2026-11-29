@@ -4,7 +4,7 @@
  */
 import { answerWithoutCommand, usageLine } from './usage.js';
 import { InternalContractError } from './self.js';
-import { ioProblem, isSystemError, Report, type CliIo } from './report.js';
+import { ioProblem, isOn, isSystemError, Report, type CliIo } from './report.js';
 import { COMMAND_OPTIONS, UsageError, type OptionsCommand } from './options.js';
 export { VERSION } from './usage.js';
 export { lineOf, Report, type CliIo, type Format, type Problem } from './report.js';
@@ -72,7 +72,7 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
     // A failure that urn-forge does not expect: exit 3, with no stack unless URN_FORGE_DEBUG asks for it.
     const message = error instanceof Error ? error.message : String(error);
     report.problem({ code: 'internal-error', severity: 'error', message });
-    if (process.env['URN_FORGE_DEBUG'] && error instanceof Error && error.stack) io.stderr(error.stack);
+    if (isOn((io.env ?? process.env)['URN_FORGE_DEBUG']) && error instanceof Error && error.stack) io.stderr(error.stack);
     return report.end(3);
   }
 }

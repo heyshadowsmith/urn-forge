@@ -78,7 +78,7 @@ describe('verify', () => {
   it('gate 1: fails a core that does not satisfy DomainCore', async () => {
     const dir = copy();
     edit(join(dir, 'core.ts'), (t) => t.replace('} satisfies DomainCore;', '};'));
-    const { code, out, err } = await run(dir, ['verify']);
+    const { code, out } = await run(dir, ['verify']);
     expect(code).toBe(1);
     expect(out.at(-1)).toBe('verify failed: gate 1');
     expect(out).toContain('    core.ts  error  core-not-satisfying  the core exports no value that satisfies DomainCore of the generated file: export const core = { … } satisfies DomainCore');
@@ -117,7 +117,7 @@ describe('verify', () => {
   it('gate 3: fails a gap', async () => {
     const dir = copy();
     edit(join(dir, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maxLength .*\n/m, ''));
-    const { out, err } = await run(dir, ['verify']);
+    const { out } = await run(dir, ['verify']);
     expect(out.at(-1)).toBe('verify failed: gate 3');
     expect(out.some((l) => l.includes('error  uncovered-rule  no scenario breaks maxLength of note'))).toBe(true);
   });
@@ -125,7 +125,7 @@ describe('verify', () => {
   it('gate 4: fails a generated file that is not current', async () => {
     const dir = copy();
     edit(join(dir, 'generated', 'domain.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
-    const { out, err } = await run(dir, ['verify']);
+    const { out } = await run(dir, ['verify']);
     expect(out.at(-1)).toBe('verify failed: gate 4');
     expect(out.find((l) => l.includes('error  drift'))).toMatch(/^ {4}generated\/domain\.generated\.ts:\d+ {2}error {2}drift {2}the generated file is not current; run urn-forge compile$/);
   });

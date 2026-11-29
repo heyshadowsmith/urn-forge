@@ -44,7 +44,7 @@ export function summarizeVerify(domains: readonly DomainOutcomes[]): VerifySumma
       const removed = o.problems.length - problems.length;
       if (removed === 0) return o;
       // The count of the summary is of the problems that this domain lists, and it says where the others are.
-      const summary = o.summary.replace(/: \d+ problem\(s\)$/, `: ${problems.length} problem(s); ${removed} shown under ${[...elsewhere].join(', ')}`);
+      const summary = `${o.summaryOf?.(problems.length) ?? o.summary}; ${removed} shown under ${[...elsewhere].join(', ')}`;
       return { ...o, problems, summary };
     }),
   }));
