@@ -17,5 +17,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts/*.ts", "eslint.config.ts"]
+  "include": ["scripts/*.ts", "eslint.config.ts", "commitlint.config.ts", "lint-staged.config.ts"]
 }

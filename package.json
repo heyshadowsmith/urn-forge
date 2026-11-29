@@ -28,9 +28,13 @@
     "check:dead-code": "knip",
     "check:markdown": "markdownlint-cli2",
     "check:prose": "node scripts/ste-check.ts",
-    "prose:record": "node scripts/ste-check.ts --write"
+    "prose:record": "node scripts/ste-check.ts --write",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
     "@mark1russell7/ste-lint": "^0.8.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@vitest/coverage-v8": "^5.1.1",
@@ -41,13 +45,16 @@
     "eslint-plugin-oxlint": "^1.95.0",
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-unicorn": "^80.0.0",
+    "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "knip": "^6.49.0",
+    "lint-staged": "^17.6.3",
     "markdownlint-cli2": "^0.24.2",
     "markdownlint-sentences-per-line": "^0.1.7",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "secretlint": "^14.1.0",
+    "typescript": "~5.9",
     "typescript-eslint": "^8.74.0"
   }
 }

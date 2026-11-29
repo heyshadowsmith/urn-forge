@@ -1,0 +1,46 @@
+# The messages of a pull request: its title and the title of each of its commits are Conventional
+# Commits of at most 72 characters (commitlint.config.ts). The commits of main before this check are
+# not linted. It runs on each pull request, also one that changes only plans.
+name: Commits
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  messages:
+    name: Commit and pull request titles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: npm ci
+        run: npm ci
+
+      # The values go through env, not into the script: a run step never holds ${{ }}.
+      - name: The title of the pull request
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | npx --no -- commitlint
+
+      - name: The title of each commit
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx --no -- commitlint --from "$FROM" --to "$TO"
