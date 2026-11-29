@@ -1,4 +1,4 @@
-/** The contract at a git ref through a reader of the tree in memory (planning/cli-architecture-plan.md, step 5). */
+/** The contract at a git ref through a reader of the tree in memory. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { baseContract, GitReadError, type TreeReader } from '../src/verify/base.js';

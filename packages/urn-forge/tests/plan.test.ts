@@ -1,4 +1,4 @@
-/** The plan of the generated files, and the writer that follows it (planning/cli-architecture-plan.md, step 7). */
+/** The plan of the generated files, and the writer that follows it. */
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -1,4 +1,4 @@
-/** summarizeVerify: the verdict of verify over the outcomes of the gates (planning/cli-architecture-plan.md, step 6). */
+/** summarizeVerify: the verdict of verify over the outcomes of the gates. */
 import { describe, expect, it } from 'vitest';
 import { summarizeVerify } from '../src/verify/summary.js';
 import type { GateOutcome, GateProblem } from '../src/verify/types.js';

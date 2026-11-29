@@ -114,9 +114,9 @@ Each task is one atomic PR of **under 250 lines** (most are under 120). Sizes co
 | 31 | _(Larger, optional)_ **`init --format json`**, with an `init_report` and an `init-conflict` code. | A8 | `src/commands/init.ts`, `src/codes.ts:15`, `self/` | ~80 | Medium (new contract) |
 
 ### Deferred by recorded decision (no work proposed unless the scope changes)
-- **Windows support** (old D5/D6/D12): `.gitattributes`, the misleading CRLF message in gate 4, a Windows CI cell, `spawnSync('npm')` without a shell, and the native-separator sort. See `planning/cli-portability-plan.md:5`. Task 30 at least makes the scope visible to users.
+- **Windows support** (old D5/D6/D12): `.gitattributes`, the misleading CRLF message in gate 4, a Windows CI cell, `spawnSync('npm')` without a shell, and the native-separator sort. See [`planning/cli-portability-plan.md:5`](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/planning/cli-portability-plan.md?plain=1#L5) (removed; link is to history). Task 30 at least makes the scope visible to users.
 - **Answering `--help` before tsx registers** (C6): about 75 → 35 ms, but it works against the "TS sources, no build step" convention.
-- **Exit 1 for a stdout write failure** (A11 in v0.2.2): a deliberate choice (`planning/cli-trust-plan.md:23`).
+- **Exit 1 for a stdout write failure** (A11 in v0.2.2): a deliberate choice ([`planning/cli-trust-plan.md:23`](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/planning/cli-trust-plan.md?plain=1#L23), removed; link is to history).
 
 ### Suggested sequencing
 1. **Sprint 1 (P0):** 1, 2, 4 (one day, all Low risk). Then 5 and 3. Then 6, with a changelog note.
@@ -151,7 +151,7 @@ Each task is one atomic PR of **under 250 lines** (most are under 120). Sizes co
 | A6 | Usage error dumps the full usage | FIXED | `usage.ts:80-84,110-112`, `options.ts:41-58` |
 | A7 | JSON keys vary by error path | FIXED | `report.ts:34-38,91` |
 | A8 | Gaps in the help | FIXED (minor: the `--format` placeholder, see A9) | `usage.ts:65-77` |
-| A9 | No `-V`, trailing args ignored | FIXED (short options declined, `cli-ergonomics-plan.md:33`) | `usage.ts:127-132` |
+| A9 | No `-V`, trailing args ignored | FIXED (short options declined, [`cli-ergonomics-plan.md:33`](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/planning/cli-ergonomics-plan.md?plain=1#L33)) | `usage.ts:127-132` |
 | A10 | Misleading path messages and verdicts | PARTIAL (the diff verdict is still wrong, A4) | `report.ts:107-119`, `commands/verify.ts:37` |
 | A11 | Stdout write errors crash | FIXED (exit 1 by decision) | `bin/urn-forge.js:11-17` |
 

@@ -1,4 +1,4 @@
-/** resolveProject: the paths of a project from its config and flags, with no file read (planning/cli-architecture-plan.md, step 4). */
+/** resolveProject: the paths of a project from its config and flags, with no file read. */
 import { describe, expect, it } from 'vitest';
 import { resolveProject, type ProjectPlace } from '../src/project-paths.js';
 

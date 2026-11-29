@@ -1,7 +1,7 @@
 /**
  * The usage and the version, and the answers that need no command: --help, --version, no command and an
  * unknown command. The bin answers these with this module alone, so that they load no compiler, no test
- * runner and no command (planning/startup-plan.md).
+ * runner and no command.
  */
 import { readFileSync } from 'node:fs';
 import { CONFIG_FILE } from './config.js';

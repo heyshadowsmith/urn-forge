@@ -1,5 +1,5 @@
 /**
- * The output of each command, byte for byte (planning/cli-architecture-plan.md, decision 10): the text and
+ * The output of each command, byte for byte: the text and
  * the JSON of compile, verify, diff and init over the cases that each path of the commands reaches. The
  * plan moves the decisions out of the shell, and this test shows that the output does not move with them.
  * Each case is a file in tests/golden/; a change of output is a change of that file, in the diff of its PR.

@@ -1,5 +1,5 @@
 /**
- * What the commands load (planning/startup-plan.md): --help and --version load no command, no compiler
+ * What the commands load: --help and --version load no command, no compiler
  * and no test runner, and src and self have no runtime import cycle. A timing test would be flaky on a shared
  * machine; what loads is exact, and a new static import that undoes the gain fails here.
  */
