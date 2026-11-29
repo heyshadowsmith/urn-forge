@@ -64,7 +64,7 @@ export interface RuleDecl {
   readonly path: Path;
 }
 
-export interface OutputDecl {
+interface OutputDecl {
   readonly object: string;
   readonly rules: readonly RuleUse[];
   readonly path: Path;
@@ -94,7 +94,7 @@ export const NAMESPACE = /^[a-z][a-z0-9-]{1,31}$/;
 /** The name of a rule: also the camelCase names of JSON Schema, such as `minLength`. */
 export const RULE_NAME = /^[a-z][A-Za-z0-9_]{0,62}$/;
 /** A semver version, with an optional pre-release and build. */
-export const SEMVER =
+const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };

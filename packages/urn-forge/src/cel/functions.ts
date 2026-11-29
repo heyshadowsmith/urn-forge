@@ -7,7 +7,7 @@
 import type { CelType } from './check.js';
 
 /** A type in a signature: a type, `T` for any type, or a list of a pattern. */
-export type Pattern =
+type Pattern =
   | { readonly kind: 'int' | 'double' | 'string' | 'bool' | 'timestamp' | 'duration' }
   | { readonly kind: 'list'; readonly of: Pattern }
   | { readonly kind: 'map'; readonly of: Pattern }

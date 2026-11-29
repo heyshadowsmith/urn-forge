@@ -6,9 +6,9 @@ import { planGenerated } from './generate/plan.js';
 import { isLeftOver, temporaryOf } from './atomic.js';
 
 /** A file that urn-forge generates: `*.generated.ts` or `*.generated.sql`. */
-export const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name);
+const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name);
 
-export async function listGenerated(dir: string): Promise<string[]> {
+async function listGenerated(dir: string): Promise<string[]> {
   try {
     return (await readdir(dir)).filter(isGenerated).sort();
   } catch {

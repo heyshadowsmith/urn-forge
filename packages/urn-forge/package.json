@@ -20,7 +20,8 @@
     "verify:self": "node bin/urn-forge.js verify --config self/urn-forge.config.ts",
     "test:features": "cucumber-js",
     "test:tarball": "node scripts/test-tarball.mjs",
-    "diff:base": "node scripts/diff-base.mjs"
+    "diff:base": "node scripts/diff-base.mjs",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@cucumber/cucumber": "^13.3.0",

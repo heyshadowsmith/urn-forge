@@ -29,8 +29,8 @@ export const INT: CelType = { kind: 'int' };
 export const DOUBLE: CelType = { kind: 'double' };
 export const STRING: CelType = { kind: 'string' };
 export const BOOL: CelType = { kind: 'bool' };
-export const TIMESTAMP: CelType = { kind: 'timestamp' };
-export const DURATION: CelType = { kind: 'duration' };
+const TIMESTAMP: CelType = { kind: 'timestamp' };
+const DURATION: CelType = { kind: 'duration' };
 
 /** A property of an object: its type, and whether it can be absent. */
 export interface PropertyType {
@@ -53,7 +53,7 @@ export interface RuleProblem {
   readonly at: number;
 }
 
-export function showType(type: CelType): string {
+function showType(type: CelType): string {
   switch (type.kind) {
     case 'list':
       return `list(${showType(type.of)})`;

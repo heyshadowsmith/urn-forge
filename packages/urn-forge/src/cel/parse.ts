@@ -23,9 +23,9 @@
 import { arities, isFunction, takes } from './functions.js';
 
 export type BinaryOp = '||' | '&&' | '==' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | '+' | '-' | '*' | '/' | '%';
-export type MacroName = 'all' | 'exists' | 'exists_one' | 'existsOne' | 'map' | 'filter' | 'transformList';
+type MacroName = 'all' | 'exists' | 'exists_one' | 'existsOne' | 'map' | 'filter' | 'transformList';
 /** `has`, `duration`, or a name of the table of functions (src/cel/functions.ts). */
-export type FunctionName = string;
+type FunctionName = string;
 
 /** A node of a rule. `at` is its offset in the text, from 0. */
 export type Expr =

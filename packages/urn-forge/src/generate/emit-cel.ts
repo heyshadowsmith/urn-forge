@@ -8,7 +8,6 @@ import type { CelType } from '../cel/check.js';
 import { resolve } from '../cel/functions.js';
 import type { Expr } from '../cel/parse.js';
 
-export { durationMs } from '../cel/time.js';
 import { durationMs } from '../cel/time.js';
 
 /**

@@ -15,7 +15,7 @@ import { variantsOf, type Model } from '../model.js';
 import type { Application } from '../rules.js';
 import { domainUrn, partUrn } from '../urn.js';
 
-export type ChangeClass = 'breaking' | 'compatible';
+type ChangeClass = 'breaking' | 'compatible';
 
 export interface Change {
   readonly class: ChangeClass;
@@ -32,7 +32,7 @@ export interface Side {
 type Direction = 'narrower' | 'wider' | 'both' | 'same';
 
 /** The definitions that callers send (input) and receive (output), through properties, items and types. */
-export function sides(model: Model): { readonly sent: ReadonlySet<string>; readonly received: ReadonlySet<string> } {
+function sides(model: Model): { readonly sent: ReadonlySet<string>; readonly received: ReadonlySet<string> } {
   const reach = (roots: readonly string[]): Set<string> => {
     const seen = new Set<string>();
     const visit = (name: string): void => {

@@ -14,13 +14,13 @@ export function temporaryOf(path: string): string {
 }
 
 /** The process of a temporary file of the writer, by its name; undefined for another file. */
-export function ownerOf(name: string): number | undefined {
+function ownerOf(name: string): number | undefined {
   const match = /^\..+\.(\d+)\.[0-9a-f]{8}\.tmp$/.exec(name);
   return match ? Number(match[1]) : undefined;
 }
 
 /** Whether a process runs: a signal 0 tests it and sends nothing. EPERM is a process of another user. */
-export function alive(pid: number): boolean {
+function alive(pid: number): boolean {
   if (pid === process.pid) return true;
   try {
     process.kill(pid, 0);

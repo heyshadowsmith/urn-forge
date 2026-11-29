@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend", "@vitest/coverage-v8", "secretlint"]
+    },
+    "packages/urn-forge": {
+      "entry": ["self/urn-forge.config.ts", "tests/fixtures/**/*.ts"],
+      "ignore": ["**/generated/**", "templates/**"]
+    },
+    "docs": {
+      "ignoreDependencies": ["vue"]
+    }
+  }
+}

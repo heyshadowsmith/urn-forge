@@ -57,4 +57,21 @@ describe('the contract at a git ref', () => {
       problem: 'git cannot read the contract at HEAD: git ls-tree failed: ENOBUFS',
     });
   });
+
+  it('lets an error that is not of git through: a bug of urn-forge, not a problem of the base', () => {
+    const broken: TreeReader = {
+      ...tree({}),
+      root: () => {
+        throw new TypeError('a bug');
+      },
+    };
+    expect(() => baseContract(broken, paths, 'HEAD', show)).toThrow(TypeError);
+  });
+
+  it('gives a problem for a feature that the tree lists and cannot show', () => {
+    const listed: TreeReader = { ...tree({ 'app/domain.manifest.yaml': MANIFEST }), list: () => ['app/features/gone.feature'] };
+    expect(baseContract(listed, paths, 'HEAD', show)).toEqual({
+      problem: 'git cannot read the contract at HEAD: app/features/gone.feature is listed at HEAD, and cannot be shown',
+    });
+  });
 });

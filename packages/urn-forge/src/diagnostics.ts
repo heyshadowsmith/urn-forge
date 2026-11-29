@@ -29,8 +29,3 @@ export class Diagnostics {
     return this.list.some((d) => d.severity === 'error');
   }
 }
-
-/** A path as text, for a message: `definitions.booking.rules.1`. */
-export function showPath(path: Path): string {
-  return path.join('.');
-}

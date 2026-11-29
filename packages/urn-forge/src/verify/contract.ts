@@ -35,7 +35,7 @@ export interface ContractGateInput {
 }
 
 /** The number of scenarios of each name, with each row of an outline as one scenario. */
-export function scenarioNames(features: readonly FeatureFile[]): Map<string, { count: number; file: string }> {
+function scenarioNames(features: readonly FeatureFile[]): Map<string, { count: number; file: string }> {
   const names = new Map<string, { count: number; file: string }>();
   for (const feature of features) {
     let pickles;
@@ -75,8 +75,6 @@ function uses(side: Side, header: Side['model']['header']): Map<string, { place:
   }
   return map;
 }
-
-export { allowsWeaker } from '../diff/versions.js';
 
 export function contractGate(input: ContractGateInput): GateOutcome {
   const outcome = (_pass: boolean, summary: string, problems: readonly GateProblem[]): GateOutcome => gateOutcome(5, summary, problems);

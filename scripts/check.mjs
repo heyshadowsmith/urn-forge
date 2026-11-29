@@ -33,7 +33,9 @@ const checks = [
   // until it is fixed; a new one fails. Run npm run lint:prune after a fix, so that the record only gets shorter.
   ['format', 'npx', ['prettier', '--check', '.'], root],
   ['lint', 'npm', ['run', '-s', 'lint'], root],
-  ['tests', 'npm', ['test'], root],
+  // The tests, with the coverage of the pure modules at 100%; then no unused file, export or dependency.
+  ['tests', 'npm', ['run', 'test:coverage', '--workspace', 'urn-forge'], root],
+  ['dead code', 'npx', ['knip'], root],
   ['typecheck', 'npm', ['run', 'typecheck'], root],
   // With --base, gate 5 runs on self/: it compares its contract with the base.
   ['verify self', 'node', ['bin/urn-forge.js', 'verify', '--config', 'self/urn-forge.config.ts', ...(base ? ['--base', base] : [])], pkg],

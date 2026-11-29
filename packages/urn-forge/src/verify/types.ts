@@ -10,7 +10,7 @@ export interface GateProblem {
   readonly message: string;
 }
 
-export { GATES, gatePasses, uncoveredRules } from './gate-rules.js';
+export { GATES } from './gate-rules.js';
 
 /** The outcome of a gate, with its pass from its problems. */
 export function gateOutcome(gate: 1 | 2 | 3 | 4 | 5, summary: string, problems: readonly GateProblem[]): GateOutcome {

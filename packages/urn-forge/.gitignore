@@ -5,3 +5,4 @@ tests/fixtures/.bin-*/
 .agents-*/
 .skill-*/
 .domains-*/
+coverage/

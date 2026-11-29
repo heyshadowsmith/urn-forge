@@ -87,6 +87,6 @@ function nearest(name: string, options: readonly string[]): string | undefined {
 }
 
 /** A list in words: "a", "a and b", "a, b and c". */
-export function listOf(items: readonly string[]): string {
+function listOf(items: readonly string[]): string {
   return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }

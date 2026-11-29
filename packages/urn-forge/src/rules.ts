@@ -39,7 +39,7 @@ export function standardApplications(): readonly Application[] {
 }
 
 /** The CEL type of a definition's value. */
-export function celType(definition: Definition, model: Model): CelType {
+function celType(definition: Definition, model: Model): CelType {
   switch (definition.base) {
     case 'integer':
       return INT;
@@ -141,7 +141,7 @@ function notAValue(value: unknown, definition: Definition, model: Model): string
 }
 
 /** Where a rule is applied: a definition, an output of an operation, or an operation. */
-export type Place =
+type Place =
   | { readonly kind: 'definition'; readonly definition: string }
   | { readonly kind: 'output'; readonly operation: string; readonly object: string }
   | { readonly kind: 'operation'; readonly operation: string };

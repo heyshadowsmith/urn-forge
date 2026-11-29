@@ -159,7 +159,7 @@ export function showDiagnostics(report: Report, file: string, text: string, diag
 }
 
 /** The fix of a code, from urn-forge's own contract (fix_of of self/), which also checks the severity and the command of the problem. */
-export function fixFor(code: Code, severity: 'error' | 'warning', command: Command | undefined): string {
+function fixFor(code: Code, severity: 'error' | 'warning', command: Command | undefined): string {
   // self: the fixes of urn-forge's own failures are read directly, so that a fix_of that fails can still be reported.
   if (code === 'internal-contract' || code === 'internal-error') return fixOf(code);
   return decide('fix_of', { code, severity, ...(command ? { command } : {}) }).value.fix;

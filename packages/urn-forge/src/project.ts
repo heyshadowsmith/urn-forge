@@ -9,7 +9,7 @@ import { UsageError } from './options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from './report.js';
 import { domainUrn } from './urn.js';
 import { resolveProject, type DomainProject, type Project } from './project-paths.js';
-export type { DomainProject, Project } from './project-paths.js';
+export type { Project } from './project-paths.js';
 
 /**
  * The key of a path, so that two names of one file or folder are equal: its real path through each

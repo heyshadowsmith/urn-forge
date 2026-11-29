@@ -38,7 +38,7 @@ export interface Model {
 }
 
 /** The standard rule that lists the properties an object must have. */
-export const REQUIRED = 'required';
+const REQUIRED = 'required';
 
 function isBase(type: string): type is BaseType {
   return (BASE_TYPES as readonly string[]).includes(type);
