@@ -65,6 +65,8 @@ Changes from the plan:
 - **oxlint's `no-standalone-expect` and `expect-expect` are off.** The tests call `it` through names such as `target.x` and `finding.A11`, which these rules do not see as tests: 190 false findings.
 - **The coverage floor is 100%,** not a lower number rounded down: the gap at the first measure was 1 to 2%, and tests closed it.
 - **The CEL conditional names its first branch `whenTrue`,** not `then`, which unicorn's `no-thenable` refuses.
+- **`@vitest/eslint-plugin` is pinned to 1.6.27.** Version 1.6.28 asks for TypeScript 6, and urn-forge uses 5.9, so `npm ci` stopped on the conflict in CI.
+  `npm install` had kept the conflict in the lockfile, and the local check passed on it.
 - **The titles of this pull request's first commits were written again** as Conventional Commits, so that the new workflow passes on its own pull request.
 
 The sabotages, each caught:
