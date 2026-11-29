@@ -214,6 +214,25 @@ describe('urn-forge test', () => {
     ).toBe(true);
   });
 
+  it('runs only the scenarios whose name --name matches', async () => {
+    const r = await test(copy(), '--name', 'is seated$');
+    expect(r.json['domains']).toEqual([{ domain: 'urn:demo:booking', scenarios: 1, passed: 1, failed: 0, steps: 2 }]);
+    const outline = await test(copy(), '--name', 'not confirmed');
+    expect((outline.json['domains'] as { scenarios: number }[])[0]?.scenarios).toBe(3);
+    const none = await test(copy(), '--name', 'no such scenario');
+    expect(none.code).toBe(1);
+    expect(problems(none.json)).toEqual([expect.objectContaining({ code: 'no-scenarios', message: 'no scenario has a name that --name matches' })]);
+  });
+
+  it('refuses a --name that is not a regular expression, with exit 2', async () => {
+    const lines: string[] = [];
+    const push = (t: string): void => {
+      lines.push(t);
+    };
+    expect(await main(['test', '--name', '(unclosed'], { cwd: copy(), stdout: push, stderr: push })).toBe(2);
+    expect(lines.join('\n')).toMatch(/^urn-forge test: --name is not a regular expression: \(unclosed$/m);
+  });
+
   it('refuses an option of another command, with exit 2', async () => {
     const lines: string[] = [];
     const push = (t: string): void => {
