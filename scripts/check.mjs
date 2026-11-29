@@ -26,6 +26,9 @@ const ci = process.env.GITHUB_ACTIONS === 'true';
 
 /** The checks, in order: a name, a command, and the folder to run it in. */
 const checks = [
+  // No secret in a file of the repository, and no known vulnerability in a dependency that the package ships.
+  ['secrets', 'npx', ['secretlint', '**/*'], root],
+  ['audit', 'npm', ['audit', '--omit=dev'], root],
   ['tests', 'npm', ['test'], root],
   ['typecheck', 'npm', ['run', 'typecheck'], root],
   // With --base, gate 5 runs on self/: it compares its contract with the base.
