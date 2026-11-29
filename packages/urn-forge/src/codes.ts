@@ -12,8 +12,10 @@
  * AGENTS.md lists each code with its meaning, severity, commands and fix, and the CLI reference lists each
  * code with its meaning, severity and commands. Tests keep them the same, and self/ states each one.
  */
+import { MANIFEST_CODES } from './manifest-codes.js';
+
 /** The commands that report problems with a code. */
-export const COMMANDS = ['init', 'compile', 'verify', 'diff'] as const;
+export const COMMANDS = ['init', 'compile', 'verify', 'test', 'diff'] as const;
 export type Command = (typeof COMMANDS)[number];
 
 export const CODES = {
@@ -21,25 +23,25 @@ export const CODES = {
   usage: {
     meaning: 'The command line is wrong',
     severity: 'error',
-    commands: ['init', 'compile', 'verify', 'diff'],
+    commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Run urn-forge --help, and call the command with the arguments and options that it shows.',
   },
   'config-unreadable': {
     meaning: 'The config file that `--config` names does not exist, or cannot be read',
     severity: 'error',
-    commands: ['compile', 'verify'],
+    commands: ['compile', 'verify', 'test'],
     fix: 'Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts.',
   },
   'config-invalid': {
     meaning: 'The config does not load, or an option is unknown or of the wrong type',
     severity: 'error',
-    commands: ['compile', 'verify'],
+    commands: ['compile', 'verify', 'test'],
     fix: 'Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
   },
   'manifest-unreadable': {
     meaning: 'The manifest file does not exist, or cannot be read',
     severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
+    commands: ['compile', 'verify', 'test', 'diff'],
     fix: 'Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.',
   },
 
@@ -57,115 +59,8 @@ export const CODES = {
     fix: 'Correct package.json to a JSON object, as the message says, or remove it to let init write one.',
   },
 
-  // The manifest.
-  'yaml-syntax': {
-    meaning: 'The file is not valid YAML, or a map has one key two times',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Correct the YAML at the line that the problem gives.',
-  },
-  'manifest-shape': {
-    meaning: 'A key that is not allowed, a key that is not there, or a value of the wrong shape',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/domain.manifest.yaml of the package states each key.',
-  },
-  'unknown-definition': {
-    meaning: 'A name that the manifest does not have',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Add the definition to definitions:, or correct the name to one that is in definitions:.',
-  },
-  'type-cycle': {
-    meaning: 'A chain of `type` names goes back to its start',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Give one definition of the cycle a base type (string, number, integer, boolean, object, array, map or union) in place of the name of another definition.',
-  },
-  'duplicate-property': {
-    meaning: 'A list names a property or an output two times',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Remove the second copy of the name from properties:.',
-  },
-  'unknown-property': {
-    meaning: 'A name that the manifest does not have',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Add the name to properties: of the object, or remove it from the rule.',
-  },
-  'not-an-object': {
-    meaning: 'The input or an output is not an object',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Make the input or the output of the operation a definition of type: object.',
-  },
-  'duplicate-output': {
-    meaning: 'A list names a property or an output two times',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Remove the second copy of the object from output:.',
-  },
-  'invalid-identifier': {
-    meaning: 'The identifier is not a required property with one value',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Make the identifier a property of the object, list it in the required rule of the object, and give it one value: not an object or a list.',
-  },
-  'deprecated-use': {
-    meaning: 'A live part uses a deprecated part',
-    severity: 'warning',
-    commands: ['compile', 'verify'],
-    fix: 'Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.',
-  },
-  'standard-name': {
-    meaning: 'A rule of the manifest has the name of a standard rule',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Give the rule of the manifest a name that is not the name of a standard rule.',
-  },
-  'unknown-rule': {
-    meaning: 'A name that the manifest does not have',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Add the rule to rules:, or correct the name to a rule of the manifest or a standard rule.',
-  },
-  'rule-argument': {
-    meaning: 'An argument does not agree with the parameters of the rule',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Give the rule an argument that its parameters accept, or no argument when the rule has no parameters.',
-  },
-  'rule-syntax': {
-    meaning: 'The rule does not parse, or uses a form that is not in the rule language',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Write the rule in the rule language of urn-forge: the names, operators, functions and macros of the reference.',
-  },
-  'rule-type': {
-    meaning: 'A type in the rule is wrong, the rule does not give a `bool`, or `has()` reads a required property',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Change the rule so that each part has the type that the message names, and the rule gives a bool.',
-  },
-  'rule-guard': {
-    meaning: 'The rule reads an optional property without `has()`',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) || self.x > 0.',
-  },
-  'rule-scope': {
-    meaning: 'The rule reads a name that is not available where you apply the rule, such as `output` in a rule of a definition',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Use only the names that the message lists: self, input, output, the parameters of the rule, and the variable of a macro.',
-  },
-  'invalid-message': {
-    meaning: 'A message names `{x}`, but `x` is not a parameter',
-    severity: 'error',
-    commands: ['compile', 'verify', 'diff'],
-    fix: 'Use in {braces} only the names of the parameters of the rule.',
-  },
+  // The manifest: in manifest-codes.ts, at this place in the order of the codes.
+  ...MANIFEST_CODES,
 
   // Gate 1: the core.
   'tsconfig-unreadable': {
@@ -175,9 +70,9 @@ export const CODES = {
     fix: 'Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read.',
   },
   'core-not-found': {
-    meaning: 'Gate 1: the file of the core does not exist',
+    meaning: 'Gate 1, or test: the file of the core does not exist',
     severity: 'error',
-    commands: ['verify'],
+    commands: ['verify', 'test'],
     fix: 'Create the core file, or give --core, or core in the config, its path.',
   },
   'type-error': {
@@ -210,17 +105,17 @@ export const CODES = {
   // Gates 2 and 3: a path that the config or a flag names for a gate.
   'missing-input': {
     meaning:
-      'Gate 2 or gate 3: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the gate would check nothing of it',
+      'Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it',
     severity: 'error',
-    commands: ['verify'],
+    commands: ['verify', 'test'],
     fix: 'Correct the path in shell or features of the config, or in --features, to a file or a folder that exists.',
   },
 
   // Gate 3: the scenarios.
   'feature-syntax': {
-    meaning: 'Gate 3: a `.feature` file does not parse',
+    meaning: 'Gate 3, or test: a `.feature` file does not parse',
     severity: 'error',
-    commands: ['verify'],
+    commands: ['verify', 'test'],
     fix: 'Correct the Gherkin of the feature file at the line that the message gives.',
   },
   'unknown-name': {
@@ -256,9 +151,9 @@ export const CODES = {
 
   // Gate 4: the generated files.
   drift: {
-    meaning: 'Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it',
+    meaning: 'Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it',
     severity: 'error',
-    commands: ['verify'],
+    commands: ['verify', 'test'],
     fix: 'Run urn-forge compile, and do not edit a generated file by hand.',
   },
 
@@ -294,11 +189,49 @@ export const CODES = {
     fix: 'Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.',
   },
 
+  // test: the scenarios, run with the core.
+  'scenario-failed': {
+    meaning: 'test: a step of a scenario failed: the operation gave another output or value, or a check accepted or rejected another value',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Correct the core when the scenario states the contract, or else correct the scenario, and do not remove the scenario.',
+  },
+  'contract-violation': {
+    meaning: 'test: in a scenario, an answer of the core broke a rule of the contract: `runOperation` gave `ContractViolation`',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule.',
+  },
+  'core-threw': {
+    meaning: 'test: in a scenario, the core threw an error in place of an answer',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core.',
+  },
+  'core-load-failed': {
+    meaning: 'test: the core or the generated file threw an error when it loaded, or no export of the core has a function for each operation',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Correct the error that the message names, so that the core and the generated file load, and export the core with a function for each operation.',
+  },
+  'undefined-step': {
+    meaning: 'test: a step is not one of the steps of urn-forge',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Write the step with one of the step texts of urn-forge, as AGENTS.md lists them, or remove it.',
+  },
+  'no-scenarios': {
+    meaning: 'test: the features of a domain have no scenario, or `--name` matches none',
+    severity: 'error',
+    commands: ['test'],
+    fix: 'Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario.',
+  },
+
   // The files: a file or a folder that the command cannot read or write.
   'io-error': {
     meaning: 'A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it',
     severity: 'error',
-    commands: ['init', 'compile', 'verify', 'diff'],
+    commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Correct the path or the permissions that the message names, and run the command again.',
   },
 
@@ -306,13 +239,13 @@ export const CODES = {
   'internal-error': {
     meaning: 'urn-forge failed in a way that it does not expect, which is a bug of urn-forge',
     severity: 'error',
-    commands: ['init', 'compile', 'verify', 'diff'],
+    commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.',
   },
   'internal-contract': {
     meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge',
     severity: 'error',
-    commands: ['init', 'compile', 'verify', 'diff'],
+    commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.',
   },
 } as const satisfies Record<

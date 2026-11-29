@@ -1,7 +1,7 @@
 ---
 name: urn-forge
-description: Change or fix an urn-forge domain, whose contract is domain.manifest.yaml, with its core, its Gherkin scenarios and its generated files. Use when a request adds or changes a definition, a rule, an output or an operation of the domain, or when urn-forge compile, urn-forge verify or cucumber-js fails.
-allowed-tools: Bash(npx urn-forge *) Bash(npx cucumber-js *)
+description: Change or fix an urn-forge domain, whose contract is domain.manifest.yaml, with its core, its Gherkin scenarios and its generated files. Use when a request adds or changes a definition, a rule, an output or an operation of the domain, or when urn-forge compile, urn-forge verify or urn-forge test fails.
+allowed-tools: Bash(npx urn-forge *)
 ---
 
 # Change an urn-forge domain
@@ -47,7 +47,7 @@ Gate 3 does not ask for these, but the core is most often wrong there.
 
 ## 4. Verify until both pass
 
-Run `npx urn-forge verify --format json`, then `npx cucumber-js`.
+Run `npx urn-forge verify --format json`, then `npx urn-forge test --format json`.
 Correct the first problem first, because a correction often clears the next problems.
 Each problem has a `code` and a `fix`.
 Do what the fix says, at the place that this table names:
@@ -61,6 +61,7 @@ Do what the fix says, at the place that this table names:
 | The core | `core-not-found`, `core-not-satisfying`, `type-error` |
 | The shell: call the core through `runOperation(core, operation, input)` | `direct-call`, `suppressed-check` |
 | The scenarios | `feature-syntax`, `unknown-name`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule` |
+| The scenarios, as the test command starts them with the core | `scenario-failed`, `contract-violation`, `core-threw`, `core-load-failed`, `undefined-step`, `no-scenarios` |
 | Nothing by hand: run `npx urn-forge compile` | `drift` |
 | Nothing: stop and ask (step 5) | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario` |
 | Nothing: stop, and tell the person that urn-forge has a bug (exit 3) | `internal-error`, `internal-contract` |
@@ -68,14 +69,18 @@ Do what the fix says, at the place that this table names:
 
 A `type-error` in `src/generated/` comes from a file that is not current: run `npx urn-forge compile` first.
 
-When a scenario fails in `cucumber-js`:
+When a scenario fails in `npx urn-forge test`, the message starts with the name of the scenario:
 
-- `ContractViolation: <rule> of <definition>`: the core gave an answer that breaks a rule of the contract.
+- `contract-violation`: the core gave an answer that breaks the rule that the message names.
 Correct the core.
-- `InputRejected` where the scenario expects an answer: the input of the scenario breaks a rule.
+- `core-threw`: the core threw an error.
+Give a refusal as an output of the operation.
+- `scenario-failed` with `InputRejected` where the scenario expects an answer: the input of the scenario breaks a rule.
 Correct the table of the scenario, if the request does not change the rule.
-- A wrong value, such as `quote.price_cents is 601, not 600`: decide from the request which one is right.
+- `scenario-failed` with a wrong value, such as `quote.price_cents is 601, not 600`: decide from the request which one is right.
 Change the expected value only when the request changes what the code must do.
+
+To run one scenario again, give its name: `npx urn-forge test --name "<part of the name>"`.
 
 ## 5. Stop and ask a person
 
@@ -92,4 +97,4 @@ Say what you found, what you propose, and what a person must decide.
 
 ## Done
 
-The work is done when `npx urn-forge verify` passes with no warning that the change added, `npx cucumber-js` passes, and each new rule, output and operation has a scenario.
+The work is done when `npx urn-forge verify` passes with no warning that the change added, `npx urn-forge test` passes, and each new rule, output and operation has a scenario.

@@ -153,7 +153,7 @@ describe('the findings of the plan', () => {
     expect(r.err).toMatch(/^urn-forge compile: --base is not an option of compile; it is an option of verify\n/);
     const init = bin(empty(), ['init', '--config', 'x.ts']);
     expect([init.code, init.out]).toEqual([2, '']);
-    expect(init.err).toMatch(/^urn-forge init: --config is not an option of init; it is an option of compile and verify\n/);
+    expect(init.err).toMatch(/^urn-forge init: --config is not an option of init; it is an option of compile, verify and test\n/);
     const json = bin(copy(), ['verify', '--format', 'json', '--namespace', 'zz']);
     expect(json.code).toBe(2);
     expect(oneObject(json.out)).toMatchObject({

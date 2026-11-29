@@ -188,9 +188,9 @@ describe('the meaning of each item in self/', () => {
       expect(row.split('|').at(-2)!.trim(), g.gate_name).toBe(g.gate_codes.map((c) => `\`${c}\``).join(', '));
     }
     const all = Object.values(gates).flatMap((g) => g.gate_codes);
-    // The codes of the gates are the codes that only verify reports (decision 37).
+    // The codes of the gates are the codes that only verify reports (decision 37), or verify and test, which runs no gate but stops on the inputs and the drift of the gates.
     const onlyVerify = Object.entries(CODES)
-      .filter(([, c]) => c.commands.length === 1 && c.commands[0] === 'verify')
+      .filter(([, c]) => (c.commands as readonly string[]).includes('verify') && c.commands.every((command) => command === 'verify' || command === 'test'))
       .map(([code]) => code);
     expect([...new Set(all)].sort()).toEqual(onlyVerify.sort());
     for (const code of all) expect(Object.keys(CODES)).toContain(code);

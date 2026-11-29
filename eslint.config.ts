@@ -12,6 +12,7 @@ import vitest from '@vitest/eslint-plugin';
 import oxlint from 'eslint-plugin-oxlint';
 import prettier from 'eslint-config-prettier/flat';
 import actionlint from 'eslint-plugin-actionlint';
+import { fileURLToPath } from 'node:url';
 
 const isOn = (setting: unknown): boolean => {
   const level: unknown = Array.isArray(setting) ? setting[0] : setting;
@@ -42,6 +43,7 @@ const pure = [
   'packages/urn-forge/src/verify/base.ts',
   'packages/urn-forge/src/verify/gate-rules.ts',
   'packages/urn-forge/src/gherkin/patterns.ts',
+  'packages/urn-forge/src/gherkin/outcome.ts',
 ];
 
 const impure = [
@@ -127,7 +129,7 @@ export default tseslint.config(
       ],
     },
   },
-  ...oxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
+  ...oxlint.buildFromOxlintConfigFile(fileURLToPath(new URL('.oxlintrc.json', import.meta.url))),
   // One config or several, as the plugin gives it: a plain list for tseslint.config.
   ...[actionlint.configs.actionlintOnly].flat(),
   prettier,

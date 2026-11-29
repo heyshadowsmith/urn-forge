@@ -1,0 +1,177 @@
+/**
+ * `urn-forge test`: the scenarios of the booking fixture, run with its core and the steps of urn-forge.
+ * Each case changes a copy of the fixture so that one thing fails, and checks the code of the problem.
+ */
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { main } from '../src/cli.js';
+
+const FIXTURES = new URL('fixtures/', import.meta.url).pathname;
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A copy of the booking fixture, which the case can change. */
+function copy(): string {
+  const dir = mkdtempSync(path.join(FIXTURES, '.test-'));
+  cpSync(path.join(FIXTURES, 'booking'), dir, { recursive: true });
+  dirs.push(dir);
+  return dir;
+}
+
+/** Changes one text of a file of the copy. */
+function change(dir: string, file: string, from: string, to: string): void {
+  const text = readFileSync(path.join(dir, file), 'utf8');
+  expect(text, file).toContain(from);
+  writeFileSync(
+    path.join(dir, file),
+    text.replace(from, () => to),
+  );
+}
+
+async function test(dir: string, ...args: string[]): Promise<{ code: number; out: string; json: Record<string, unknown> }> {
+  const lines: string[] = [];
+  const push = (t: string): void => {
+    lines.push(t);
+  };
+  const io = { cwd: dir, stdout: push, stderr: push };
+  const code = await main(['test', ...args], io);
+  const jsonLines: string[] = [];
+  await main(['test', ...args, '--format', 'json'], {
+    ...io,
+    stdout: (t: string) => {
+      jsonLines.push(t);
+    },
+  });
+  return { code, out: lines.join('\n'), json: JSON.parse(jsonLines.join('')) as Record<string, unknown> };
+}
+
+/** The errors of a report: the fixture has a deprecated part, whose warning each run reports. */
+const problems = (json: Record<string, unknown>): { code: string; file?: string; line?: number; message: string }[] =>
+  (json['problems'] as { code: string; severity: string; file?: string; line?: number; message: string }[]).filter((p) => p.severity === 'error');
+
+describe('urn-forge test', () => {
+  it('passes each scenario of the booking fixture, and reports the counts', async () => {
+    const r = await test(copy());
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/^urn:demo:booking {2}PASS {2}29 scenario\(s\), 58 step\(s\)$/m);
+    expect(r.out.split('\n').at(-1)).toBe('test passed');
+    expect(r.json['ok']).toBe(true);
+    expect(r.json['domains']).toEqual([{ domain: 'urn:demo:booking', scenarios: 29, passed: 29, failed: 0, steps: 58 }]);
+  });
+
+  it('gives contract-violation, with the operation and the rule, when the core breaks a rule', async () => {
+    const dir = copy();
+    change(dir, 'core.ts', "state: 'seated'", "state: 'confirmed'");
+    const r = await test(dir);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/^urn:demo:booking {2}FAIL {2}29 scenario\(s\): 28 passed, 1 failed$/m);
+    expect(problems(r.json)).toEqual([
+      expect.objectContaining({
+        code: 'contract-violation',
+        file: expect.stringMatching(/features\/seat\.feature$/) as unknown,
+        line: 3,
+        message: expect.stringMatching(/^A confirmed booking is seated: seat_booking broke is_seated of seat_booking: The booking is not seated$/) as unknown,
+      }),
+    ]);
+    expect(r.out.split('\n').at(-1)).toBe('test failed: 1 of 29 scenario(s) failed');
+  });
+
+  it('gives core-threw, not internal-error, when the core throws', async () => {
+    const dir = copy();
+    change(dir, 'core.ts', 'stored_booking.state ===', "(() => { throw new Error('no table'); })() ||");
+    const r = await test(dir);
+    expect(r.code).toBe(1);
+    const found = problems(r.json).map((p) => p.code);
+    expect(new Set(found)).toEqual(new Set(['core-threw']));
+    expect(problems(r.json)[0]?.message).toBe('A confirmed booking is seated: seat_booking threw: no table');
+  });
+
+  it('gives scenario-failed when the answer is not the one that the scenario expects', async () => {
+    const dir = copy();
+    change(dir, 'features/seat.feature', '| ABCDEFGH  | 4          | seated |', '| ABCDEFGH  | 5          | seated |');
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([
+      expect.objectContaining({ code: 'scenario-failed', line: 3, message: 'A confirmed booking is seated: booking.party_size is 4, not 5' }),
+    ]);
+  });
+
+  it('gives the line of the row of examples of a scenario outline that fails', async () => {
+    const dir = copy();
+    change(dir, 'features/seat.feature', '      | completed |', '      | confirmed |');
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([expect.objectContaining({ code: 'scenario-failed', line: 22 })]);
+  });
+
+  it('gives undefined-step for a step that is not a step of urn-forge', async () => {
+    const dir = copy();
+    change(
+      dir,
+      'features/seat.feature',
+      '    Then the output is "invalid_state"\n\n  Scenario: A request',
+      '    Then the table is set\n\n  Scenario: A request',
+    );
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([
+      expect.objectContaining({ code: 'undefined-step', message: 'A seated booking is refused: the step "the table is set" is not a step of urn-forge' }),
+    ]);
+  });
+
+  it('gives drift, and runs no scenario, when the manifest changed after compile', async () => {
+    const dir = copy();
+    change(dir, 'domain.manifest.yaml', 'description: Seat the party of a booking', 'description: Seat the whole party of a booking');
+    const r = await test(dir);
+    expect(r.code).toBe(1);
+    expect(problems(r.json).map((p) => p.code)).toEqual(['drift']);
+    expect(r.json['domains']).toEqual([{ domain: 'urn:demo:booking', scenarios: 0, passed: 0, failed: 0, steps: 0 }]);
+    expect(r.out.split('\n').at(-1)).toBe('test failed: the generated file is not current');
+  });
+
+  it('gives core-load-failed when the core throws as it loads, and core-not-found when it is missing', async () => {
+    const dir = copy();
+    writeFileSync(path.join(dir, 'core.ts'), `${readFileSync(path.join(dir, 'core.ts'), 'utf8')}\nthrow new Error('no database');\n`);
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([expect.objectContaining({ code: 'core-load-failed', message: 'the core does not load: no database' })]);
+    expect(r.out.split('\n').at(-1)).toBe('test failed: the core did not load');
+    const missing = await test(copy(), '--core', 'nothing.ts');
+    expect(problems(missing.json)).toEqual([expect.objectContaining({ code: 'core-not-found', file: 'nothing.ts' })]);
+  });
+
+  it('gives core-load-failed when no export has a function for each operation', async () => {
+    const dir = copy();
+    change(dir, 'core.ts', '  seat_booking: ', '  seat: ');
+    writeFileSync(path.join(dir, 'core.ts'), `${readFileSync(path.join(dir, 'core.ts'), 'utf8')}\nexport const half = {};\n`);
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([
+      expect.objectContaining({ code: 'core-load-failed', message: 'no export of the core has a function for each operation: seat_booking' }),
+    ]);
+  });
+
+  it('gives feature-syntax for a feature file that does not parse, and missing-input for a features path that does not exist', async () => {
+    const dir = copy();
+    writeFileSync(path.join(dir, 'features/broken.feature'), 'Scenario: with no feature\n    When I run "seat_booking" with:\n');
+    const r = await test(dir);
+    expect(problems(r.json).map((p) => p.code)).toContain('feature-syntax');
+    const missing = await test(copy(), '--features', 'nowhere');
+    expect(problems(missing.json)).toEqual([expect.objectContaining({ code: 'missing-input', file: 'nowhere' })]);
+  });
+
+  it('gives no-scenarios for features with no scenario', async () => {
+    const dir = copy();
+    writeFileSync(path.join(dir, 'features/seat.feature'), 'Feature: Seat a booking\n');
+    const r = await test(dir);
+    expect(problems(r.json)).toEqual([expect.objectContaining({ code: 'no-scenarios', message: 'the features have no scenario to run' })]);
+  });
+
+  it('refuses an option of another command, with exit 2', async () => {
+    const lines: string[] = [];
+    const push = (t: string): void => {
+      lines.push(t);
+    };
+    const code = await main(['test', '--base', 'main'], { cwd: copy(), stdout: push, stderr: push });
+    expect(code).toBe(2);
+    expect(lines.join('\n')).toMatch(/^urn-forge test: --base is not an option of test; it is an option of verify$/m);
+  });
+});

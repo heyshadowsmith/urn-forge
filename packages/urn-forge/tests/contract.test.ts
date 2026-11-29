@@ -71,7 +71,9 @@ describe('the messages of a wrong command line', () => {
     const dir = copy();
     expect((await run(dir, ['compile', '--help=1'])).err).toMatch(/^urn-forge compile: --help takes no value\n/);
     expect((await run(dir, ['compile', '--hlep'])).err).toMatch(/^urn-forge compile: unknown option --hlep; did you mean --help\?\n/);
-    expect((await run(dir, ['diff', '--out', 'x'])).err).toMatch(/^urn-forge diff: --out is not an option of diff; it is an option of compile and verify\n/);
+    expect((await run(dir, ['diff', '--out', 'x'])).err).toMatch(
+      /^urn-forge diff: --out is not an option of diff; it is an option of compile, verify and test\n/,
+    );
   });
 
   it('writes the usage problem as JSON before a command is known, with --format json', async () => {

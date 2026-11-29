@@ -17,6 +17,7 @@ export default defineConfig({
         'src/verify/base.ts',
         'src/verify/gate-rules.ts',
         'src/gherkin/patterns.ts',
+        'src/gherkin/outcome.ts',
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
     },

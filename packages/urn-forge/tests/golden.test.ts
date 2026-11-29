@@ -198,3 +198,24 @@ describe('the output of diff, init and a wrong command line', () => {
     await golden('usage', text);
   });
 });
+
+describe('the output of test', () => {
+  it('a pass, and each code of a scenario, of the core and of the inputs', async () => {
+    let text = await both(copy(), ['test']);
+    const cases: [string, string, (t: string) => string][] = [
+      ['contract-violation', 'core.ts', (t) => t.replace("state: 'seated'", "state: 'confirmed'")],
+      ['core-threw', 'core.ts', (t) => t.replace('stored_booking.state ===', "(() => { throw new Error('no table'); })() ||")],
+      ['scenario-failed', 'features/seat.feature', (t) => t.replace('| ABCDEFGH  | 4          | seated |', '| ABCDEFGH  | 5          | seated |')],
+      ['undefined-step', 'features/seat.feature', (t) => t.replace('    Then the output is "invalid_state"\n\n', '    Then the table is set\n\n')],
+      ['drift', 'domain.manifest.yaml', (t) => t.replace('Seat the party of a booking', 'Seat the whole party of a booking')],
+      ['core-load-failed', 'core.ts', (t) => `${t}\nthrow new Error('no database');\n`],
+      ['no-scenarios', 'features/seat.feature', () => 'Feature: Seat a booking\n'],
+    ];
+    for (const [, file, change] of cases) {
+      const dir = copy();
+      edit(join(dir, file), change);
+      text += `\n${await both(dir, ['test'])}`;
+    }
+    await expect(text).toMatchFileSnapshot('golden/test.txt');
+  });
+});

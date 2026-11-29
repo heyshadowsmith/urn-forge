@@ -15,10 +15,12 @@ If the manifest has an error, it writes nothing.
 3. Write the core (`src/core.ts`): one function for each operation, `export const core = { … } satisfies DomainCore`.
 The generated types tell you what to write.
 4. Write scenarios (`features/*.feature`) with the steps below: one for each operation, each output, and each rule of a definition.
-5. Run `npx urn-forge verify`, then `npx cucumber-js`.
+5. Run `npx urn-forge verify`, then `npx urn-forge test`.
+`verify` proves that the scenarios cover the contract.
+`test` starts the scenarios with the core.
 Repeat until both pass.
 
-Use `--format json` on `compile`, `verify` and `diff` to get one JSON object: `{ ok, problems: [{ code, severity, file, line, path, message, fix }], … }`.
+Use `--format json` on `compile`, `verify`, `test` and `diff` to get one JSON object: `{ ok, problems: [{ code, severity, file, line, path, message, fix }], … }`.
 Act on the `code` and the `fix`.
 
 ## Do not
@@ -225,8 +227,9 @@ A gap in the scenarios is always an error: there is no option for it.
 | `core` | `src/core.ts` | The core |
 | `features` | `features` | The folder of the `.feature` files |
 
-With several domains, `compile` and `verify` handle each one in one run, and start each with its URN.
-Each domain has its own `features` folder, and its own Cucumber profile, because the steps use short names.
+With several domains, `compile`, `verify` and `test` handle each one in one run, and start each with its URN.
+Each domain has its own `features` folder.
+`test` starts the scenarios of a domain with its core, and its steps do not match in another domain.
 Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
 
 ## The commands
@@ -236,6 +239,7 @@ Two domains with one manifest, one `out`, one `features` or one URN fail with `c
 | `urn-forge init [--namespace <n>] [--domain <n>] [--format json]` | Writes a starter project that passes `verify`, with `AGENTS.md` and a Claude Code skill for coding agents |
 | `urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format json]` | Writes the generated files |
 | `urn-forge verify [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--tsconfig <file>] [--base <ref>] [--format json]` | Compiles in memory and runs the gates; writes no file of the project (gate 1 keeps a cache in `node_modules/.cache/urn-forge/`) |
+| `urn-forge test [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--name <pattern>] [--format json]` | Starts the scenarios of each domain with its core and the steps of urn-forge. It writes no file of the project. The generated file must be current. `--name` starts only the scenarios whose name matches the regular expression |
 | `urn-forge diff <old> <new> [--report] [--format json]` | Classifies the changes between two manifests as breaking or compatible |
 
 Each command takes only the options of its line: an option of another command is `usage`, with exit 2, such as `compile --base main`.
@@ -262,49 +266,55 @@ The fix is the same as the `fix` of `--format json`.
 
 | Code | Meaning | Severity | Commands | Fix |
 | --- | --- | --- | --- | --- |
-| `usage` | The command line is wrong | error | init, compile, verify, diff | Run urn-forge --help, and call the command with the arguments and options that it shows. |
-| `config-unreadable` | The config file that `--config` names does not exist, or cannot be read | error | compile, verify | Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts. |
-| `config-invalid` | The config does not load, or an option is unknown or of the wrong type | error | compile, verify | Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types. |
-| `manifest-unreadable` | The manifest file does not exist, or cannot be read | error | compile, verify, diff | Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff. |
+| `usage` | The command line is wrong | error | init, compile, verify, test, diff | Run urn-forge --help, and call the command with the arguments and options that it shows. |
+| `config-unreadable` | The config file that `--config` names does not exist, or cannot be read | error | compile, verify, test | Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts. |
+| `config-invalid` | The config does not load, or an option is unknown or of the wrong type | error | compile, verify, test | Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types. |
+| `manifest-unreadable` | The manifest file does not exist, or cannot be read | error | compile, verify, test, diff | Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff. |
 | `init-conflict` | init writes no file: a file of the starter is there already, or a folder of the starter is a file | error | init | Run init in a folder with none of the files that the message lists, or move them away first. |
 | `package-json-invalid` | init writes no file: package.json is not valid JSON, or is not a JSON object | error | init | Correct package.json to a JSON object, as the message says, or remove it to let init write one. |
-| `yaml-syntax` | The file is not valid YAML, or a map has one key two times | error | compile, verify, diff | Correct the YAML at the line that the problem gives. |
-| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/domain.manifest.yaml of the package states each key. |
-| `unknown-definition` | A name that the manifest does not have | error | compile, verify, diff | Add the definition to definitions:, or correct the name to one that is in definitions:. |
-| `type-cycle` | A chain of `type` names goes back to its start | error | compile, verify, diff | Give one definition of the cycle a base type (string, number, integer, boolean, object, array, map or union) in place of the name of another definition. |
-| `duplicate-property` | A list names a property or an output two times | error | compile, verify, diff | Remove the second copy of the name from properties:. |
-| `unknown-property` | A name that the manifest does not have | error | compile, verify, diff | Add the name to properties: of the object, or remove it from the rule. |
-| `not-an-object` | The input or an output is not an object | error | compile, verify, diff | Make the input or the output of the operation a definition of type: object. |
-| `duplicate-output` | A list names a property or an output two times | error | compile, verify, diff | Remove the second copy of the object from output:. |
-| `invalid-identifier` | The identifier is not a required property with one value | error | compile, verify, diff | Make the identifier a property of the object, list it in the required rule of the object, and give it one value: not an object or a list. |
-| `deprecated-use` | A live part uses a deprecated part | warning | compile, verify | Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one. |
-| `standard-name` | A rule of the manifest has the name of a standard rule | error | compile, verify, diff | Give the rule of the manifest a name that is not the name of a standard rule. |
-| `unknown-rule` | A name that the manifest does not have | error | compile, verify, diff | Add the rule to rules:, or correct the name to a rule of the manifest or a standard rule. |
-| `rule-argument` | An argument does not agree with the parameters of the rule | error | compile, verify, diff | Give the rule an argument that its parameters accept, or no argument when the rule has no parameters. |
-| `rule-syntax` | The rule does not parse, or uses a form that is not in the rule language | error | compile, verify, diff | Write the rule in the rule language of urn-forge: the names, operators, functions and macros of the reference. |
-| `rule-type` | A type in the rule is wrong, the rule does not give a `bool`, or `has()` reads a required property | error | compile, verify, diff | Change the rule so that each part has the type that the message names, and the rule gives a bool. |
-| `rule-guard` | The rule reads an optional property without `has()` | error | compile, verify, diff | Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) \|\| self.x > 0. |
-| `rule-scope` | The rule reads a name that is not available where you apply the rule, such as `output` in a rule of a definition | error | compile, verify, diff | Use only the names that the message lists: self, input, output, the parameters of the rule, and the variable of a macro. |
-| `invalid-message` | A message names `{x}`, but `x` is not a parameter | error | compile, verify, diff | Use in {braces} only the names of the parameters of the rule. |
+| `yaml-syntax` | The file is not valid YAML, or a map has one key two times | error | compile, verify, test, diff | Correct the YAML at the line that the problem gives. |
+| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, test, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/domain.manifest.yaml of the package states each key. |
+| `unknown-definition` | A name that the manifest does not have | error | compile, verify, test, diff | Add the definition to definitions:, or correct the name to one that is in definitions:. |
+| `type-cycle` | A chain of `type` names goes back to its start | error | compile, verify, test, diff | Give one definition of the cycle a base type (string, number, integer, boolean, object, array, map or union) in place of the name of another definition. |
+| `duplicate-property` | A list names a property or an output two times | error | compile, verify, test, diff | Remove the second copy of the name from properties:. |
+| `unknown-property` | A name that the manifest does not have | error | compile, verify, test, diff | Add the name to properties: of the object, or remove it from the rule. |
+| `not-an-object` | The input or an output is not an object | error | compile, verify, test, diff | Make the input or the output of the operation a definition of type: object. |
+| `duplicate-output` | A list names a property or an output two times | error | compile, verify, test, diff | Remove the second copy of the object from output:. |
+| `invalid-identifier` | The identifier is not a required property with one value | error | compile, verify, test, diff | Make the identifier a property of the object, list it in the required rule of the object, and give it one value: not an object or a list. |
+| `deprecated-use` | A live part uses a deprecated part | warning | compile, verify, test | Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one. |
+| `standard-name` | A rule of the manifest has the name of a standard rule | error | compile, verify, test, diff | Give the rule of the manifest a name that is not the name of a standard rule. |
+| `unknown-rule` | A name that the manifest does not have | error | compile, verify, test, diff | Add the rule to rules:, or correct the name to a rule of the manifest or a standard rule. |
+| `rule-argument` | An argument does not agree with the parameters of the rule | error | compile, verify, test, diff | Give the rule an argument that its parameters accept, or no argument when the rule has no parameters. |
+| `rule-syntax` | The rule does not parse, or uses a form that is not in the rule language | error | compile, verify, test, diff | Write the rule in the rule language of urn-forge: the names, operators, functions and macros of the reference. |
+| `rule-type` | A type in the rule is wrong, the rule does not give a `bool`, or `has()` reads a required property | error | compile, verify, test, diff | Change the rule so that each part has the type that the message names, and the rule gives a bool. |
+| `rule-guard` | The rule reads an optional property without `has()` | error | compile, verify, test, diff | Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) \|\| self.x > 0. |
+| `rule-scope` | The rule reads a name that is not available where you apply the rule, such as `output` in a rule of a definition | error | compile, verify, test, diff | Use only the names that the message lists: self, input, output, the parameters of the rule, and the variable of a macro. |
+| `invalid-message` | A message names `{x}`, but `x` is not a parameter | error | compile, verify, test, diff | Use in {braces} only the names of the parameters of the rule. |
 | `tsconfig-unreadable` | Gate 1 or gate 2: the tsconfig does not exist, or does not parse | error | verify | Give --tsconfig, or tsconfig in the config, the path of a tsconfig that TypeScript can read. |
-| `core-not-found` | Gate 1: the file of the core does not exist | error | verify | Create the core file, or give --core, or core in the config, its path. |
+| `core-not-found` | Gate 1, or test: the file of the core does not exist | error | verify, test | Create the core file, or give --core, or core in the config, its path. |
 | `type-error` | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project | error | verify | Correct the type error at the line that the problem gives; do not suppress it. |
 | `core-not-satisfying` | Gate 1: no export of the core `satisfies DomainCore` | error | verify | Export the core as export const core = { … } satisfies DomainCore, with one function for each operation. |
 | `direct-call` | Gate 2: a shell file calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
 | `suppressed-check` | Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
-| `missing-input` | Gate 2 or gate 3: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the gate would check nothing of it | error | verify | Correct the path in shell or features of the config, or in --features, to a file or a folder that exists. |
-| `feature-syntax` | Gate 3: a `.feature` file does not parse | error | verify | Correct the Gherkin of the feature file at the line that the message gives. |
+| `missing-input` | Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct the path in shell or features of the config, or in --features, to a file or a folder that exists. |
+| `feature-syntax` | Gate 3, or test: a `.feature` file does not parse | error | verify, test | Correct the Gherkin of the feature file at the line that the message gives. |
 | `unknown-name` | Gate 3: a step names a part that the manifest does not have | error | verify | Use in the step the name of an operation, a definition, an output or a rule of the manifest, as the message says. |
 | `uncovered-operation` | Gate 3: no scenario runs an operation | error | verify | Add a scenario with When I run "<operation>" with:. |
 | `uncovered-output` | Gate 3: no scenario of an operation ends with one of its outputs | error | verify | Add a scenario of the operation that ends with Then the output is "<output>". |
 | `uncovered-variant` | Gate 3: no scenario reaches a variant of a union | error | verify | Add a scenario whose table has a value of the variant: for a union with a tag, a value with that value of the tag. |
 | `uncovered-rule` | Gate 3: no scenario breaks a rule of a definition | error | verify | Add a scenario that breaks the rule and ends with Then the input is rejected by "<rule>" of "<definition>", or Then the value is rejected by "<rule>" of "<definition>". |
-| `drift` | Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it | error | verify | Run urn-forge compile, and do not edit a generated file by hand. |
+| `drift` | Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it | error | verify, test | Run urn-forge compile, and do not edit a generated file by hand. |
 | `base-unreadable` | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref | error | verify | Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists. |
 | `removed-rule` | Gate 5: a rule of the base is gone | by-version | verify | Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `wider-rule` | Gate 5: a rule accepts more than at the base | by-version | verify | Put the argument or the text of the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-output` | Gate 5: an output of the base is gone | by-version | verify | Put the output back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-scenario` | Gate 5: a scenario of the base is gone | by-version | verify | Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
-| `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | init, compile, verify, diff | Correct the path or the permissions that the message names, and run the command again. |
-| `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | init, compile, verify, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
-| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |
+| `scenario-failed` | test: a step of a scenario failed: the operation gave another output or value, or a check accepted or rejected another value | error | test | Correct the core when the scenario states the contract, or else correct the scenario, and do not remove the scenario. |
+| `contract-violation` | test: in a scenario, an answer of the core broke a rule of the contract: `runOperation` gave `ContractViolation` | error | test | Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule. |
+| `core-threw` | test: in a scenario, the core threw an error in place of an answer | error | test | Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core. |
+| `core-load-failed` | test: the core or the generated file threw an error when it loaded, or no export of the core has a function for each operation | error | test | Correct the error that the message names, so that the core and the generated file load, and export the core with a function for each operation. |
+| `undefined-step` | test: a step is not one of the steps of urn-forge | error | test | Write the step with one of the step texts of urn-forge, as AGENTS.md lists them, or remove it. |
+| `no-scenarios` | test: the features of a domain have no scenario, or `--name` matches none | error | test | Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario. |
+| `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | init, compile, verify, test, diff | Correct the path or the permissions that the message names, and run the command again. |
+| `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
+| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |

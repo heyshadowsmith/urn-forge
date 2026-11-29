@@ -47,6 +47,8 @@ export async function main(
         return await (await import('./commands/compile.js')).compileCommand(io, report, args);
       case 'verify':
         return await (await import('./commands/verify.js')).verifyCommand(io, report, args);
+      case 'test':
+        return await (await import('./commands/test.js')).testCommand(io, report, args);
       case 'diff':
         return await (await import('./commands/diff.js')).diffCommand(io, report, args);
       default:
