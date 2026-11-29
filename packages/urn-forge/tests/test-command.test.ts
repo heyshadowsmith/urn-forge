@@ -21,6 +21,30 @@ function copy(): string {
   return dir;
 }
 
+/**
+ * Two domains in one project: the booking fixture, and a second one whose operation is admit_booking, with
+ * its own core, features and generated file.
+ */
+function twoDomains(): string {
+  const dir = mkdtempSync(path.join(FIXTURES, '.test-'));
+  dirs.push(dir);
+  for (const name of ['booking', 'second']) {
+    for (const part of ['core.ts', 'domain.manifest.yaml', 'features', 'generated'])
+      cpSync(path.join(FIXTURES, 'booking', part), path.join(dir, name, part), { recursive: true });
+  }
+  for (const file of ['domain.manifest.yaml', 'core.ts', 'features/seat.feature']) {
+    const at = path.join(dir, 'second', file);
+    writeFileSync(at, readFileSync(at, 'utf8').replaceAll('seat_booking', 'admit_booking').replace('domain: booking', 'domain: second'));
+  }
+  const domain = (name: string): string =>
+    `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+  writeFileSync(
+    path.join(dir, 'urn-forge.config.ts'),
+    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+  );
+  return dir;
+}
+
 /** Changes one text of a file of the copy. */
 function change(dir: string, file: string, from: string, to: string): void {
   const text = readFileSync(path.join(dir, file), 'utf8');
@@ -163,6 +187,31 @@ describe('urn-forge test', () => {
     writeFileSync(path.join(dir, 'features/seat.feature'), 'Feature: Seat a booking\n');
     const r = await test(dir);
     expect(problems(r.json)).toEqual([expect.objectContaining({ code: 'no-scenarios', message: 'the features have no scenario to run' })]);
+  });
+
+  it('runs each domain with its own core, and a step of one domain does not match in another', async () => {
+    const dir = twoDomains();
+    const quiet = (): void => undefined;
+    expect(await main(['compile'], { cwd: dir, stdout: quiet, stderr: quiet })).toBe(0);
+    const r = await test(dir);
+    expect(r.code).toBe(0);
+    expect(r.json['domains']).toEqual([
+      { domain: 'urn:demo:booking', scenarios: 29, passed: 29, failed: 0, steps: 58 },
+      { domain: 'urn:demo:second', scenarios: 29, passed: 29, failed: 0, steps: 58 },
+    ]);
+    // The core of the second domain fails alone: each domain runs with its own core.
+    change(dir, 'second/core.ts', "state: 'seated'", "state: 'confirmed'");
+    const broken = await test(dir);
+    expect(broken.out.split('\n').at(-1)).toBe('test failed: urn:demo:second: 1 of 29 scenario(s) failed');
+    expect(problems(broken.json).map((p) => [p.code, p.file])).toEqual([['contract-violation', 'second/features/seat.feature']]);
+    // A scenario of the first domain names an operation that the second does not have.
+    cpSync(path.join(dir, 'booking/features/seat.feature'), path.join(dir, 'second/features/booking.feature'));
+    const crossed = await test(dir);
+    expect(
+      problems(crossed.json).some(
+        (p) => p.code === 'scenario-failed' && p.file === 'second/features/booking.feature' && p.message.includes('seat_booking is not an operation'),
+      ),
+    ).toBe(true);
   });
 
   it('refuses an option of another command, with exit 2', async () => {

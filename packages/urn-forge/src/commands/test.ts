@@ -3,7 +3,7 @@
  * compiles in memory first, and its generated file must be current, so that the scenarios never run
  * against an old harness. It runs code of the project, the core; it writes no file of the project.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GENERATED_FILE } from '../compile.js';
@@ -21,9 +21,13 @@ type Loaded = { readonly steps: StepOptions } | { readonly problem: Problem };
 
 const firstLine = (error: unknown): string => (error instanceof Error ? error.message : String(error)).split('\n', 1)[0] ?? '';
 
-/** Imports a module of the project; tsx, which the bin registers, loads its TypeScript. */
-async function importModule(path: string): Promise<Record<string, unknown>> {
-  return (await import(pathToFileURL(path).href)) as Record<string, unknown>;
+/**
+ * Imports a module of the project; tsx, which the bin registers, loads its TypeScript. The URL names the
+ * version of the file, so that a second run in one process, as in a test, loads a file that changed.
+ */
+async function importModule(file: string): Promise<Record<string, unknown>> {
+  const { mtimeMs, size } = statSync(file);
+  return (await import(`${pathToFileURL(file).href}?version=${mtimeMs}-${size}`)) as Record<string, unknown>;
 }
 
 /** The generated file and the core of a domain, loaded, as the steps need them; or the problem that stops it. */
