@@ -1,6 +1,6 @@
 # urn-forge plan: the same verdict on Linux and macOS, and the last hardening
 
-This plan builds the rest of [the CLI improvement spec](../audit/cli-improvement-spec.md) that matters without Windows: from tasks 24 to 28, findings D6 (the CI matrix, without Windows), D9, D11 and C8. It also fixes the count of gate 2 that [the architecture plan](./cli-architecture-plan.md) found.
+This plan builds the rest of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md) that matters without Windows: from tasks 24 to 28, findings D6 (the CI matrix, without Windows), D9, D11 and C8. It also fixes the count of gate 2 that [the architecture plan](./cli-architecture-plan.md) found.
 
 Windows is not a target of urn-forge at this time. So these are not in the plan: the `.gitattributes` files and the CRLF message of gate 4 (D5), the Windows cell of CI and the Windows fixes of the scripts (D6), and the sort of the features by POSIX path (D12, whose order differs only with `\`). Task 29, a cache for gate 1, is optional in the spec, and it is not in this plan either.
 

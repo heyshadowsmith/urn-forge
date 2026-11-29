@@ -1,6 +1,6 @@
 # urn-forge plan: gate 1 remembers what it checked
 
-This plan builds task 29 of [the CLI improvement spec](../audit/cli-improvement-spec.md), from finding C5. An agent runs `verify` after each change, and gate 1 type-checks the whole program of the core each time, also the files that did not change.
+This plan builds task 29 of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md), from finding C5. An agent runs `verify` after each change, and gate 1 type-checks the whole program of the core each time, also the files that did not change.
 
 Measured on `main` (0.2.7), on the 4-core machine of the cloud session, with the program of `self/` (227 files):
 

@@ -1,6 +1,6 @@
 # urn-forge plan: a command line that tells an agent what to do
 
-This plan builds the ergonomics group of [the CLI improvement spec](../audit/cli-improvement-spec.md): tasks 13 to 17, from findings A3 to A10, D8 and D10. A coding agent learns a tool by trying it: `compile --help`, a typo, `--format json` in the place where it put the other flags. Each answer must be the right one, in the place where it looks.
+This plan builds the ergonomics group of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md): tasks 13 to 17, from findings A3 to A10, D8 and D10. A coding agent learns a tool by trying it: `compile --help`, a typo, `--format json` in the place where it put the other flags. Each answer must be the right one, in the place where it looks.
 
 Checked on `main` (0.2.4):
 

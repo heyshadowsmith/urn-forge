@@ -1,6 +1,6 @@
 # urn-forge plan: decisions out of the shell
 
-This plan builds the architecture group of [the CLI improvement spec](../audit/cli-improvement-spec.md): tasks 18 to 23, from findings B2 to B5, B7, B8, B10 and B11, and C7. The trust and startup plans already did B1, B6 and B9.
+This plan builds the architecture group of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md): tasks 18 to 23, from findings B2 to B5, B7, B8, B10 and B11, and C7. The trust and startup plans already did B1, B6 and B9.
 
 An agent reads the output of the commands, not this code, so this plan changes no output. What it changes is how a later change can break that output. Today the decisions of the commands sit in `cli.ts` with the reads, the writes, git and the printing. A decision there can be tested only on a project on disk, and a change to one decision can change another without a test that names it.
 

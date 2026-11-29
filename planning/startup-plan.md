@@ -1,6 +1,6 @@
 # urn-forge plan: fast commands
 
-This plan builds the startup-latency group of [the CLI improvement spec](../audit/cli-improvement-spec.md): tasks 7 to 12, from findings B1, B9, C1, C2, C4, C6 and C9. A coding agent runs `verify` after each change, and `--help` or `--version` to orient itself, so each second here is spent many times in a session.
+This plan builds the startup-latency group of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md): tasks 7 to 12, from findings B1, B9, C1, C2, C4, C6 and C9. A coding agent runs `verify` after each change, and `--help` or `--version` to orient itself, so each second here is spent many times in a session.
 
 Measured on `main` (0.2.4), the median of 5 runs, on the 4-core machine of the cloud session:
 

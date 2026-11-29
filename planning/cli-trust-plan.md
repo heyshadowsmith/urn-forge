@@ -1,6 +1,6 @@
 # urn-forge plan: output that an agent can trust
 
-This plan builds the P0 group of [the CLI improvement spec](../audit/cli-improvement-spec.md): tasks 1 to 6. Each one is about one question that a coding agent asks after each command: can it believe the exit code and the output? Today it cannot always:
+This plan builds the P0 group of [the v0.2.2 CLI improvement spec](https://github.com/heyshadowsmith/urn-forge/blob/1c0f19b259e56a1e24c18ca9902729ad0ba1b67d/audit/cli-improvement-spec.md): tasks 1 to 6. Each one is about one question that a coding agent asks after each command: can it believe the exit code and the output? Today it cannot always:
 
 | Finding | Reproduced on main (0.2.3) |
 | --- | --- |
