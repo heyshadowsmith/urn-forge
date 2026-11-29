@@ -35,8 +35,11 @@ export function parseOptions<C extends OptionsCommand>(command: C, argv: readonl
   for (const token of parsed.tokens) {
     if (token.kind !== 'option') continue;
     if (seen.has(token.name)) throw new UsageError(`--${token.name} is given two times`);
+    // An empty path is the working directory: --out '' would write to it, and remove its generated files.
+    if (token.value === '') throw new UsageError(`--${token.name} needs a value, not an empty string`);
     seen.add(token.name);
   }
+  if (parsed.positionals.includes('')) throw new UsageError('an argument is an empty string');
   return parsed;
 }
 

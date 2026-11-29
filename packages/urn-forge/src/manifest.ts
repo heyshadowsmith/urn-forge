@@ -228,7 +228,14 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
     diagnostics.error('manifest-shape', [], 'the manifest must be a map');
     return undefined;
   }
-  const root: Json = document.toJS() as Json;
+  let root: Json;
+  try {
+    root = document.toJS() as Json;
+  } catch (error) {
+    // The guard of the YAML library against an alias bomb: a problem of the manifest, not of urn-forge.
+    diagnostics.error('manifest-shape', [], `the manifest cannot be read as data: ${(error as Error).message}; write the values out instead of so many aliases`);
+    return undefined;
+  }
   const read = new Reader(diagnostics);
   const top = read.map(root, [], ['manifest', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;

@@ -1,7 +1,7 @@
 /** `urn-forge compile`: writes the generated files of each domain. */
 import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project } from '../project.js';
-import { display, type CliIo, type Report } from '../report.js';
+import { display, ioProblem, isSystemError, type CliIo, type Report } from '../report.js';
 import { writeGenerated } from '../write.js';
 
 export async function compileCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
@@ -12,13 +12,20 @@ export async function compileCommand(io: CliIo, report: Report, argv: readonly s
   const results = compileProject(io, report, p);
   if (!results) return report.end(1);
   const files: { domain: string; status: string; path: string }[] = [];
-  for (const result of results) {
-    if (results.length > 1) report.out(result.urn);
-    for (const line of await writeGenerated(result.domain.outDir, result.files)) {
-      const file = { domain: result.urn, status: line.status, path: display(io, line.path) };
-      files.push(file);
-      report.out(`${file.status.padEnd(10)} ${file.path}`);
+  try {
+    for (const result of results) {
+      if (results.length > 1) report.out(result.urn);
+      await writeGenerated(result.domain.outDir, result.files, undefined, (line) => {
+        const file = { domain: result.urn, status: line.status, path: display(io, line.path) };
+        files.push(file);
+        report.out(`${file.status.padEnd(10)} ${file.path}`);
+      });
     }
+  } catch (error) {
+    // A write that fails keeps the record of each file written before it: the report says what is on disk.
+    if (!isSystemError(error)) throw error;
+    report.problem(ioProblem(io, error));
+    return report.end(1, { files });
   }
   return report.end(0, { files });
 }

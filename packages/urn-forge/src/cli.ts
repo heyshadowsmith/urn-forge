@@ -4,7 +4,7 @@
  */
 import { answerWithoutCommand, usageLine } from './usage.js';
 import { InternalContractError } from './self.js';
-import { display, Report, type CliIo } from './report.js';
+import { ioProblem, isSystemError, Report, type CliIo } from './report.js';
 import { UsageError } from './options.js';
 export { VERSION } from './usage.js';
 export { lineOf, Report, type CliIo, type Format, type Problem } from './report.js';
@@ -48,8 +48,7 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
       return report.end(3);
     }
     if (isSystemError(error)) {
-      const where = error.path === undefined ? {} : { file: display(io, error.path) };
-      report.problem({ code: 'io-error', severity: 'error', ...where, message: `${error.syscall ?? 'the operation'} failed: ${error.code}` });
+      report.problem(ioProblem(io, error));
       return report.end(1);
     }
     if (error instanceof UsageError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS')) {
@@ -69,9 +68,5 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
 }
 
 /** An error of the system, such as ENOENT or EACCES, with the call and the path that failed. */
-function isSystemError(error: unknown): error is { code: string; syscall?: string; path?: string } {
-  const code = (error as { code?: unknown } | null)?.code;
-  return error instanceof Error && typeof code === 'string' && /^E[A-Z]+$/.test(code);
-}
 
 export { UsageError };

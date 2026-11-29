@@ -5,7 +5,8 @@
  * would switch the gate off.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { sweepSync, writeAtomicSync } from '../atomic.js';
 import { dirname, join, resolve } from 'node:path';
 import type * as TS from 'typescript';
 import { ts } from '../ts.js';
@@ -43,9 +44,8 @@ function cacheFile(options: CoreOptions): string | undefined {
 function writeCache(path: string, text: string): void {
   try {
     mkdirSync(dirname(path), { recursive: true });
-    const temporary = `${path}.${process.pid}.tmp`;
-    writeFileSync(temporary, text);
-    renameSync(temporary, path);
+    writeAtomicSync(path, text);
+    sweepSync(dirname(path));
   } catch {
     // The cache only makes verify faster: the next run checks the whole program again.
   }

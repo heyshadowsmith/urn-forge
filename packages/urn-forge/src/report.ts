@@ -149,3 +149,14 @@ export function fixFor(code: Code, severity: 'error' | 'warning', command: Comma
   if (code === 'internal-contract' || code === 'internal-error') return fixOf(code);
   return decide('fix_of', { code, severity, ...(command ? { command } : {}) }).value.fix;
 }
+
+/** An error of the system, such as ENOENT or EACCES, with the call and the path that failed. */
+export function isSystemError(error: unknown): error is Error & { code: string; syscall?: string; path?: string } {
+  const code = (error as { code?: unknown } | null)?.code;
+  return error instanceof Error && typeof code === 'string' && /^E[A-Z]+$/.test(code);
+}
+
+/** The io-error problem of an error of the system. */
+export function ioProblem(io: CliIo, error: { code: string; syscall?: string; path?: string }): Problem {
+  return { code: 'io-error', severity: 'error', ...(error.path === undefined ? {} : { file: display(io, error.path) }), message: `${error.syscall ?? 'the operation'} failed: ${error.code}` };
+}

@@ -134,3 +134,11 @@ export function answerWithoutCommand(argv: readonly string[], io: Io): number | 
       return wrong(command.startsWith('-') ? `put ${command} after the command` : `unknown command ${command}`, undefined);
   }
 }
+
+/** Whether a command line asks for --format json, before --: for an answer given before its options are read. */
+export function asksForJson(argv: readonly string[]): boolean {
+  for (let i = 0; i < argv.length && argv[i] !== '--'; i++) {
+    if (argv[i] === '--format=json' || (argv[i] === '--format' && argv[i + 1] === 'json')) return true;
+  }
+  return false;
+}

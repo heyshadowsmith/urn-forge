@@ -5,8 +5,9 @@
  * already, except AGENTS.md and the skill, the instructions for coding agents: it keeps these when
  * they exist. It makes package.json an ES module package with three scripts, and keeps the rest of it.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { writeAtomic } from './write.js';
 import { SKILL_FILE, starterFiles } from './assets.js';
 import { NAME, NAMESPACE } from './manifest.js';
 
@@ -33,8 +34,10 @@ export function nameProblem(flag: string, value: string): string | undefined {
 export interface InitInput {
   /** The files of the starter, by their path in the project, with their text. */
   readonly templates: ReadonlyMap<string, string>;
-  /** The paths of the starter that exist in the folder. */
+  /** The paths of the starter that exist in the folder, as a file or as anything else. */
   readonly present: ReadonlySet<string>;
+  /** The folders of the starter's paths that exist as something that is not a folder, such as a file. */
+  readonly notFolders?: ReadonlySet<string>;
   /** The text of package.json, if it exists. */
   readonly packageJson?: string;
   /** The name of the folder, for the name of a new package.json. */
@@ -48,6 +51,9 @@ export type InitPlan = { readonly ok: true; readonly writes: readonly { readonly
 export function planInit(input: InitInput): InitPlan {
   const present = [...input.templates.keys()].filter((file) => !INSTRUCTIONS.has(file) && input.present.has(file));
   if (present.length > 0) return { ok: false, message: `init writes no file: these exist already: ${present.join(', ')}` };
+  // A folder of the starter that is a file stops a write half way: it is found before any write.
+  const blocked = [...(input.notFolders ?? [])].sort();
+  if (blocked.length > 0) return { ok: false, message: `init writes no file: ${blocked.map((path) => `${path} is a file, not a folder`).join('; ')}` };
   // package.json is checked before any write, so that init writes all of its files or none.
   let existing: Record<string, unknown> | undefined;
   if (input.packageJson !== undefined) {
@@ -78,7 +84,9 @@ export function planInit(input: InitInput): InitPlan {
   return { ok: true, writes, lines };
 }
 
-const exists = (path: string): Promise<boolean> => readFile(path).then(() => true, () => false);
+/** Whether a path exists, as a file or as anything else: a folder at the path of a file is there too. */
+const exists = (path: string): Promise<boolean> => stat(path).then(() => true, () => false);
+const isFolder = (path: string): Promise<boolean> => stat(path).then((s) => s.isDirectory(), () => true);
 
 /** Gathers what is in the folder, plans, and writes the plan. */
 export async function initProject(options: { readonly cwd: string; readonly namespace: string; readonly domain: string }): Promise<{ ok: true; lines: readonly string[] } | { ok: false; message: string }> {
@@ -86,12 +94,28 @@ export async function initProject(options: { readonly cwd: string; readonly name
   const at = (path: string): string => join(options.cwd, ...path.split('/'));
   const present = new Set<string>();
   for (const file of templates.keys()) if (await exists(at(file))) present.add(file);
+  // Each folder of each path of the starter, up to the folder of the project: one that is a file blocks it.
+  const notFolders = new Set<string>();
+  for (const file of templates.keys()) {
+    for (let folder = file.split('/').slice(0, -1); folder.length > 0; folder = folder.slice(0, -1)) {
+      if (!(await isFolder(at(folder.join('/'))))) notFolders.add(folder.join('/'));
+    }
+  }
   const packageJson = await readFile(at('package.json'), 'utf8').catch(() => undefined);
-  const plan = planInit({ templates, present, ...(packageJson !== undefined ? { packageJson } : {}), folder: basename(options.cwd), namespace: options.namespace, domain: options.domain });
+  const plan = planInit({ templates, present, notFolders, ...(packageJson !== undefined ? { packageJson } : {}), folder: basename(options.cwd), namespace: options.namespace, domain: options.domain });
   if (!plan.ok) return plan;
-  for (const write of plan.writes) {
-    await mkdir(dirname(at(write.path)), { recursive: true });
-    await writeFile(at(write.path), write.text);
+  // Each file in one step. If a write still fails, the files that init wrote go, so that it wrote none.
+  const written: string[] = [];
+  try {
+    for (const write of plan.writes) {
+      await mkdir(dirname(at(write.path)), { recursive: true });
+      const had = present.has(write.path) || write.path === 'package.json' && packageJson !== undefined;
+      await writeAtomic({ writeFile, rename, rm: (path) => rm(path, { force: true }) }, at(write.path), write.text);
+      if (!had) written.push(at(write.path));
+    }
+  } catch (error) {
+    for (const path of written) await rm(path, { force: true });
+    throw error;
   }
   return { ok: true, lines: plan.lines };
 }

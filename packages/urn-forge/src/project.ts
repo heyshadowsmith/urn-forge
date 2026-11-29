@@ -28,9 +28,9 @@ function samePath(path: string): string {
 }
 
 export async function project(io: CliIo, report: Report, values: Record<string, string | undefined>): Promise<Project | undefined> {
-  const configPath = values['config'] ? resolve(io.cwd, values['config']) : join(io.cwd, CONFIG_FILE);
+  const configPath = values['config'] !== undefined ? resolve(io.cwd, values['config']) : join(io.cwd, CONFIG_FILE);
   let config: UrnForgeConfig = {};
-  if (values['config'] || existsSync(configPath)) {
+  if (values['config'] !== undefined || existsSync(configPath)) {
     try {
       readFileSync(configPath);
     } catch (error) {
