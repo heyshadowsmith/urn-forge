@@ -5,18 +5,16 @@
 import { answerWithoutCommand, usageLine } from './usage.js';
 import { InternalContractError } from './self.js';
 import { ioProblem, isOn, isSystemError, Report, type CliIo } from './report.js';
-import { COMMAND_OPTIONS, UsageError, type OptionsCommand } from './options.js';
+import { UsageError, type OptionsCommand } from './options.js';
 export { VERSION } from './usage.js';
 export { lineOf, Report, type CliIo, type Format, type Problem } from './report.js';
 
 /**
- * The format that a command line asks for, before its options are read: the first --format before --. The
- * value of another option is skipped (`--manifest json.yaml`), but not a flag: in `--manifest --format`, the
- * parser of the options then names the missing manifest. Undefined when --format has no value, which the
- * parser of the options names too.
+ * The format that a command line asks for, before its options are read: the first --format before --.
+ * Undefined when --format has no value, as in `--manifest --format`: the parser of the options then names
+ * the option that misses its value, here the manifest.
  */
-function formatOf(command: OptionsCommand, args: readonly string[]): string | undefined {
-  const options = COMMAND_OPTIONS[command] as Record<string, { type: string }>;
+function formatOf(args: readonly string[]): string | undefined {
   for (let i = 0; i < args.length && args[i] !== '--'; i++) {
     const arg = args[i]!;
     if (arg === '--format') {
@@ -24,7 +22,6 @@ function formatOf(command: OptionsCommand, args: readonly string[]): string | un
       return value === undefined || value.startsWith('-') ? undefined : value;
     }
     if (arg.startsWith('--format=')) return arg.slice('--format='.length);
-    if (arg.startsWith('--') && !arg.includes('=') && options[arg.slice(2)]?.type === 'string' && !(args[i + 1] ?? '-').startsWith('-')) i++;
   }
   return 'text';
 }
@@ -36,7 +33,7 @@ export async function main(argv: readonly string[], io: CliIo = { cwd: process.c
   if (answered !== undefined) return answered;
   const [command, ...args] = argv;
   // --format is an option of each command; the report needs it before the options are read.
-  const asked = formatOf(command as OptionsCommand, args);
+  const asked = formatOf(args);
   const report = new Report(io, asked === 'json' ? 'json' : 'text', command as OptionsCommand);
   try {
     if (asked !== undefined && asked !== 'text' && asked !== 'json') throw new UsageError(`--format must be text or json, not "${asked}"`);
