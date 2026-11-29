@@ -3,11 +3,8 @@ exit 0
 --- stdout
 wrote      .claude/skills/urn-forge/SKILL.md
 wrote      AGENTS.md
-wrote      cucumber.json
 wrote      domain.manifest.yaml
 wrote      features/split.feature
-wrote      features/support/steps.ts
-wrote      register-tsx.mjs
 wrote      src/core.ts
 wrote      tsconfig.json
 wrote      urn-forge.config.ts
@@ -18,7 +15,7 @@ next: npm install, then npx urn-forge compile, then npx urn-forge verify
 $ urn-forge init
 exit 1
 --- stdout
-error  init-conflict  init writes no file: these exist already: cucumber.json, domain.manifest.yaml, features/split.feature, features/support/steps.ts, register-tsx.mjs, src/core.ts, tsconfig.json, urn-forge.config.ts
+error  init-conflict  init writes no file: these exist already: domain.manifest.yaml, features/split.feature, src/core.ts, tsconfig.json, urn-forge.config.ts
   fix: Run init in a folder with none of the files that the message lists, or move them away first.
 --- stderr
 

@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit --noUnusedLocals",
     "compile:self": "node bin/urn-forge.js compile --config self/urn-forge.config.ts",
     "verify:self": "node bin/urn-forge.js verify --config self/urn-forge.config.ts",
-    "test:features": "cucumber-js",
+    "test:features": "node bin/urn-forge.js test --config self/urn-forge.config.ts",
     "test:tarball": "node scripts/test-tarball.mjs",
     "diff:base": "node scripts/diff-base.mjs",
     "test:coverage": "vitest run --coverage"

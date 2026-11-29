@@ -12,7 +12,7 @@ It writes `src/generated/`.
 3. Change the core, `src/core.ts`: one function for each operation, `satisfies DomainCore`.
 4. Change the scenarios in `features/`: each operation, each output and each rule of a definition has one.
 Add a scenario at each edge of each rule: the last value that the rule accepts, and the first value that it rejects.
-5. Run `npm run verify`, then `npm run test:features`.
+5. Run `npm run verify`, then `npm run test:features`, which starts `urn-forge test`.
 Repeat until both pass.
 
 Run `npx urn-forge verify --format json` to get each problem as JSON, with its `code` and its `fix`.

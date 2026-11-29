@@ -1,8 +1,0 @@
-{
-  "default": {
-    "paths": ["self/features/**/*.feature"],
-    "import": ["src/gherkin/register-tsx.mjs", "self/features/support/**/*.ts"],
-    "format": ["progress"],
-    "strict": true
-  }
-}
