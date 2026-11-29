@@ -1,10 +1,18 @@
 # The manifest
 
-This page is for you. The agent reads the same facts, in a shorter form, in `node_modules/urn-forge/AGENTS.md`.
+This page is for you.
+The agent reads the same facts, in a shorter form, in `node_modules/urn-forge/AGENTS.md`.
 
-The manifest is one YAML file, `domain.manifest.yaml` by default. It has four top-level sections. Only `manifest` is required. If a key is not on this page, `compile` stops with `manifest-shape`. The definition `manifest` in `node_modules/urn-forge/self/domain.manifest.yaml` states each key and its rules, as a manifest itself. The [booking example](#example) at the end of this page uses all constructs.
+The manifest is one YAML file, `domain.manifest.yaml` by default.
+It has four top-level sections.
+Only `manifest` is required.
+If a key is not on this page, `compile` stops with `manifest-shape`.
+The definition `manifest` in `node_modules/urn-forge/self/domain.manifest.yaml` states each key and its rules, as a manifest itself.
+The [booking example](#example) at the end of this page uses all constructs.
 
-The YAML is plain data: text, numbers, booleans, lists and maps, and each key is a name. A YAML tag such as `!!binary`, a key that is a list or a map, and a merge key (`<<`) each stop `compile` with one `manifest-shape` problem at its line. An anchor and its alias (`&a`, `*a`) are plain data, and they work.
+The YAML is plain data: text, numbers, booleans, lists and maps, and each key is a name.
+A YAML tag such as `!!binary`, a key that is a list or a map, and a merge key (`<<`) each stop `compile` with one `manifest-shape` problem at its line.
+An anchor and its alias (`&a`, `*a`) are plain data, and they work.
 
 | Section | Holds |
 | --- | --- |
@@ -13,7 +21,11 @@ The YAML is plain data: text, numbers, booleans, lists and maps, and each key is
 | `rules` | The text of each of your own rules |
 | `operations` | Each operation: an input, the outputs, and their rules |
 
-A name is lowercase snake_case: `^[a-z][a-z0-9_]{0,62}$`. The `namespace` is a URN namespace: 2 to 32 lowercase letters, digits and hyphens, starting with a letter, such as `acme` or `my-shop`. Each part then has a URN, `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, which `diff`, gate 5 and the JSON output use. Each definition, rule and operation has a `description`. The generated code uses the `description` as a comment. `deprecated: true` marks a part `@deprecated`, and each live use of the part gets the warning `deprecated-use`.
+A name is lowercase snake_case: `^[a-z][a-z0-9_]{0,62}$`.
+The `namespace` is a URN namespace: 2 to 32 lowercase letters, digits and hyphens, starting with a letter, such as `acme` or `my-shop`.
+Each part then has a URN, `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, which `diff`, gate 5 and the JSON output use.
+Each definition, rule and operation has a `description`.
+The generated code uses the `description` as a comment. `deprecated: true` marks a part `@deprecated`, and each live use of the part gets the warning `deprecated-use`.
 
 ## Definitions
 
@@ -29,7 +41,8 @@ A name is lowercase snake_case: `^[a-z][a-z0-9_]{0,62}$`. The `namespace` is a U
 | `identifier` | `object` | A required property that is not an object or a list. It makes each object different from all other objects. |
 | `rules` | All definitions | The rules that the value keeps |
 
-The structure (`type`, `properties`, `items`, `values`, `keys`, `variants`, `tag`, `identifier`) tells what a value is. Each condition that must be true of the value is a rule, also `required` and `enum`.
+The structure (`type`, `properties`, `items`, `values`, `keys`, `variants`, `tag`, `identifier`) tells what a value is.
+Each condition that must be true of the value is a rule, also `required` and `enum`.
 
 | `type` | A value | TypeScript |
 | --- | --- | --- |
@@ -42,13 +55,31 @@ The structure (`type`, `properties`, `items`, `values`, `keys`, `variants`, `tag
 | `map` | Named values: each key is a text, and each value keeps the rules of `values` | `{ readonly [key: string]: T }` |
 | `union` | A value of one of its variants | `A \| B` |
 
-There is no date type and no decimal type. A date is a `string` with `format: date`. A time is a `string` with `format: date-time` (`2026-11-24T19:00:00Z`). Money is an `integer` of its smallest unit, such as cents.
+There is no date type and no decimal type.
+A date is a `string` with `format: date`.
+A time is a `string` with `format: date-time` (`2026-11-24T19:00:00Z`).
+Money is an `integer` of its smallest unit, such as cents.
 
-- **An object** lists its properties. A property is the name of a definition, and keeps the rules of that definition. To give a property a different definition, write the name and the definition: `- address: street_address`. Then the same name can be of different definitions in different objects. You cannot make a property narrower in the object. A property that `required` does not list is optional (`?` in TypeScript). An object definition in `properties` embeds that object.
-- **A list** has items of its `items` definition, with their rules. The rules of the list, such as `maxItems`, apply to the full list.
-- **A union** is a value of one of its variants. With a `tag`, each variant is an object, and the value of its tag names it: `variants: { circle: circle, square: square }` with `tag: kind`. A value with another tag breaks the rule `variant`. With no `tag`, each variant is of a different JSON type (a string, a number, a bool, a list or an object), and the type of the value names it.
-- **A map** has a value of its `values` definition for each key. Use it where the keys are names that the contract does not know before, such as a count for each tag. A key keeps the rules of its `keys` definition. Where the keys are known, use an object.
-- **A definition as a type**: `type: booking` makes a definition with the structure and rules of `booking`, and with its own rules. Use this to give one kind of value two functions (`from_account` and `to_account`). You can also use it to refer to an object by its identifier (`holder` of `type: customer_id`).
+- **An object** lists its properties.
+A property is the name of a definition, and keeps the rules of that definition.
+To give a property a different definition, write the name and the definition: `- address: street_address`.
+Then the same name can be of different definitions in different objects.
+You cannot make a property narrower in the object.
+A property that `required` does not list is optional (`?` in TypeScript).
+An object definition in `properties` embeds that object.
+- **A list** has items of its `items` definition, with their rules.
+The rules of the list, such as `maxItems`, apply to the full list.
+- **A union** is a value of one of its variants.
+With a `tag`, each variant is an object, and the value of its tag names it: `variants: { circle: circle, square: square }` with `tag: kind`.
+A value with another tag breaks the rule `variant`.
+With no `tag`, each variant is of a different JSON type (a string, a number, a bool, a list or an object), and the type of the value names it.
+- **A map** has a value of its `values` definition for each key.
+Use it where the keys are names that the contract does not know before, such as a count for each tag.
+A key keeps the rules of its `keys` definition.
+Where the keys are known, use an object.
+- **A definition as a type**: `type: booking` makes a definition with the structure and rules of `booking`, and with its own rules.
+Use this to give one kind of value two functions (`from_account` and `to_account`).
+You can also use it to refer to an object by its identifier (`holder` of `type: customer_id`).
 
 ## Operations
 
@@ -68,11 +99,16 @@ operations:
 | `output` | Yes | One or more entries, `- <object>: [rule names]`. Each entry is an object that the operation can give as an answer, and the rules that are true for that answer. `- quote` is an output with no rule |
 | `rules` | No | Rules that are true for each answer |
 
-There is no key for errors, states, callers or events. A refusal is an output. A stored record, the caller and the time are properties of the input. An event is a property of an output. Because the core returns exactly one output for each call, make sure that the rules of the outputs exclude each other.
+There is no key for errors, states, callers or events.
+A refusal is an output.
+A stored record, the caller and the time are properties of the input.
+An event is a property of an output.
+Because the core returns exactly one output for each call, make sure that the rules of the outputs exclude each other.
 
 ## Rules
 
-Each rule has a name, and its text is in one location: the top-level `rules` section, or the standard set. Definitions, outputs and operations apply rules by their names.
+Each rule has a name, and its text is in one location: the top-level `rules` section, or the standard set.
+Definitions, outputs and operations apply rules by their names.
 
 ```yaml
 rules:
@@ -90,7 +126,11 @@ rules:
 | `failure_message` | Yes | What a failure says when the rule breaks: the `failure_message` of each failure in a result. `{name}` puts the argument of a parameter in the text. A list gets `, ` between its items |
 | `parameters` | No | Names of definitions. Each is a parameter, with the type of its definition |
 
-Apply a rule with no parameter by its name only (`- uniqueItems`). Apply a rule with one parameter as `- minimum: 1`, and a rule with more parameters as a map: `- between: { low: 1, high: 9 }`. The argument must be a valid value of the definition of the parameter. If not, `compile` stops with `rule-argument`. Your own rule cannot have the name of a standard rule.
+Apply a rule with no parameter by its name only (`- uniqueItems`).
+Apply a rule with one parameter as `- minimum: 1`, and a rule with more parameters as a map: `- between: { low: 1, high: 9 }`.
+The argument must be a valid value of the definition of the parameter.
+If not, `compile` stops with `rule-argument`.
+Your own rule cannot have the name of a standard rule.
 
 | Applied to | The rule reads |
 | --- | --- |
@@ -100,7 +140,10 @@ Apply a rule with no parameter by its name only (`- uniqueItems`). Apply a rule 
 
 ### The standard rules
 
-The standard rules are the common checks that urn-forge includes. They have declarations like all other rules. If you apply a standard rule to a different type, `compile` stops with `rule-type`. The text of your own rules follows [the rule syntax](./syntax).
+The standard rules are the common checks that urn-forge includes.
+They have declarations like all other rules.
+If you apply a standard rule to a different type, `compile` stops with `rule-type`.
+The text of your own rules follows [the rule syntax](./syntax).
 
 | Rule | For | Argument |
 | --- | --- | --- |
@@ -114,13 +157,16 @@ The standard rules are the common checks that urn-forge includes. They have decl
 | `uniqueItems` | `array` | none |
 | `required` | `object` | A list of property names |
 
-Each standard rule has a failure message, such as `Must be at least {bound}`. For a set of permitted numbers, use `minimum` and `maximum`, or your own rule.
+Each standard rule has a failure message, such as `Must be at least {bound}`.
+For a set of permitted numbers, use `minimum` and `maximum`, or your own rule.
 
 ## Retire a part
 
 1. Add `deprecated: true` to the definition, rule or operation.
 2. In its `description`, tell what to use in its place.
-3. Run `npx urn-forge compile`. The generated code marks the part `@deprecated`. Each live part that uses it gets a `deprecated-use` warning.
+3. Run `npx urn-forge compile`.
+The generated code marks the part `@deprecated`.
+Each live part that uses it gets a `deprecated-use` warning.
 4. When no caller uses the part, remove it, and increase the major version.
 
 ## Example

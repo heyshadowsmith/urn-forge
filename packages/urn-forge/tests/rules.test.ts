@@ -125,9 +125,9 @@ describe('a use of a rule', () => {
     failure_message: Must be more than 0
 `;
     const use = (rules: string) =>
-      loadManifest(HEADER + DEFINITIONS.replace('  price:\n', `  amount:\n    description: An amount\n    type: integer\n    rules:\n${rules}  price:\n`) + body).diagnostics.map(
-        (d) => `${d.code} ${d.path.join('.')}: ${d.message}`,
-      );
+      loadManifest(
+        HEADER + DEFINITIONS.replace('  price:\n', `  amount:\n    description: An amount\n    type: integer\n    rules:\n${rules}  price:\n`) + body,
+      ).diagnostics.map((d) => `${d.code} ${d.path.join('.')}: ${d.message}`);
     expect(use('      - between: { quantity: 1, price: 9.5 }\n      - positive\n')).toEqual([]);
     expect(use('      - between: 1\n')).toEqual([
       'rule-argument definitions.amount.rules.0.between: between: the rule has the parameters quantity, price; give a map of each to its value',
@@ -166,7 +166,9 @@ describe('the names of a rule', () => {
 `;
 
   it('are input and output in an output of an operation', () => {
-    expect(problems(rules + 'operations:\n  add:\n    description: Add\n    input: line\n    output:\n      - line: [same_sku]\n      - bad_line\n')).toEqual([]);
+    expect(problems(rules + 'operations:\n  add:\n    description: Add\n    input: line\n    output:\n      - line: [same_sku]\n      - bad_line\n')).toEqual(
+      [],
+    );
   });
 
   it('do not have output in the rules of an operation with two outputs', () => {

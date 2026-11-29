@@ -27,7 +27,10 @@ function formatOf(args: readonly string[]): string | undefined {
 }
 
 /** Runs a command. Gives the exit code: 0, 1 for a failure, 2 for a usage error, 3 for a failure of urn-forge itself. */
-export async function main(argv: readonly string[], io: CliIo = { cwd: process.cwd(), stdout: (t) => console.log(t), stderr: (t) => console.error(t) }): Promise<number> {
+export async function main(
+  argv: readonly string[],
+  io: CliIo = { cwd: process.cwd(), stdout: (t) => console.log(t), stderr: (t) => console.error(t) },
+): Promise<number> {
   // The help, the version and a command line with no command: as the bin answers them.
   const answered = answerWithoutCommand(argv, io);
   if (answered !== undefined) return answered;

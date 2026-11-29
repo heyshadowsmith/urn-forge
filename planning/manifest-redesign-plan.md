@@ -2,17 +2,24 @@
 
 Nov 24, 2026 · @Shadow Smith
 
-The [redesign notes](./manifest-redesign-notes.md) record 36 decisions for a smaller manifest: definitions, rules and operations, in JSON Schema's words, with rules in a subset of CEL. This plan builds it.
+The [redesign notes](./manifest-redesign-notes.md) record 36 decisions for a smaller manifest: definitions, rules and operations, in JSON Schema's words, with rules in a subset of CEL.
+This plan builds it.
 
-urn-forge is at `0.1.0` and is not published. By decision 28 of the notes, a `0.x` version can change anything. Thus there is no migration tool and no period with two manifests for users. The only manifests to move are ours: the test fixtures, the `example`, `self`, `insurance` and `tutorial` domains, the starter template, and the six contracts of the corpus.
+urn-forge is at `0.1.0` and is not published.
+By decision 28 of the notes, a `0.x` version can change anything.
+Thus there is no migration tool and no period with two manifests for users.
+The only manifests to move are ours: the test fixtures, the `example`, `self`, `insurance` and `tutorial` domains, the starter template, and the six contracts of the corpus.
 
 ## How
 
 The new compiler is built next to the old one, then it replaces it.
 
-- The new code is in a new workspace package, `packages/urn-forge-next`, which is private. The old package and its CI do not change until the switch.
-- Each step adds to the new package, with its own tests. Each commit keeps both packages green.
-- At the switch, the new package takes the place of `packages/urn-forge`, under the name `urn-forge`, version `0.2.0`. The old code is deleted.
+- The new code is in a new workspace package, `packages/urn-forge-next`, which is private.
+The old package and its CI do not change until the switch.
+- Each step adds to the new package, with its own tests.
+Each commit keeps both packages green.
+- At the switch, the new package takes the place of `packages/urn-forge`, under the name `urn-forge`, version `0.2.0`.
+The old code is deleted.
 
 ## Decisions to confirm
 
@@ -81,18 +88,26 @@ Each phase is one pull request, with one commit for each step.
 
 ## What was built (Nov 24, 2026)
 
-All five phases are in one pull request, with one commit for each step. The build differs from this plan and from the notes in these places:
+All five phases are in one pull request, with one commit for each step.
+The build differs from this plan and from the notes in these places:
 
-- **No Valibot.** The generated file is plain TypeScript with no import: a type and a check for each definition, and the harness. The compiler runs the same checks on the arguments of rules.
-- **Postgres: JSONB, not child tables.** A property that is a list or an embedded object is a JSONB column. Its rules are named in a comment of the schema, and the harness checks them.
+- **No Valibot.** The generated file is plain TypeScript with no import: a type and a check for each definition, and the harness.
+The compiler runs the same checks on the arguments of rules.
+- **Postgres: JSONB, not child tables.** A property that is a list or an embedded object is a JSONB column.
+Its rules are named in a comment of the schema, and the harness checks them.
 - **`multipleOf` is for integers.** CEL has `%` only for integers.
 - **The standard set needs more of CEL:** `exists_one` (for `uniqueItems`), `matches()` (for `pattern` and `format`), and `size()` of a string (for the lengths).
 - **Gherkin steps:** `When I run "<operation>" with:`, `When I check a "<definition>" with:`, `Then the output is "<output>"` (with or without a table), `Then the input is rejected by "<rule>" of "<definition>"`, `Then the value is rejected by …` and `Then the value is accepted`.
-- **The score:** 64 of 143 promises (44.8%), up from 49 (34.3%). Each promise was judged again with the test of declared. A promise about stored records that two calls at the same time can break is a workaround (C3, C1 or C2), in every contract: no generated check sees the store.
+- **The score:** 64 of 143 promises (44.8%), up from 49 (34.3%).
+Each promise was judged again with the test of declared.
+A promise about stored records that two calls at the same time can break is a workaround (C3, C1 or C2), in every contract: no generated check sees the store.
 
 ## Risks
 
-- **The corpus score can go down.** Promises declared with `callers`, `idempotency` or `due` are now modelled by users, and some may become workarounds. The score must be true, not high.
+- **The corpus score can go down.** Promises declared with `callers`, `idempotency` or `due` are now modelled by users, and some may become workarounds.
+The score must be true, not high.
 - **The rewrite takes longer than the phases say.** Each phase is a pull request that keeps CI green, so the work can stop after any phase with nothing broken.
-- **Two compilers for a time.** Only the old one is in CI's domains until step 11. A fix to the old one in that time is not worth it, unless something is broken.
-- **The CEL subset grows.** Decision 23 adds a CEL form only for a real need. A form that a contract needs and the subset does not have is a diagnostic, not a quiet addition.
+- **Two compilers for a time.** Only the old one is in CI's domains until step 11.
+A fix to the old one in that time is not worth it, unless something is broken.
+- **The CEL subset grows.** Decision 23 adds a CEL form only for a real need.
+A form that a contract needs and the subset does not have is a diagnostic, not a quiet addition.

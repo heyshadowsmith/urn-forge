@@ -1,8 +1,13 @@
 # Departures from the specification
 
-urn-forge follows specification v1.1, with some differences. Some rules of the specification could not work together, some could not work with the tools, and some left a question open. This page lists each place where urn-forge 0.1.0 differs, and why. The plans in the Project section record each decision when it was made.
+urn-forge follows specification v1.1, with some differences.
+Some rules of the specification could not work together, some could not work with the tools, and some left a question open.
+This page lists each place where urn-forge 0.1.0 differs, and why.
+The plans in the Project section record each decision when it was made.
 
-This page does not list the parts of the specification that urn-forge does not have at this time. Examples are `urn-forge graph` and the `nullable` key. [Scope](../docs/explanation/the-contract.md) lists them. It does list the places where a part that is not built changes a part that is.
+This page does not list the parts of the specification that urn-forge does not have at this time.
+Examples are `urn-forge graph` and the `nullable` key. [Scope](../docs/explanation/the-contract.md) lists them.
+It does list the places where a part that is not built changes a part that is.
 
 ## Handlers and results
 
@@ -22,7 +27,9 @@ Sources: the MVP plan, spec gap 1; the error kind plan, decisions 1 to 6 and 10;
 
 ## Primitives and constraints
 
-The primitives plan made the set of primitives and constraints MECE: one primitive for each kind of value, and one constraint for each aspect of a value. Some primitives and constraints of §4.1 do not agree with that rule, so urn-forge changes them. For the model, refer to [The MECE model of primitives](../contributing/primitives-model.md).
+The primitives plan made the set of primitives and constraints MECE: one primitive for each kind of value, and one constraint for each aspect of a value.
+Some primitives and constraints of §4.1 do not agree with that rule, so urn-forge changes them.
+For the model, refer to [The MECE model of primitives](../contributing/primitives-model.md).
 
 | Specification v1.1 | urn-forge | Why |
 | --- | --- | --- |
@@ -41,7 +48,8 @@ Sources: the primitives plan, "The problem", "The model" and decisions 1 to 3, 5
 
 ## Structure
 
-The structure plan put entities in entities, and references between entities, on the field reference. For the model, refer to [The MECE model of primitives](../contributing/primitives-model.md).
+The structure plan put entities in entities, and references between entities, on the field reference.
+For the model, refer to [The MECE model of primitives](../contributing/primitives-model.md).
 
 | Specification v1.1 | urn-forge | Why |
 | --- | --- | --- |
@@ -120,7 +128,8 @@ Sources: the boundary coverage plan, the rules table and decisions 1, 3, 4, 6, 7
 
 ## The Postgres plugin
 
-The Postgres plan built the plugin of §7.4. It changed some rules of the specification, so that the SQL and the Valibot schema enforce one rule in the same way.
+The Postgres plan built the plugin of §7.4.
+It changed some rules of the specification, so that the SQL and the Valibot schema enforce one rule in the same way.
 
 | Specification v1.1 | urn-forge | Why |
 | --- | --- | --- |
@@ -138,7 +147,9 @@ Sources: the Postgres plan, decisions 1 to 9.
 
 ## Gate 2
 
-The gate 2 plan built boundary discipline of §8. Gate 2 refuses a branded value that no parser made. For the model, refer to [The functional core and brands](../docs/explanation/core-and-shell.md).
+The gate 2 plan built boundary discipline of §8.
+Gate 2 refuses a branded value that no parser made.
+For the model, refer to [The functional core and brands](../docs/explanation/core-and-shell.md).
 
 | Specification v1.1 | urn-forge | Why |
 | --- | --- | --- |
@@ -149,13 +160,15 @@ The gate 2 plan built boundary discipline of §8. Gate 2 refuses a branded value
 | The profile applies to "the configured core and shell paths" (§8) | Core files: the core entry and the files that it imports, directly or through other files, in its directory. Shell files: the new setting `shell`, a list of files and directories, with no default. Generated files, `node_modules`, declaration files and tests are not examined | The core entry is already in the configuration, so the core needs no second setting. A shell has no fixed shape, so the project names it. Tests forge values on purpose, to test the boundary |
 | `urn-forge init` writes an ESLint configuration (§9) | `init` writes no ESLint configuration. The starter passes gate 2 | Gate 2 needs no ESLint |
 
-Gate 2 cannot see a forged value in a file outside its two sets. A core that imports helpers from a different directory can add that directory to `shell`, where the three common rules apply.
+Gate 2 cannot see a forged value in a file outside its two sets.
+A core that imports helpers from a different directory can add that directory to `shell`, where the three common rules apply.
 
 Sources: the gate 2 plan, "The model", decisions 1 to 10 and "Risks".
 
 ## Lifecycle and compatibility
 
-The lifecycle plan built pass 8 and gate 5 of §3, §5, §6 and §8. For the model, refer to [Compatibility and the direction of use](../docs/explanation/compatibility.md).
+The lifecycle plan built pass 8 and gate 5 of §3, §5, §6 and §8.
+For the model, refer to [Compatibility and the direction of use](../docs/explanation/compatibility.md).
 
 | Specification v1.1 | urn-forge | Why |
 | --- | --- | --- |

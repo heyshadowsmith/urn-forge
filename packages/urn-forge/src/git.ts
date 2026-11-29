@@ -37,7 +37,10 @@ export function gitTree(cwd: string): TreeReader {
     root: () => (top ??= git(['rev-parse', '--show-toplevel'])?.trim()),
     hasCommit: (ref) => git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]) !== undefined,
     // Paths in the tree of a commit are relative to the root, with forward slashes.
-    inTree: (path) => relative(real(top ?? ''), real(path)).split('\\').join('/'),
+    inTree: (path) =>
+      relative(real(top ?? ''), real(path))
+        .split('\\')
+        .join('/'),
     show: (ref, path) => git(['show', `${ref}:${path}`]),
     list: (ref, dir) => {
       const names = git(['ls-tree', '-r', '--full-tree', '--name-only', ref, '--', dir]);

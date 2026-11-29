@@ -23,7 +23,7 @@ const steps = [
       </li>
     </ol>
     <div class="hf-status">
-      <p class="hf-line"><code translate="no">gate 5  contract</code><span class="hf-fail">FAIL</span></p>
+      <p class="hf-line"><code translate="no">gate 5 contract</code><span class="hf-fail">FAIL</span></p>
       <p class="hf-why">The agent removed a rule. Only a person decides a new version.</p>
     </div>
   </figure>

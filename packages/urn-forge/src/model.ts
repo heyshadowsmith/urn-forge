@@ -38,7 +38,7 @@ export interface Model {
 }
 
 /** The standard rule that lists the properties an object must have. */
-export const REQUIRED = 'required';
+const REQUIRED = 'required';
 
 function isBase(type: string): type is BaseType {
   return (BASE_TYPES as readonly string[]).includes(type);
@@ -59,8 +59,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
   const declared: Record<string, DefinitionDecl> = {};
   for (const definition of decl.definitions) declared[definition.name] = definition;
   const known = (name: string): boolean => Object.hasOwn(declared, name);
-  const unknown = (name: string, path: RuleUse['path']): void =>
-    diagnostics.error('unknown-definition', path, `${name} is not a definition of this manifest`);
+  const unknown = (name: string, path: RuleUse['path']): void => diagnostics.error('unknown-definition', path, `${name} is not a definition of this manifest`);
 
   // The base and the root of each definition: follow the chain of type names, and stop at a cycle.
   const definitions: Record<string, Definition> = {};
@@ -107,7 +106,11 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
       const keys = definitions[definition.keys];
       if (!known(definition.keys)) unknown(definition.keys, [...definition.path, 'keys']);
       else if (keys && keys.base !== 'string') {
-        diagnostics.error('manifest-shape', [...definition.path, 'keys'], `${definition.name}: the keys of a map are a string definition, and ${keys.name} is ${/^[aeiou]/.test(keys.base) ? 'an' : 'a'} ${keys.base}`);
+        diagnostics.error(
+          'manifest-shape',
+          [...definition.path, 'keys'],
+          `${definition.name}: the keys of a map are a string definition, and ${keys.name} is ${/^[aeiou]/.test(keys.base) ? 'an' : 'a'} ${keys.base}`,
+        );
       }
     }
     for (const name of requiredOf(definition)) {
@@ -138,7 +141,8 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     const object = (name: string, path: RuleUse['path'], role: string): void => {
       if (!known(name)) return unknown(name, path);
       const base = definitions[name]?.base;
-      if (base !== undefined && base !== 'object') diagnostics.error('not-an-object', path, `the ${role} of ${operation.name} must be an object; ${name} is of type ${base}`);
+      if (base !== undefined && base !== 'object')
+        diagnostics.error('not-an-object', path, `the ${role} of ${operation.name} must be an object; ${name} is of type ${base}`);
     };
     object(operation.input, [...operation.path, 'input'], 'input');
     const seen = new Set<string>();
@@ -184,7 +188,11 @@ function checkUnion(
       const same = typed.filter((t) => t.type === type);
       if (same.length < 2) continue;
       const fix = type === 'object' ? 'give the union a tag' : 'give a union one variant of each JSON type';
-      diagnostics.error('manifest-shape', [...definition.path, 'variants'], `${definition.name}: two variants are ${type === 'object' ? 'an' : 'a'} ${type}: ${same.map((t) => t.name).join(' and ')}; ${fix}`);
+      diagnostics.error(
+        'manifest-shape',
+        [...definition.path, 'variants'],
+        `${definition.name}: two variants are ${type === 'object' ? 'an' : 'a'} ${type}: ${same.map((t) => t.name).join(' and ')}; ${fix}`,
+      );
     }
     return;
   }
@@ -192,9 +200,17 @@ function checkUnion(
     const variant = definitions[name]!;
     const root = definitions[variant.root];
     if (type !== 'object' || variant.base !== 'object') {
-      diagnostics.error('manifest-shape', [...definition.path, 'variants'], `${definition.name}: the variant ${name} of a union with a tag is an object, not ${variant.base}`);
+      diagnostics.error(
+        'manifest-shape',
+        [...definition.path, 'variants'],
+        `${definition.name}: the variant ${name} of a union with a tag is an object, not ${variant.base}`,
+      );
     } else if (!root?.properties?.includes(definition.tag) || !requiredOf(root).has(definition.tag)) {
-      diagnostics.error('manifest-shape', [...definition.path, 'tag'], `${definition.name}: the tag ${definition.tag} is a required property of each variant, and ${name} has no required ${definition.tag}`);
+      diagnostics.error(
+        'manifest-shape',
+        [...definition.path, 'tag'],
+        `${definition.name}: the tag ${definition.tag} is a required property of each variant, and ${name} has no required ${definition.tag}`,
+      );
     }
   }
 }

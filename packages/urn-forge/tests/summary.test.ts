@@ -32,4 +32,8 @@ describe('summarizeVerify', () => {
     ]);
     expect(two.verdict).toBe('verify passed (2 domains, gates 1)');
   });
+
+  it('passes a run with no domain, which ran no gate', () => {
+    expect(summarizeVerify([])).toEqual({ passed: true, warnings: 0, domains: [], verdict: 'verify passed (gates )' });
+  });
 });

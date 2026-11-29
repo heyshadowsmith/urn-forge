@@ -20,8 +20,7 @@ export const core = {
   },
   name_part: ({ namespace_name, domain_name, part_kind, part_name }) =>
     answer('part_urn', { urn: partUrn({ namespace: namespace_name, domain: domain_name }, part_kind, part_name) }),
-  check_namespace: ({ candidate }) =>
-    NAMESPACE.test(candidate) ? answer('namespace_accepted', { candidate }) : answer('namespace_refused', { candidate }),
+  check_namespace: ({ candidate }) => (NAMESPACE.test(candidate) ? answer('namespace_accepted', { candidate }) : answer('namespace_refused', { candidate })),
   judge_weaker_contract: ({ from_version, to_version }) => {
     const { allowed, why } = allowsWeaker(from_version, to_version);
     return allowed ? answer('breaking_allowed', { reason: why }) : answer('breaking_refused', { reason: why });
@@ -32,10 +31,16 @@ export const core = {
     const direction = argumentDirection({ rule } as unknown as Application, old_bound, new_bound);
     return answer('bound_judged', { direction: direction as 'narrower' | 'wider' | 'same' });
   },
-  fix_of: ({ code }) => answer('code_fix', { code, meaning: CODES[code].meaning, severity: CODES[code].severity, commands: [...CODES[code].commands], fix: fixOf(code) }),
+  fix_of: ({ code }) =>
+    answer('code_fix', { code, meaning: CODES[code].meaning, severity: CODES[code].severity, commands: [...CODES[code].commands], fix: fixOf(code) }),
   describe_standard_rule: ({ standard_rule_name }) => {
     const rule = standard().rules[standard_rule_name]!;
-    return answer('standard_rule', { standard_rule_name, parameter_names: rule.parameters, rule_description: rule.description, failure_text: rule.failureMessage });
+    return answer('standard_rule', {
+      standard_rule_name,
+      parameter_names: rule.parameters,
+      rule_description: rule.description,
+      failure_text: rule.failureMessage,
+    });
   },
   signatures_of: ({ function_name }) => answer('function_signatures', { function_name, signature_text: signatures(function_name) }),
   // The first step whose form the text has, as the steps of the package register them.

@@ -18,4 +18,3 @@ export function gatePasses(problems: readonly { readonly severity: 'error' | 'wa
 export function uncoveredRules(applied: readonly string[], broken: readonly string[]): string[] {
   return [...new Set(applied)].filter((rule) => !broken.includes(rule));
 }
-

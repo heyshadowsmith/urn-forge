@@ -2,7 +2,8 @@
 
 Nov 25, 2026 · @Shadow Smith
 
-The review of the docs found three gaps in the product. This plan closes them, and the same PR builds it.
+The review of the docs found three gaps in the product.
+This plan closes them, and the same PR builds it.
 
 ## Decisions
 
@@ -21,4 +22,6 @@ One commit:
 - the outputs that the docs quote;
 - the line of the set-up guide that said that other agents do not get these parts.
 
-The tests already keep the fixes and the reference the same. A new test checks that the starter's `AGENTS.md` asks for the edges and says when to stop. Another test checks that no fix tells the agent to change the version.
+The tests already keep the fixes and the reference the same.
+A new test checks that the starter's `AGENTS.md` asks for the edges and says when to stop.
+Another test checks that no fix tells the agent to change the version.

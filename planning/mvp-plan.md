@@ -6,7 +6,8 @@ The MVP proves one claim: a URN declared in YAML traces to a typed handler and a
 
 ## Scope
 
-The MVP keeps the four links of the traceability chain, which are the manifest, the IR, the generated contracts and the Gherkin check. It cuts everything that only adds breadth.
+The MVP keeps the four links of the traceability chain, which are the manifest, the IR, the generated contracts and the Gherkin check.
+It cuts everything that only adds breadth.
 
 | Area | MVP keeps | MVP cuts (back in later) |
 | --- | --- | --- |
@@ -21,11 +22,13 @@ The MVP keeps the four links of the traceability chain, which are the manifest, 
 | CLI | `compile`, `verify` | `init`, `diff`, `inspect`, `graph` |
 | Fixtures | Math | Insurance |
 
-Handlers return output directly, with no `Result` wrapper, because the MVP has no declared errors. Adding the `error` kind later changes the handler return type in one generated file, and `tsc` then flags every handler that needs updating.
+Handlers return output directly, with no `Result` wrapper, because the MVP has no declared errors.
+Adding the `error` kind later changes the handler return type in one generated file, and `tsc` then flags every handler that needs updating.
 
 ## Math fixture
 
-The MVP is done when these three files compile, type-check and pass. Write them first, because they double as the acceptance test for the whole build.
+The MVP is done when these three files compile, type-check and pass.
+Write them first, because they double as the acceptance test for the whole build.
 
 **`tests/fixtures/math.manifest.yaml`**
 
@@ -77,7 +80,8 @@ export const core = {
 } satisfies DomainCoreImplementation;
 ```
 
-The handlers receive branded inputs but return plain output shapes. The shell parses and brands the output (see Spec gaps).
+The handlers receive branded inputs but return plain output shapes.
+The shell parses and brands the output (see Spec gaps).
 
 **`example/features/safe_divide.feature`**
 
@@ -105,22 +109,50 @@ Feature: Safe division
     Then the input is rejected on "divisor"
 ```
 
-A matching `compute_area.feature` follows the same pattern. Three generic step definitions (`I run the operation with`, `the output is`, `the input is rejected on`) call `executeOperation` with the URN read from the feature's tag. The steps don't depend on the domain, so they ship as part of urn-forge.
+A matching `compute_area.feature` follows the same pattern.
+Three generic step definitions (`I run the operation with`, `the output is`, `the input is rejected on`) call `executeOperation` with the URN read from the feature's tag.
+The steps don't depend on the domain, so they ship as part of urn-forge.
 
 ## Build order
 
-The plan has ten steps, each ending in a check you can run. Every step leaves the repo green, so you can stop after any of them and still have something that works.
+The plan has ten steps, each ending in a check you can run.
+Every step leaves the repo green, so you can stop after any of them and still have something that works.
 
-- [x] **1. Repo skeleton.** Node 22, TypeScript strict, ESM, Vitest. Dependencies: `valibot`, `yaml`, `@cucumber/cucumber`, `@cucumber/gherkin`, `@cucumber/messages`, `typescript` (also used as a library). Check: `npm test` runs an empty suite; `tsc --noEmit` passes.
-- [x] **2. Fixture files.** Commit the three files from *Math fixture* as written, plus `compute_area.feature`. Nothing compiles yet. Check: the files exist and the YAML parses.
-- [x] **3. Meta-schema** (`src/meta-schema.ts`). Valibot schema for the header, short keys (`<context>.<kind>.<identifier>`, snake\_case), the three kinds, the three primitives, and constraint keys per primitive. Check: the math manifest passes; Vitest cases for a bad key, an unknown primitive and `minLength` on a `float` each fail with the key in the message.
-- [x] **4. IR builder** (`src/ir/`). Expand short keys to URNs, derive `brandIdentifier`, run uniqueness and reference checks, produce plain sorted objects, and compute the canonical JSON and SHA-256 fingerprint. Check: a golden test snapshots the math IR; tests for a dangling `ref` and a duplicate brand name fail with the URN.
-- [x] **5. Valibot plugin.** One `v.pipe(…, v.brand(urn))` per field, one `v.object` per entity, plus exported types. Check: golden file matches; a Vitest case shows `v.safeParse` rejecting `divisor: 0` and accepting `divisor: 2`.
-- [x] **6. FCIS plugin.** Handler types (branded input → plain output), `DomainCoreImplementation`, `DispatchMap`, and `executeOperation`, which parses input, calls the handler, then parses and brands the output. Check: golden file matches; `example/core.ts` type-checks; deleting a handler makes `tsc` fail.
-- [x] **7. `urn-forge compile`.** CLI reads the manifest, runs both plugins, writes files with the `@generated` + fingerprint header, LF, sorted. Check: running it twice produces no git diff.
-- [x] **8. Step library + Cucumber run.** Three generic steps that read the operation URN from the feature tag and call `executeOperation`. Table cells are coerced by the field's primitive before parsing. Check: `cucumber-js` passes both features.
-- [x] **9. `urn-forge verify`.** Gate 1: `tsc --noEmit` plus a check that the core export uses `satisfies DomainCoreImplementation`. Gate 3: every `@urn:` tag resolves, every operation has a feature, and every table header is a field key of the operation's input or output entity. Gate 4: compile to a temp dir and byte-compare. Check: passes on the clean repo.
-- [x] **10. CI.** One GitHub Actions workflow: `npm ci` → `npm test` → `urn-forge verify` → `cucumber-js`. Check: green on `main`; the three seeded failures under *Done* each turn it red.
+- [x] **1.
+Repo skeleton.** Node 22, TypeScript strict, ESM, Vitest.
+Dependencies: `valibot`, `yaml`, `@cucumber/cucumber`, `@cucumber/gherkin`, `@cucumber/messages`, `typescript` (also used as a library).
+Check: `npm test` runs an empty suite; `tsc --noEmit` passes.
+- [x] **2.
+Fixture files.** Commit the three files from *Math fixture* as written, plus `compute_area.feature`.
+Nothing compiles yet.
+Check: the files exist and the YAML parses.
+- [x] **3.
+Meta-schema** (`src/meta-schema.ts`).
+Valibot schema for the header, short keys (`<context>.<kind>.<identifier>`, snake\_case), the three kinds, the three primitives, and constraint keys per primitive.
+Check: the math manifest passes; Vitest cases for a bad key, an unknown primitive and `minLength` on a `float` each fail with the key in the message.
+- [x] **4.
+IR builder** (`src/ir/`).
+Expand short keys to URNs, derive `brandIdentifier`, run uniqueness and reference checks, produce plain sorted objects, and compute the canonical JSON and SHA-256 fingerprint.
+Check: a golden test snapshots the math IR; tests for a dangling `ref` and a duplicate brand name fail with the URN.
+- [x] **5.
+Valibot plugin.** One `v.pipe(…, v.brand(urn))` per field, one `v.object` per entity, plus exported types.
+Check: golden file matches; a Vitest case shows `v.safeParse` rejecting `divisor: 0` and accepting `divisor: 2`.
+- [x] **6.
+FCIS plugin.** Handler types (branded input → plain output), `DomainCoreImplementation`, `DispatchMap`, and `executeOperation`, which parses input, calls the handler, then parses and brands the output.
+Check: golden file matches; `example/core.ts` type-checks; deleting a handler makes `tsc` fail.
+- [x] **7. `urn-forge compile`.** CLI reads the manifest, runs both plugins, writes files with the `@generated` + fingerprint header, LF, sorted.
+Check: running it twice produces no git diff.
+- [x] **8.
+Step library + Cucumber run.** Three generic steps that read the operation URN from the feature tag and call `executeOperation`.
+Table cells are coerced by the field's primitive before parsing.
+Check: `cucumber-js` passes both features.
+- [x] **9. `urn-forge verify`.** Gate 1: `tsc --noEmit` plus a check that the core export uses `satisfies DomainCoreImplementation`.
+Gate 3: every `@urn:` tag resolves, every operation has a feature, and every table header is a field key of the operation's input or output entity.
+Gate 4: compile to a temp dir and byte-compare.
+Check: passes on the clean repo.
+- [x] **10.
+CI.** One GitHub Actions workflow: `npm ci` → `npm test` → `urn-forge verify` → `cucumber-js`.
+Check: green on `main`; the three seeded failures under *Done* each turn it red.
 
 ## Done
 
@@ -132,11 +164,17 @@ The MVP is done when CI is green on the clean repo and turns red on each of thre
 | Rename the `divisor` column to `denominator` in the feature file | 3, headers |
 | Hand-edit `domain.schemas.generated.ts` | 4, drift |
 
-At that point, decide go or no-go. If the chain felt worth having on the math fixture, return to spec v1.1 in this order: the `error` kind and `Result` (Milestone 2's remaining scope), then boundary coverage and the lint profile (Milestone 3), then the insurance fixture, Postgres and dogfooding (Milestones 3–4). Each item adds to the MVP without reworking what it built.
+At that point, decide go or no-go.
+If the chain felt worth having on the math fixture, return to spec v1.1 in this order: the `error` kind and `Result` (Milestone 2's remaining scope), then boundary coverage and the lint profile (Milestone 3), then the insurance fixture, Postgres and dogfooding (Milestones 3–4).
+Each item adds to the MVP without reworking what it built.
 
 ## Spec gaps found while planning
 
-Planning the MVP exposed two conflicts in spec v1.1. Both need a fix in the spec, and the MVP builds the proposed fix.
+Planning the MVP exposed two conflicts in spec v1.1.
+Both need a fix in the spec, and the MVP builds the proposed fix.
 
-1. **Handlers can't return branded output.** Spec §7.2 types handlers as returning branded output, but Gate 2 forbids the core from minting brands. Proposed fix: handlers return the *unbranded* output shape (`v.InferInput` of the output schema), and the shell's existing output parse does the branding. Inputs stay branded.
-2. **Gate 3 header rule is too narrow.** §8 allows only input-entity field keys as table headers, which rules out expected-output columns like `quotient`. Proposed fix: allow field keys from the operation's input or output entity, and later the fields of its declared errors.
+1. **Handlers can't return branded output.** Spec §7.2 types handlers as returning branded output, but Gate 2 forbids the core from minting brands.
+Proposed fix: handlers return the *unbranded* output shape (`v.InferInput` of the output schema), and the shell's existing output parse does the branding.
+Inputs stay branded.
+2. **Gate 3 header rule is too narrow.** §8 allows only input-entity field keys as table headers, which rules out expected-output columns like `quotient`.
+Proposed fix: allow field keys from the operation's input or output entity, and later the fields of its declared errors.

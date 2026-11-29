@@ -6,9 +6,9 @@ import { planGenerated } from './generate/plan.js';
 import { isLeftOver, temporaryOf } from './atomic.js';
 
 /** A file that urn-forge generates: `*.generated.ts` or `*.generated.sql`. */
-export const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name);
+const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name);
 
-export async function listGenerated(dir: string): Promise<string[]> {
+async function listGenerated(dir: string): Promise<string[]> {
   try {
     return (await readdir(dir)).filter(isGenerated).sort();
   } catch {
@@ -66,7 +66,12 @@ export interface WriteLine {
  * the new one, never half of one. It gives each line to onLine as the file is done, so that a failure later
  * keeps the record of what is on disk. It removes the temporary files that a stopped compile left.
  */
-export async function writeGenerated(dir: string, files: readonly GeneratedFile[], fs: WriterFiles = NODE_FILES, onLine: (line: WriteLine) => void = () => {}): Promise<WriteLine[]> {
+export async function writeGenerated(
+  dir: string,
+  files: readonly GeneratedFile[],
+  fs: WriterFiles = NODE_FILES,
+  onLine: (line: WriteLine) => void = () => {},
+): Promise<WriteLine[]> {
   await fs.mkdir(dir);
   const lines: WriteLine[] = [];
   const done = (line: WriteLine): void => {

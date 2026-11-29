@@ -36,7 +36,10 @@ export interface ProjectPlace {
 }
 
 /** The project; or a usage error, for a flag of one domain with several; or the clashes of two domains. */
-export type ResolvedProject = { readonly ok: true; readonly project: Project } | { readonly ok: false; readonly usage: string } | { readonly ok: false; readonly problems: readonly string[] };
+export type ResolvedProject =
+  | { readonly ok: true; readonly project: Project }
+  | { readonly ok: false; readonly usage: string }
+  | { readonly ok: false; readonly problems: readonly string[] };
 
 export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: ProjectPlace): ResolvedProject {
   const domains = config.domains ?? [{}];

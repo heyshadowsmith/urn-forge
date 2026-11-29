@@ -2,9 +2,14 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-A URN never changes its meaning ([URNs as permanent names](../docs/explanation/the-contract.md)). Today nothing enforces that. A manifest can tighten a constraint, remove a property or change a primitive, and `compile` and `verify` pass. Since the [Postgres plan](./postgres-plan.md), the same change can also break a database: a tighter `maxLength` makes old rows invalid.
+A URN never changes its meaning ([URNs as permanent names](../docs/explanation/the-contract.md)).
+Today nothing enforces that.
+A manifest can tighten a constraint, remove a property or change a primitive, and `compile` and `verify` pass.
+Since the [Postgres plan](./postgres-plan.md), the same change can also break a database: a tighter `maxLength` makes old rows invalid.
 
-The spec has two parts for this. Pass 8 (spec §3, §6) gives each atom a lifecycle (`active`, `deprecated`, `sunset`), so an old URN can retire without a change of meaning. `urn-forge diff` (spec §3, gate 5) compares two manifests, and classifies each change to an existing URN as compatible, breaking or lifecycle. This plan adds both.
+The spec has two parts for this.
+Pass 8 (spec §3, §6) gives each atom a lifecycle (`active`, `deprecated`, `sunset`), so an old URN can retire without a change of meaning. `urn-forge diff` (spec §3, gate 5) compares two manifests, and classifies each change to an existing URN as compatible, breaking or lifecycle.
+This plan adds both.
 
 ## What changes for a user
 
@@ -36,7 +41,8 @@ lifecycle   urn:acme:insurance:policy:field:note  active → deprecated
 
 ## The model
 
-A change to a URN is breaking if a consumer that worked before can fail after it. Who can fail depends on how the URN is used, so `diff` classifies each change by the **direction of use**:
+A change to a URN is breaking if a consumer that worked before can fail after it.
+Who can fail depends on how the URN is used, so `diff` classifies each change by the **direction of use**:
 
 | Use | Who depends on it | A change that breaks them |
 | --- | --- | --- |
@@ -45,7 +51,8 @@ A change to a URN is breaking if a consumer that worked before can fail after it
 | **Stored**: a value in a table of the Postgres plugin | Rows already in the database | The same as **In**: old rows must still be valid |
 | Unused | No one | None |
 
-A URN with two uses has the rules of both, so for it any change of meaning is breaking. This is the spec's table ("tightening a constraint is breaking"), applied to both sides: the spec's rule is correct for inputs, but for outputs the opposite change is the breaking one.
+A URN with two uses has the rules of both, so for it any change of meaning is breaking.
+This is the spec's table ("tightening a constraint is breaking"), applied to both sides: the spec's rule is correct for inputs, but for outputs the opposite change is the breaking one.
 
 ## Decisions to confirm
 
@@ -78,24 +85,45 @@ A URN with two uses has the rules of both, so for it any change of meaning is br
 
 ## The target, written first
 
-Step 0 deprecates `policy.field.note` in `insurance/`, superseded by a new `policy.field.remark`, with `sunsetDate: 2027-06-30`. The coverage keeps `note` and adds an optional `remark`: removing `note` now would break every caller that receives a coverage, so it waits for the sunset. It writes `tests/diff/`, one directory for each case, each with `old.yaml`, `new.yaml` and `expected.txt`. Until step 1, `compile` refuses insurance at pass 1 (`unknown-property` for `status`, `supersededBy` and `sunsetDate`), and `diff` is an unknown command; that is the check of step 0.
+Step 0 deprecates `policy.field.note` in `insurance/`, superseded by a new `policy.field.remark`, with `sunsetDate: 2027-06-30`.
+The coverage keeps `note` and adds an optional `remark`: removing `note` now would break every caller that receives a coverage, so it waits for the sunset.
+It writes `tests/diff/`, one directory for each case, each with `old.yaml`, `new.yaml` and `expected.txt`.
+Until step 1, `compile` refuses insurance at pass 1 (`unknown-property` for `status`, `supersededBy` and `sunsetDate`), and `diff` is an unknown command; that is the check of step 0.
 
 ## Build order
 
-One PR (decision 18), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 18), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* `compile` refuses exactly the three lifecycle keys.
-  - *Done*, in two commits. The cases went in first. The insurance change went in with step 1, because CI compiles insurance and a red commit would hide other failures. `compile` reported only the first lifecycle key, `status`: a field's schema is a strict object, and it reports one unknown key.
-- [x] **1. Lifecycle in the manifest and the IR.** The keys on every kind, `lifecycle?` in the IR and the fingerprint, `supersededBy` in pass 4, `invalid-lifecycle`. *Check:* insurance compiles to an IR with one `lifecycle`; the other IRs and fixtures do not change.
-  - *Done.* Pass 1 checks the lifecycle keys apart from each kind's own keys, so no kind changed. Pass 8 came in this step too, because a deprecated note in insurance needs it to compile with a warning. `remark` has `maxLength: 40`, not 500, so the two new boundary rows in insurance's features stay readable.
-- [x] **2. Pass 8 and the generated code.** The reference date from the CLI and the config; `deprecated-ref` and `sunset-ref`; sunset atoms out of the plugins and the gates; `@deprecated` and the SQL comment. *Check:* insurance compiles with one warning, `deprecated-ref` for the coverage's note; a fixture for each code; a sunset field generates no schema, no column and no domain.
-  - *Done*, with one change to decision 5. Without a reference date, a sunset date is not checked at all, not checked as a warning: with no date there is nothing to compare. `verify` then prints `note: sunset dates are not checked: set --reference-date or referenceDate in the config`, and its JSON result has `sunsetDatesChecked: false`. The codes are tested in `tests/lifecycle.test.ts` and `tests/every-code.test.ts`, not in fixtures.
-- [x] **3. The classifier.** Uses from the IR and the config; each table of this plan as code, typed so that a new primitive or constraint without a comparison fails `tsc`. *Check:* every pair in `tests/diff/` gives its expected report.
-  - *Done.* All 34 cases passed at the first run, so I read each message by hand before the commit. The constraint table is typed by primitive (`src/diff/relation.ts`). A unit test covers the edges: exclusive bounds, scale, a `notIn` of decimals by value, a `multipleOf` that is neither a multiple nor a divisor, and timestamps as instants.
-- [x] **4. The `diff` command.** Two manifests and an optional config; text and `--format json`; exit code 1 for a breaking change to a live URN; warnings while experimental. *Check:* `diff` of insurance against its version on `main` reports one lifecycle change and the new optional `remark`, and no breaking change.
-  - *Done.* The check was met: 0 breaking, 2 compatible (the new field and the new optional property), 1 lifecycle. `verify`'s summary now says `gate 5 is urn-forge diff`. The package exports `classify`, `diffManifests`, `usesOf`, `liveIr` and `statusOf`.
-- [x] **5. Ship.** A CI job that runs `diff` for each domain against the merge base; the docs (manifest, passes, CLI, diagnostics, a how-to to retire a URN, a how-to to run `diff` in CI, the explanation of direction of use). *Check:* CI green; every sabotage below fails.
-  - *Done.* `scripts/diff-base.mjs` runs `diff` for each domain against a git ref, and the CI job `compatibility` runs it on each pull request against `HEAD^1`. New pages: [Retire a URN](../docs/how-to/change-the-contract.md), [Check compatibility in CI](../docs/how-to/change-the-contract.md) and [Compatibility and the direction of use](../docs/explanation/compatibility.md). Two things changed while the docs were written: removing a property whose target was deprecated is a lifecycle change, so a retirement passes gate 5 on its sunset date; and a deprecated-ref stays a warning when a sunset-ref fails the same build. After review, the test domains were decoupled from time and from gate 5: insurance fixes `referenceDate: '2026-11-21'` in its config, so its sunset date can never fail urn-forge's CI on a future day (a unit test checks the failure at 2027-06-30), and the `compatibility` job runs `diff:base --report`, because test domains change on purpose; `tests/diff.test.ts` proves that `diff` fails on a breaking change.
+- [x] **0.
+The target.** As above. *Check:* `compile` refuses exactly the three lifecycle keys.
+  - *Done*, in two commits.
+The cases went in first.
+The insurance change went in with step 1, because CI compiles insurance and a red commit would hide other failures. `compile` reported only the first lifecycle key, `status`: a field's schema is a strict object, and it reports one unknown key.
+- [x] **1.
+Lifecycle in the manifest and the IR.** The keys on every kind, `lifecycle?` in the IR and the fingerprint, `supersededBy` in pass 4, `invalid-lifecycle`. *Check:* insurance compiles to an IR with one `lifecycle`; the other IRs and fixtures do not change.
+  - *Done.* Pass 1 checks the lifecycle keys apart from each kind's own keys, so no kind changed.
+Pass 8 came in this step too, because a deprecated note in insurance needs it to compile with a warning. `remark` has `maxLength: 40`, not 500, so the two new boundary rows in insurance's features stay readable.
+- [x] **2.
+Pass 8 and the generated code.** The reference date from the CLI and the config; `deprecated-ref` and `sunset-ref`; sunset atoms out of the plugins and the gates; `@deprecated` and the SQL comment. *Check:* insurance compiles with one warning, `deprecated-ref` for the coverage's note; a fixture for each code; a sunset field generates no schema, no column and no domain.
+  - *Done*, with one change to decision 5.
+Without a reference date, a sunset date is not checked at all, not checked as a warning: with no date there is nothing to compare. `verify` then prints `note: sunset dates are not checked: set --reference-date or referenceDate in the config`, and its JSON result has `sunsetDatesChecked: false`.
+The codes are tested in `tests/lifecycle.test.ts` and `tests/every-code.test.ts`, not in fixtures.
+- [x] **3.
+The classifier.** Uses from the IR and the config; each table of this plan as code, typed so that a new primitive or constraint without a comparison fails `tsc`. *Check:* every pair in `tests/diff/` gives its expected report.
+  - *Done.* All 34 cases passed at the first run, so I read each message by hand before the commit.
+The constraint table is typed by primitive (`src/diff/relation.ts`).
+A unit test covers the edges: exclusive bounds, scale, a `notIn` of decimals by value, a `multipleOf` that is neither a multiple nor a divisor, and timestamps as instants.
+- [x] **4.
+The `diff` command.** Two manifests and an optional config; text and `--format json`; exit code 1 for a breaking change to a live URN; warnings while experimental. *Check:* `diff` of insurance against its version on `main` reports one lifecycle change and the new optional `remark`, and no breaking change.
+  - *Done.* The check was met: 0 breaking, 2 compatible (the new field and the new optional property), 1 lifecycle. `verify`'s summary now says `gate 5 is urn-forge diff`.
+The package exports `classify`, `diffManifests`, `usesOf`, `liveIr` and `statusOf`.
+- [x] **5.
+Ship.** A CI job that runs `diff` for each domain against the merge base; the docs (manifest, passes, CLI, diagnostics, a how-to to retire a URN, a how-to to run `diff` in CI, the explanation of direction of use). *Check:* CI green; every sabotage below fails.
+  - *Done.* `scripts/diff-base.mjs` runs `diff` for each domain against a git ref, and the CI job `compatibility` runs it on each pull request against `HEAD^1`.
+New pages: [Retire a URN](../docs/how-to/change-the-contract.md), [Check compatibility in CI](../docs/how-to/change-the-contract.md) and [Compatibility and the direction of use](../docs/explanation/compatibility.md).
+Two things changed while the docs were written: removing a property whose target was deprecated is a lifecycle change, so a retirement passes gate 5 on its sunset date; and a deprecated-ref stays a warning when a sunset-ref fails the same build.
+After review, the test domains were decoupled from time and from gate 5: insurance fixes `referenceDate: '2026-11-21'` in its config, so its sunset date can never fail urn-forge's CI on a future day (a unit test checks the failure at 2027-06-30), and the `compatibility` job runs `diff:base --report`, because test domains change on purpose; `tests/diff.test.ts` proves that `diff` fails on a breaking change.
 
 ## Done
 
@@ -116,7 +144,12 @@ One PR (decision 18), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **Strictness.** The direction-of-use rule finds more breaking changes than the spec's table, for example a new declared error. That is correct for a caller that handles every error, but it can feel strict. The message of each `breaking-change` says which use makes it breaking, and the how-to shows the path: a new URN, and a deprecation of the old one.
-- **"Neither" is safe, not exact.** A changed `regex` or rule is breaking wherever the URN is used, even when the new pattern only widens. A precise comparison of patterns or rules is a large problem, and this plan does not solve it.
-- **Two manifests, two IRs.** `diff` compiles both manifests. An old manifest that a newer urn-forge refuses cannot be compared; `diff` then reports the old manifest's diagnostics and stops.
-- **Reference date in CI.** If CI does not set `--reference-date`, sunset dates are warnings only. The CI how-to must set it, for example to the commit date.
+- **Strictness.** The direction-of-use rule finds more breaking changes than the spec's table, for example a new declared error.
+That is correct for a caller that handles every error, but it can feel strict.
+The message of each `breaking-change` says which use makes it breaking, and the how-to shows the path: a new URN, and a deprecation of the old one.
+- **"Neither" is safe, not exact.** A changed `regex` or rule is breaking wherever the URN is used, even when the new pattern only widens.
+A precise comparison of patterns or rules is a large problem, and this plan does not solve it.
+- **Two manifests, two IRs.** `diff` compiles both manifests.
+An old manifest that a newer urn-forge refuses cannot be compared; `diff` then reports the old manifest's diagnostics and stops.
+- **Reference date in CI.** If CI does not set `--reference-date`, sunset dates are warnings only.
+The CI how-to must set it, for example to the commit date.

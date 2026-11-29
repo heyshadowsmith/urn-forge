@@ -35,7 +35,9 @@ describe('the config', () => {
     writeFileSync(join(dir, 'urn-forge.config.ts'), 'export default Promise.resolve({ shell: 1 });\n');
     const r = spawnSync(process.execPath, [BIN, 'compile'], { cwd: dir, encoding: 'utf8' });
     expect(r.status).toBe(1);
-    expect(r.stdout).toMatch(/^urn-forge\.config\.ts {2}error {2}config-invalid {2}the config must be a plain object: export default defineConfig\(\{ … \}\)$/m);
+    expect(r.stdout).toMatch(
+      /^urn-forge\.config\.ts {2}error {2}config-invalid {2}the config must be a plain object: export default defineConfig\(\{ … \}\)$/m,
+    );
     expect(r.stdout).toMatch(/fix: Correct the config at the error that the message names/);
   });
 });
@@ -47,7 +49,12 @@ describe('the YAML of a manifest', () => {
   const cases: [string, string, number, RegExp][] = [
     ['a tag that is not of the core schema', '  wrong: !!binary aGVsbG8=\n', 13, /!!binary is not a tag of a manifest/],
     ['a key that is not a scalar', '  ? [a, b]\n  : {description: X, type: string}\n', 13, /a key must be a name/],
-    ['a merge key', '  base: &base {description: B, type: string}\n  other: {<<: *base}\n', 14, /YAML merge keys \(<<\) are not allowed in a manifest; write the keys out/],
+    [
+      'a merge key',
+      '  base: &base {description: B, type: string}\n  other: {<<: *base}\n',
+      14,
+      /YAML merge keys \(<<\) are not allowed in a manifest; write the keys out/,
+    ],
   ];
   for (const [name, lines, line, message] of cases) {
     target.yaml(`gives one problem at its line for ${name}`, () => {

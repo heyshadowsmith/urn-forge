@@ -18,9 +18,7 @@ export default defineConfig({
         },
         postprocess(html) {
           if (!['txt', 'text', 'plaintext', ''].includes(this.options.lang ?? '')) return;
-          return html.replace(/\b(PASS|FAIL)\b/g, (word) =>
-            `<span class="uf-${word.toLowerCase()}">${word}</span>`,
-          );
+          return html.replace(/\b(PASS|FAIL)\b/g, (word) => `<span class="uf-${word.toLowerCase()}">${word}</span>`);
         },
       },
     ],

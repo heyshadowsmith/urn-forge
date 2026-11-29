@@ -1,8 +1,10 @@
 # urn-forge plan: the second CLI audit
 
-This plan builds the tasks of [the second CLI improvement spec](../audit/cli-improvement-spec.md) that are plainly good, in one pull request with the implementation. The spec has 32 tasks from four agents, at 0.2.7.
+This plan builds the tasks of [the second CLI improvement spec](../audit/cli-improvement-spec.md) that are plainly good, in one pull request with the implementation.
+The spec has 32 tasks from four agents, at 0.2.7.
 
-Checked on `main` before the plan: D1 (`compile --out ''` deleted a `*.generated.ts` of the working directory, exit 0), D3 (an alias bomb gave `internal-error`, exit 3) and A1 (`init` with a file named `features` wrote 4 files, failed, then refused to run again) reproduce. D2 is worse than the spec says: a `*/` in the description of a definition with rules makes `compile` fail with `internal-error`, as the checks of the rules no longer parse.
+Checked on `main` before the plan: D1 (`compile --out ''` deleted a `*.generated.ts` of the working directory, exit 0), D3 (an alias bomb gave `internal-error`, exit 3) and A1 (`init` with a file named `features` wrote 4 files, failed, then refused to run again) reproduce.
+D2 is worse than the spec says: a `*/` in the description of a definition with rules makes `compile` fail with `internal-error`, as the checks of the rules no longer parse.
 
 ## What is in
 
@@ -49,9 +51,11 @@ One commit for each group, each with its tests, each green: data safety, the con
 Changes from the plan:
 
 - **D2 was worse than the spec said, and my own comment showed it.** The doc comment of `docText` first held the text `*/`, which closed the comment: the bug that `docText` fixes.
-- **Task 22 is not done.** Moving the names of a manifest to a module with no import does not keep `init` from loading `yaml`: each command loads `self/` through its report, and `self/` reaches the reader of manifests. Making `self/` load on demand is more than the 22 ms is worth.
+- **Task 22 is not done.** Moving the names of a manifest to a module with no import does not keep `init` from loading `yaml`: each command loads `self/` through its report, and `self/` reaches the reader of manifests.
+Making `self/` load on demand is more than the 22 ms is worth.
 - **`noUnusedLocals` is in the typecheck script, not in `tsconfig.json`.** The test fixtures use the package's tsconfig for gate 1, so the option in the file changed their verdicts.
-- **The `--format` pre-scan needed no skip.** D7 is fixed by letting the parser of the options name the option that misses its value. A skip of the value of another option changed no case, as such a value never starts with `-` and so is never `--format`; sabotage 8 showed it, and the skip is gone.
+- **The `--format` pre-scan needed no skip.** D7 is fixed by letting the parser of the options name the option that misses its value.
+A skip of the value of another option changed no case, as such a value never starts with `-` and so is never `--format`; sabotage 8 showed it, and the skip is gone.
 - **The message of a tsconfig that cannot be read names its shown path,** not the absolute path, which the golden case of the inputs at an edge found: the absolute path of a temporary copy differs on each run.
 - **`diff` names a manifest that cannot be read,** not one that "does not compile", as `verify` and `compile` do.
 

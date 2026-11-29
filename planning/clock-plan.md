@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [the current time](./time-plan.md), the corpus is at 61 of 143 promises (42.7%). E3, "what happens with no call", has 9 promises. Most say that **when a time passes, a record moves or an event is published**:
+After [the current time](./time-plan.md), the corpus is at 61 of 143 promises (42.7%).
+E3, "what happens with no call", has 9 promises.
+Most say that **when a time passes, a record moves or an event is published**:
 
 | Promise | What happens, and when |
 | --- | --- |
@@ -13,11 +15,14 @@ After [the current time](./time-plan.md), the corpus is at 61 of 143 promises (4
 | payments.P20, subscriptions.P19, ticketing.P19 | "Each change publishes one event", where some changes have no call |
 | ticketing.P07, P15 | "An expiry time exactly 10 minutes after the hold was created"; "accepted only … within 72 hours": rules on `now`, which the [time plan](./time-plan.md) now allows |
 
-A call made after the time is the easy half: `requires: now < current.authorized_at + 7 days` refuses a capture. The other half needs **someone to act when no one calls**. Today a contract cannot say who does, or when.
+A call made after the time is the easy half: `requires: now < current.authorized_at + 7 days` refuses a capture.
+The other half needs **someone to act when no one calls**.
+Today a contract cannot say who does, or when.
 
 ## The idea
 
-A timed change is an operation like any other, with `changes`, `requires`, `ensures` and `emits`. It adds `due`: a rule over the record and `now` that says when the operation must run. **The shell's clock calls it**, for each record that is due. urn-forge generates the query that finds those records, and the runtime refuses a call for a record that is not due.
+A timed change is an operation like any other, with `changes`, `requires`, `ensures` and `emits`.
+It adds `due`: a rule over the record and `now` that says when the operation must run. **The shell's clock calls it**, for each record that is due. urn-forge generates the query that finds those records, and the runtime refuses a call for a record that is not due.
 
 ```yaml
 payment.operation.expire_payment:
@@ -82,7 +87,8 @@ claim.operation.report_overdue:
 
 - **In scope:** `due` on an operation; the runtime check; `select<Op>Due` in the Postgres extra; a Gherkin step that expects a call to be refused as not due; gate 3; `diff`; the corpus promises below; and the docs.
 - **Out of scope:**
-  - A scheduler. The shell runs its clock.
+  - A scheduler.
+The shell runs its clock.
   - Changes to other records in a timed change, such as "its stock becomes available again" when the stock is a separate record (inventory.P16 may need it).
   - Time zones (D3).
 
@@ -98,11 +104,14 @@ claim.operation.report_overdue:
 | inventory.P16 | workaround | to check | `expire_reservation` with `due`; "its stock becomes available again" if the stock is on the reservation's record |
 | payments.P20, subscriptions.P19, ticketing.P19 | workaround | to check | each change without a call now has an operation; the other parts of each promise |
 
-If each one passes the strict test, 4 to 9 promises take the score from 61 to 65–70 of 143 (45.5–49.0%). The contract builders apply the same strict test as before.
+If each one passes the strict test, 4 to 9 promises take the score from 61 to 65–70 of 143 (45.5–49.0%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/clock`: a payment that expires after 7 days, with a capture that refuses after it, and a claim reported once when overdue. Its config has the payment and the claim as tables. It also adds `tests/clock.test.ts`, which runs the runtime and runs `select…Due` on PGlite at fixed times.
+Step 0 adds `tests/fixtures/clock`: a payment that expires after 7 days, with a capture that refuses after it, and a claim reported once when overdue.
+Its config has the payment and the claim as tables.
+It also adds `tests/clock.test.ts`, which runs the runtime and runs `select…Due` on PGlite at fixed times.
 
 ## Build order
 
@@ -134,6 +143,8 @@ Each must turn CI red:
 
 ## Risks
 
-- **A clock that does not run.** urn-forge cannot know that the shell calls the sweep. The docs put the clock in the shell, with its tests, as for the transport of events.
-- **A sweep that is late.** A record is due from its time, and moves when the clock next runs. The `requires` of the other operations keep each promise from the time itself.
+- **A clock that does not run.** urn-forge cannot know that the shell calls the sweep.
+The docs put the clock in the shell, with its tests, as for the transport of events.
+- **A sweep that is late.** A record is due from its time, and moves when the clock next runs.
+The `requires` of the other operations keep each promise from the time itself.
 - **Two sweeps at once.** `replace<Brand>From` deletes the row only in a `from` state, so the second sweep finds no row and rolls back.

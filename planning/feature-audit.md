@@ -2,15 +2,21 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-urn-forge has about 9,300 lines of source, 5,900 lines of tests, 77 diagnostic codes and about 144,000 words of user documentation on 60 pages. Four blind trials built four domains with it. This audit asks, for each feature: what evidence says that a user needs it, what it costs, and where it belongs. It applies the [scope charter](./scope-charter.md) and the product thesis: **urn-forge is a single source of truth for a domain's contract, with proof that everything that claims to implement it agrees with it.**
+urn-forge has about 9,300 lines of source, 5,900 lines of tests, 77 diagnostic codes and about 144,000 words of user documentation on 60 pages.
+Four blind trials built four domains with it.
+This audit asks, for each feature: what evidence says that a user needs it, what it costs, and where it belongs.
+It applies the [scope charter](./scope-charter.md) and the product thesis: **urn-forge is a single source of truth for a domain's contract, with proof that everything that claims to implement it agrees with it.**
 
 ## How to read the evidence
 
 - **Organic** means that a trial used the feature, or that the feature caught a mistake, without the prompt asking for it.
-- **Prompted** means that the prompt of the trial asked for it. Each trial asked for events, an audit record, Postgres, a shell, and a v2 with `diff`. A prompted use shows that the feature works, not that a user needs it.
+- **Prompted** means that the prompt of the trial asked for it.
+Each trial asked for events, an audit record, Postgres, a shell, and a v2 with `diff`.
+A prompted use shows that the feature works, not that a user needs it.
 - **Caught** means a real mistake, not a planted one.
 
-The trials were four AI agents, not human teams. The evidence is a floor, not a verdict.
+The trials were four AI agents, not human teams.
+The evidence is a floor, not a verdict.
 
 ## The classes
 
@@ -52,8 +58,11 @@ The trials were four AI agents, not human teams. The evidence is a floor, not a 
 ## What the audit finds
 
 - **The core path is 13 features, and they are most of the code.** The thesis does not ask to remove code: it asks to stop putting the extras in front of a new user.
-- **The extras are 9 features, with 18 of the 77 codes, and about 19,000 words on their own pages, plus sections of the core references.** The two cuts have 4 more codes. A new user meets each of them today in the tutorials, the gate summaries and the references.
-- **Features made features.** Strict coverage led to formula cells; decimals as strings led to `urn-forge/exact`; invariants led to `reportOn`; `recordAs` led to the record step; `shell` led to `shell-not-found`. Each was right on its own. The rule for later: a fix of friction in an extra stays in the extra.
+- **The extras are 9 features, with 18 of the 77 codes, and about 19,000 words on their own pages, plus sections of the core references.** The two cuts have 4 more codes.
+A new user meets each of them today in the tutorials, the gate summaries and the references.
+- **Features made features.** Strict coverage led to formula cells; decimals as strings led to `urn-forge/exact`; invariants led to `reportOn`; `recordAs` led to the record step; `shell` led to `shell-not-found`.
+Each was right on its own.
+The rule for later: a fix of friction in an extra stays in the extra.
 - **The real gap is not a feature.** No human team has used urn-forge.
 
 ## Decisions to confirm
@@ -71,4 +80,5 @@ The trials were four AI agents, not human teams. The evidence is a floor, not a 
 
 ## Not in this audit
 
-The code of the cuts, and the docs split. Each follows from the decisions, in its own PR.
+The code of the cuts, and the docs split.
+Each follows from the decisions, in its own PR.

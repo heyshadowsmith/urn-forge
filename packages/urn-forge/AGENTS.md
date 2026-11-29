@@ -1,28 +1,51 @@
 # urn-forge: the reference for coding agents
 
-This file is the reference of the installed version of urn-forge. Read it from `node_modules/urn-forge/AGENTS.md`. It is complete: each key of the manifest, each standard rule, each function of the rule language, each step and each code is on this page. A test of urn-forge fails when one is missing.
+This file is the reference of the installed version of urn-forge.
+Read it from `node_modules/urn-forge/AGENTS.md`.
+It is complete: each key of the manifest, each standard rule, each function of the rule language, each step and each code is on this page.
+A test of urn-forge fails when one is missing.
 
 ## The loop
 
-1. Edit `domain.manifest.yaml`: the contract. It holds the definitions, the rules and the operations.
-2. Run `npx urn-forge compile`. It writes the generated files. If the manifest has an error, it writes nothing.
-3. Write the core (`src/core.ts`): one function for each operation, `export const core = { … } satisfies DomainCore`. The generated types tell you what to write.
+1. Edit `domain.manifest.yaml`: the contract.
+It holds the definitions, the rules and the operations.
+2. Run `npx urn-forge compile`.
+It writes the generated files.
+If the manifest has an error, it writes nothing.
+3. Write the core (`src/core.ts`): one function for each operation, `export const core = { … } satisfies DomainCore`.
+The generated types tell you what to write.
 4. Write scenarios (`features/*.feature`) with the steps below: one for each operation, each output, and each rule of a definition.
-5. Run `npx urn-forge verify`, then `npx cucumber-js`. Repeat until both pass.
+5. Run `npx urn-forge verify`, then `npx cucumber-js`.
+Repeat until both pass.
 
-Use `--format json` on `compile`, `verify` and `diff` to get one JSON object: `{ ok, problems: [{ code, severity, file, line, path, message, fix }], … }`. Act on the `code` and the `fix`.
+Use `--format json` on `compile`, `verify` and `diff` to get one JSON object: `{ ok, problems: [{ code, severity, file, line, path, message, fix }], … }`.
+Act on the `code` and the `fix`.
 
 ## Do not
 
-- Edit a file in the generated folder (`*.generated.ts`). Gate 4 fails. Change the manifest, and run `compile`.
-- Add `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`. Gate 2 fails. Correct the type error.
-- Call a function of the core directly from the shell (`core.x(…)`, `const { x } = core`). Gate 2 fails. Call `runOperation(core, 'x', input)`.
-- Remove or weaken a rule, an output or a scenario to make a check pass. Gate 5 (`verify --base <ref>`) fails. Correct the core or the scenario. A weaker contract needs a new `version`, which a person decides: stop and ask.
-- Put business logic in the manifest. The manifest states what is true of a value or an answer. The core decides; the shell stores, sends and calls.
+- Edit a file in the generated folder (`*.generated.ts`).
+Gate 4 fails.
+Change the manifest, and run `compile`.
+- Add `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`.
+Gate 2 fails.
+Correct the type error.
+- Call a function of the core directly from the shell (`core.x(…)`, `const { x } = core`).
+Gate 2 fails.
+Call `runOperation(core, 'x', input)`.
+- Remove or weaken a rule, an output or a scenario to make a check pass.
+Gate 5 (`verify --base <ref>`) fails.
+Correct the core or the scenario.
+A weaker contract needs a new `version`, which a person decides: stop and ask.
+- Put business logic in the manifest.
+The manifest states what is true of a value or an answer.
+The core decides; the shell stores, sends and calls.
 
 ## The manifest
 
-One YAML file with four sections. Only `manifest` is required. A name is lowercase snake_case, `^[a-z][a-z0-9_]{0,62}$`. Each definition, rule and operation has a `description`. `deprecated: true` marks a definition, a rule or an operation; a live use of it gives the warning `deprecated-use`.
+One YAML file with four sections.
+Only `manifest` is required.
+A name is lowercase snake_case, `^[a-z][a-z0-9_]{0,62}$`.
+Each definition, rule and operation has a `description`. `deprecated: true` marks a definition, a rule or an operation; a live use of it gives the warning `deprecated-use`.
 
 ```yaml
 manifest:
@@ -81,16 +104,27 @@ operations:
 | `rules.<name>` | `description`, `parameters`, `rule`, `failure_message`, `deprecated` |
 | `operations.<name>` | `description`, `input`, `output`, `rules`, `deprecated` |
 
-A rule's `description` says what it checks and why, for a reader of the manifest. Its `failure_message` is what a failure says when it breaks; `{parameter}` puts in an argument.
+A rule's `description` says what it checks and why, for a reader of the manifest.
+Its `failure_message` is what a failure says when it breaks; `{parameter}` puts in an argument.
 
-- `properties` and `identifier` are only for `type: object`; `properties` is required there. A property is the name of its definition, or a name with its own definition: `- address: street_address`. `items` is only for `type: array`, and required there. `values` is only for `type: map`, and required there; `keys`, a `string` definition, gives the rules of each key. `variants` is only for `type: union`, and required there: a list of definitions of different JSON types, or, with `tag`, each value of the tag to its object variant (`variants: { circle: circle }`, `tag: kind`). A value with another tag breaks `variant`. Each variant needs a scenario (`uncovered-variant`).
+- `properties` and `identifier` are only for `type: object`; `properties` is required there.
+A property is the name of its definition, or a name with its own definition: `- address: street_address`. `items` is only for `type: array`, and required there. `values` is only for `type: map`, and required there; `keys`, a `string` definition, gives the rules of each key. `variants` is only for `type: union`, and required there: a list of definitions of different JSON types, or, with `tag`, each value of the tag to its object variant (`variants: { circle: circle }`, `tag: kind`).
+A value with another tag breaks `variant`.
+Each variant needs a scenario (`uncovered-variant`).
 - `type: <definition>` gives the structure and the rules of that definition, plus its own rules.
 - Apply a rule with no parameter by name (`- uniqueItems`), with one parameter as `- minimum: 1`, with more as `- between: { low: 1, high: 9 }`.
-- A rule of a definition reads `self`. A rule of an output reads `input` and `output`. A rule of an operation reads `input`, and `output` when the operation has one output.
-- There is no key for errors, events, callers or stored records. A refusal is an output. A stored record, the caller and the time are properties of the input. An event is a property of an output.
-- There is no date or decimal type. A date is a `string` with `format: date`; a time is a `string` with `format: date-time`; money is an `integer` of cents.
+- A rule of a definition reads `self`.
+A rule of an output reads `input` and `output`.
+A rule of an operation reads `input`, and `output` when the operation has one output.
+- There is no key for errors, events, callers or stored records.
+A refusal is an output.
+A stored record, the caller and the time are properties of the input.
+An event is a property of an output.
+- There is no date or decimal type.
+A date is a `string` with `format: date`; a time is a `string` with `format: date-time`; money is an `integer` of cents.
 
-The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`. It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
+The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`.
+It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
 
 ## The standard rules
 
@@ -111,25 +145,33 @@ The structure of a value gives two more rule names in a failure: `type` (a value
 
 ## The rule language
 
-CEL and its standard extensions, for the types of a manifest. Each rule must give a `bool`.
+CEL and its standard extensions, for the types of a manifest.
+Each rule must give a `bool`.
 
 - **Names:** `self`, `input`, `output`, the parameters of the rule, the variables of a macro, and `cel.bind(name, value, rule)`.
 - **Literals:** `5000`, `-1`, `0x1F`, `0.5`, `'text'`, `"text"`, `r'^[0-9]{4}$'`, `'''text'''`, `true`, `false`, `['a', 'b']`, `[]`.
 - **Operators**, lowest precedence first: `c ? a : b`; `||`; `&&`; `==` `!=` `<` `<=` `>` `>=` `in`; `+` `-`; `*` `/` `%`; `!` and unary `-`; `a.b` and `l[i]`.
-- **Conversions:** `int()`, `double()`, `string()`, `bool()`, `timestamp()`, `duration()`. A property that can be absent: `has(a.b)`.
-- **Strings:** `size`, `matches`, `startsWith`, `endsWith`, `contains`, `charAt`, `indexOf`, `lastIndexOf`, `substring`, `split`, `join`, `lowerAscii`, `upperAscii`. A position counts characters, from 0.
+- **Conversions:** `int()`, `double()`, `string()`, `bool()`, `timestamp()`, `duration()`.
+A property that can be absent: `has(a.b)`.
+- **Strings:** `size`, `matches`, `startsWith`, `endsWith`, `contains`, `charAt`, `indexOf`, `lastIndexOf`, `substring`, `split`, `join`, `lowerAscii`, `upperAscii`.
+A position counts characters, from 0.
 - **Numbers:** `math.greatest`, `math.least`, `math.abs`, `math.sign`, `math.ceil`, `math.floor`, `math.trunc`, `math.isNaN`, `math.isInf`, `math.isFinite`.
-- **Times:** `getFullYear`, `getMonth` (from 0), `getDate` (from 1), `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, each with an optional time zone: `timestamp(self.starts_at).getHours('Europe/Paris')`. A timestamp keeps milliseconds.
-- **Lists:** `all`, `exists`, `exists_one`, `map`, `filter`, `sum`, `flatten`, and the two-variable `all(i, x, p)`, `exists(i, x, p)`, `existsOne(i, x, p)`, `transformList(i, x, [p,] e)`, where `i` is the position. A count: `size(l.filter(x, p))`.
+- **Times:** `getFullYear`, `getMonth` (from 0), `getDate` (from 1), `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, each with an optional time zone: `timestamp(self.starts_at).getHours('Europe/Paris')`.
+A timestamp keeps milliseconds.
+- **Lists:** `all`, `exists`, `exists_one`, `map`, `filter`, `sum`, `flatten`, and the two-variable `all(i, x, p)`, `exists(i, x, p)`, `existsOne(i, x, p)`, `transformList(i, x, [p,] e)`, where `i` is the position.
+A count: `size(l.filter(x, p))`.
 - **Errors:** a value that a form cannot take breaks the rule: `int('1x')`, an index out of the list, a division by 0, an int larger than 2^53 − 1. `&&`, `||`, `all` and `exists` ignore an error when the other side decides the result, as in CEL.
 - **Optional properties:** read one only after a guard: `has(self.deposit) && self.deposit > 0`, or `!has(self.deposit) || self.deposit > 0`.
 - **Maps:** `m[k]` (a key that is not there breaks the rule), `k in m`, `size(m)`, and `all`, `exists` and `exists_one` over the keys.
-- **Unions:** read the tag of a union with a tag at any time. Read another property only after a test of the tag: `self.shape.kind != 'circle' || self.shape.radius > 0`.
-- **Not in the language:** bytes, unsigned ints, `null`, optional values, `type()`, `dyn()`, and lists of items of more than one type. Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.quote`, `trim`, `replace`, `reverse`, `sort`, `sortBy`, `distinct`, `slice`, `lists.range`, `math.round` and the `math.bit` functions.
+- **Unions:** read the tag of a union with a tag at any time.
+Read another property only after a test of the tag: `self.shape.kind != 'circle' || self.shape.radius > 0`.
+- **Not in the language:** bytes, unsigned ints, `null`, optional values, `type()`, `dyn()`, and lists of items of more than one type.
+Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.quote`, `trim`, `replace`, `reverse`, `sort`, `sortBy`, `distinct`, `slice`, `lists.range`, `math.round` and the `math.bit` functions.
 
 ## The generated file
 
-`compile` writes `<out>/domain.generated.ts` (default `src/generated`). The core and the shell import only this file.
+`compile` writes `<out>/domain.generated.ts` (default `src/generated`).
+The core and the shell import only this file.
 
 | Export | What it is |
 | --- | --- |
@@ -141,7 +183,8 @@ CEL and its standard extensions, for the types of a manifest. Each rule must giv
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
 
-Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN. The manifest and the scenarios use short names.
+Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN.
+The manifest and the scenarios use short names.
 
 A failure is `{ definition, rule, path, failure_message }`, such as `{ definition: 'party_size', rule: 'minimum', path: 'party_size', failure_message: 'Must be at least 1' }`. `InputRejected` is the caller's fault. `ContractViolation` is a bug in the core.
 
@@ -158,11 +201,16 @@ A failure is `{ definition, rule, path, failure_message }`, such as `{ definitio
 | `Then the value is rejected by "<rule>" of "<definition>"` | The check rejected the value with this rule |
 | `Then the value is accepted` | The check accepted the value |
 
-A table has a header row of properties and one row of values. `contact.email` is a property of an embedded object. An empty cell gives no value; `""` is the empty string. A list is `[Ada, Grace]` or JSON; an object is JSON. `<definition>` is the definition that applies the rule: `minLength` of `person`, the item of `people`. To break a rule of an output, check a value directly with `When I check a`.
+A table has a header row of properties and one row of values. `contact.email` is a property of an embedded object.
+An empty cell gives no value; `""` is the empty string.
+A list is `[Ada, Grace]` or JSON; an object is JSON. `<definition>` is the definition that applies the rule: `minLength` of `person`, the item of `people`.
+To break a rule of an output, check a value directly with `When I check a`.
 
 ## The config
 
-`urn-forge.config.ts` exports `defineConfig({ … })` from `urn-forge/config`. Paths are relative to the file. A gap in the scenarios is always an error: there is no option for it.
+`urn-forge.config.ts` exports `defineConfig({ … })` from `urn-forge/config`.
+Paths are relative to the file.
+A gap in the scenarios is always an error: there is no option for it.
 
 | Option | Default | Value |
 | --- | --- | --- |
@@ -177,7 +225,9 @@ A table has a header row of properties and one row of values. `contact.email` is
 | `core` | `src/core.ts` | The core |
 | `features` | `features` | The folder of the `.feature` files |
 
-With several domains, `compile` and `verify` handle each one in one run, and start each with its URN. Each domain has its own `features` folder, and its own Cucumber profile, because the steps use short names. Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
+With several domains, `compile` and `verify` handle each one in one run, and start each with its URN.
+Each domain has its own `features` folder, and its own Cucumber profile, because the steps use short names.
+Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
 
 ## The commands
 
@@ -200,11 +250,15 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | 4. drift | A generated file is not what `compile` writes now |
 | 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
 
-`diff` allows a breaking change in `0.x`, in a pre-release, or across a new major version. Gate 5 allows a weaker contract only when the version also changes: to another `0.x` version, a pre-release, or a new major version. Then each change is a warning. A scenario is known by its name: a renamed scenario counts as removed.
+`diff` allows a breaking change in `0.x`, in a pre-release, or across a new major version.
+Gate 5 allows a weaker contract only when the version also changes: to another `0.x` version, a pre-release, or a new major version.
+Then each change is a warning.
+A scenario is known by its name: a renamed scenario counts as removed.
 
 ## The codes
 
-Each problem has one of these codes. The fix is the same as the `fix` of `--format json`.
+Each problem has one of these codes.
+The fix is the same as the `fix` of `--format json`.
 
 | Code | Meaning | Severity | Commands | Fix |
 | --- | --- | --- | --- | --- |

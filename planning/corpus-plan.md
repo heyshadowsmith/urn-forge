@@ -2,11 +2,16 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-The [roadmap](./contract-completeness-roadmap.md) has a goal: a manifest can declare any contract. A goal of "any" needs a measure. This plan builds the measure: a corpus of real contracts, each written as plain promises, and a score that says how many of those promises a manifest declares. Each later plan then names the promises that it moves to *declared*, and CI shows the score go up.
+The [roadmap](./contract-completeness-roadmap.md) has a goal: a manifest can declare any contract.
+A goal of "any" needs a measure.
+This plan builds the measure: a corpus of real contracts, each written as plain promises, and a score that says how many of those promises a manifest declares.
+Each later plan then names the promises that it moves to *declared*, and CI shows the score go up.
 
 ## What changes
 
-Nothing changes for a user of urn-forge. The corpus is a folder of this repository, `contracts/`. The npm package does not include it.
+Nothing changes for a user of urn-forge.
+The corpus is a folder of this repository, `contracts/`.
+The npm package does not include it.
 
 ```text
 contracts/
@@ -72,12 +77,19 @@ contract corpus: 61 of 118 promises declared (51.7%), minimum 51.7%
 - **In scope:** the six contracts, the format of `promises.yaml`, a checker, the score, CI, and a short section in `CONTRIBUTING.md`.
 - **Out of scope:**
   - The blind trial after each phase (the roadmap gives it its own place).
-  - Contracts of a known API style. A payments API and a messaging API come in a later round.
+  - Contracts of a known API style.
+A payments API and a messaging API come in a later round.
   - Any change to urn-forge.
 
 ## The target, written first
 
-Step 0 writes the promises of the six contracts and nothing else. Each `promises.yaml` has only `contract`, `description` and the promises with their text. Six agents write them, one for each contract. Each gets the name of the domain and this brief: "write the promises that this domain makes to the parties outside it: what it accepts, what it can answer, what it keeps, and how it can change. Not how it calculates." They get no urn-forge docs. A review then removes promises that are business logic (decision 6) and joins duplicates.
+Step 0 writes the promises of the six contracts and nothing else.
+Each `promises.yaml` has only `contract`, `description` and the promises with their text.
+Six agents write them, one for each contract.
+Each gets the name of the domain and this brief: "write the promises that this domain makes to the parties outside it: what it accepts, what it can answer, what it keeps, and how it can change.
+Not how it calculates."
+They get no urn-forge docs.
+A review then removes promises that are business logic (decision 6) and joins duplicates.
 
 ## Build order
 
@@ -107,6 +119,10 @@ Each must turn CI red:
 
 ## Risks
 
-- **A wrong status.** A writer can call a promise *declared* when the manifest only comes near it. The review of step 2 reads each *declared* promise next to the atoms in `by`. The blind trials then give a second opinion.
-- **Promises that fit urn-forge.** If the step 0 agents know urn-forge, their promises fit what it does today. They get no urn-forge docs.
-- **Work in six domains.** Each contract needs a core and features. The cores stay small (decision 10), and the contracts use the patterns of the tutorials.
+- **A wrong status.** A writer can call a promise *declared* when the manifest only comes near it.
+The review of step 2 reads each *declared* promise next to the atoms in `by`.
+The blind trials then give a second opinion.
+- **Promises that fit urn-forge.** If the step 0 agents know urn-forge, their promises fit what it does today.
+They get no urn-forge docs.
+- **Work in six domains.** Each contract needs a core and features.
+The cores stay small (decision 10), and the contracts use the patterns of the tutorials.

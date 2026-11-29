@@ -2,7 +2,8 @@
 
 Nov 23, 2026 · @Shadow Smith
 
-After [UTC times](./utc-times-plan.md), the corpus is at 80 of 143 promises (55.9%). C1, "uniqueness", has 9 promises:
+After [UTC times](./utc-times-plan.md), the corpus is at 80 of 143 promises (55.9%).
+C1, "uniqueness", has 9 promises:
 
 | Promise | What it needs |
 | --- | --- |
@@ -16,7 +17,9 @@ After [UTC times](./utc-times-plan.md), the corpus is at 80 of 143 promises (55.
 | ticketing.P13 | A seat is in at most one active hold or live ticket, and a section has no more than its capacity |
 | subscriptions.P14 | The invoice periods of a subscription follow each other with no gap and no overlap |
 
-The core is pure and sees one call, so it cannot know the other records. Only the database can: a unique index refuses a second row in the same transaction that wrote it. Today nothing states the rule, nothing makes the index, and a clash comes back to the shell as a database error, not as the declared refusal.
+The core is pure and sees one call, so it cannot know the other records.
+Only the database can: a unique index refuses a second row in the same transaction that wrote it.
+Today nothing states the rule, nothing makes the index, and a clash comes back to the shell as a database error, not as the declared refusal.
 
 ## What changes for a user
 
@@ -82,11 +85,13 @@ And nothing changes
 | subscriptions.P17 | declared, with `unique` on the customer and the plan `when` the subscription is live, `otherwise` conflict |
 | claims.P17, ticketing.P11, ticketing.P13, subscriptions.P14 | stay workarounds (decision 8) |
 
-If they pass the strict test, 4 to 5 promises take the score from 80 to 84–85 of 143 (58.7–59.4%). The contract builders apply the same strict test as before.
+If they pass the strict test, 4 to 5 promises take the score from 80 to 84–85 of 143 (58.7–59.4%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/uniqueness`: a subscription with a live-per-customer-and-plan rule and an id that is never reused. It also adds `tests/uniqueness.test.ts`, which runs `commitOnce` on PGlite:
+Step 0 adds `tests/fixtures/uniqueness`: a subscription with a live-per-customer-and-plan rule and an id that is never reused.
+It also adds `tests/uniqueness.test.ts`, which runs `commitOnce` on PGlite:
 
 - a second live subscription is the declared conflict, and nothing is written;
 - a canceled one does not clash;
@@ -123,6 +128,8 @@ Each must turn CI red:
 
 ## Risks
 
-- **A shell that writes without `commitOnce`.** The index still refuses the clash, as a database error, not as the declared refusal. The docs put `commitOnce` in the shell.
-- **The table of used values grows forever.** That is what "never reused" means. One row for each value, with no payload.
+- **A shell that writes without `commitOnce`.** The index still refuses the clash, as a database error, not as the declared refusal.
+The docs put `commitOnce` in the shell.
+- **The table of used values grows forever.** That is what "never reused" means.
+One row for each value, with no payload.
 - **Rows already stored that clash.** A new `unique` fails to create its index on such data. `diff` reports it as breaking, and the docs say to clean the data first.

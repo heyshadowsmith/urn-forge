@@ -1,12 +1,17 @@
 # Manifest redesign: decisions so far
 
-Nov 24, 2026. Working notes from a walk-through in chat. Nothing is built yet.
+Nov 24, 2026.
+Working notes from a walk-through in chat.
+Nothing is built yet.
 
 ## Direction
 
 - urn-forge is an enabler: general constructs only, never an idea of one domain.
-- urn-forge is a harness (a framework): it checks what goes into the user's code and what comes out. Business logic stays in the user's code.
-- Our own YAML manifest. Where JSON Schema has a word, we use its word and its meaning. Operations take the shape of TypeSpec's: a signature and its rules.
+- urn-forge is a harness (a framework): it checks what goes into the user's code and what comes out.
+Business logic stays in the user's code.
+- Our own YAML manifest.
+Where JSON Schema has a word, we use its word and its meaning.
+Operations take the shape of TypeSpec's: a signature and its rules.
 
 ## Decided
 
@@ -51,4 +56,5 @@ Nov 24, 2026. Working notes from a walk-through in chat. Nothing is built yet.
 
 ## Built
 
-The [plan](./manifest-redesign-plan.md) built these decisions into urn-forge 0.2.0, in one pull request. Where the build differs from a decision, the plan says so.
+The [plan](./manifest-redesign-plan.md) built these decisions into urn-forge 0.2.0, in one pull request.
+Where the build differs from a decision, the plan says so.

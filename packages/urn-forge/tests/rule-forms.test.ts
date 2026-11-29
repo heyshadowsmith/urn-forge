@@ -49,7 +49,9 @@ function holds(rule: string, change: Partial<typeof base> = {}): boolean {
 
 /** The codes of the errors of a rule. */
 function codes(rule: string): string[] {
-  return compileManifest(manifest(rule)).diagnostics.filter((d) => d.severity === 'error').map((d) => d.code);
+  return compileManifest(manifest(rule))
+    .diagnostics.filter((d) => d.severity === 'error')
+    .map((d) => d.code);
 }
 
 describe('filter', () => {
@@ -76,14 +78,14 @@ describe('an index', () => {
 
 describe('conversions', () => {
   it('give a number from a text, and a text from a number', () => {
-    expect(holds("int(self.text) == 12", { text: '12' })).toBe(true);
-    expect(holds("int(self.text) == 12", { text: '1x' })).toBe(false);
-    expect(holds("int(self.text) == 12", { text: '12.5' })).toBe(false);
+    expect(holds('int(self.text) == 12', { text: '12' })).toBe(true);
+    expect(holds('int(self.text) == 12', { text: '1x' })).toBe(false);
+    expect(holds('int(self.text) == 12', { text: '12.5' })).toBe(false);
     expect(holds('double(self.text) > 2.0', { text: '2.5' })).toBe(true);
     expect(holds("string(size(self.words)) == '3'")).toBe(true);
     expect(holds('int(2.9) == 2')).toBe(true);
     expect(codes('int(self.flag) == 1')).toEqual(['rule-type']);
-    expect(holds("double(self.text) != 2.0", { text: 'NaN' })).toBe(true);
+    expect(holds('double(self.text) != 2.0', { text: 'NaN' })).toBe(true);
   });
 });
 
@@ -124,7 +126,14 @@ describe('the types of the generated code', () => {
     const compiled = compileManifest(manifest(rule));
     const file = join(import.meta.dirname, '__rule__.generated.ts');
     const text = generatedFile(compiled.model!, compiled.applications, 'domain.manifest.yaml', () => 'x');
-    const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, skipLibCheck: true };
+    const options: ts.CompilerOptions = {
+      strict: true,
+      noEmit: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      skipLibCheck: true,
+    };
     const host = ts.createCompilerHost(options);
     const read = host.getSourceFile.bind(host);
     host.getSourceFile = (name, version) => (name === file ? ts.createSourceFile(name, text, version) : read(name, version));
@@ -140,7 +149,7 @@ describe('the types of the generated code', () => {
   }
 
   it('type-checks a helper that takes the item of a list', () => {
-    expect(typeErrors('math.least(size(self.words), [3, 4][1]) == 3 && [self.text][0].startsWith(\'1\')')).toEqual([]);
+    expect(typeErrors("math.least(size(self.words), [3, 4][1]) == 3 && [self.text][0].startsWith('1')")).toEqual([]);
   });
 });
 

@@ -140,7 +140,9 @@ describe('the results in self/', () => {
     expect(brokenBy('verify_report', { ok: false, gates: [], domains: [], warnings: 0, problems: [] })).toBeUndefined();
     expect(brokenBy('verify_report', { ok: false, problems: [] })).toMatch(/required of verify_report/);
     const error = { code: 'drift', severity: 'error', message: 'M', fix: 'F' };
-    expect(brokenBy('verify_report', { ok: true, gates: [], domains: [], warnings: 0, problems: [error] })).toMatch(/^urn-forge broke its own contract: an_error_fails of verify_report/);
+    expect(brokenBy('verify_report', { ok: true, gates: [], domains: [], warnings: 0, problems: [error] })).toMatch(
+      /^urn-forge broke its own contract: an_error_fails of verify_report/,
+    );
     expect(brokenBy('compile_report', { ok: false, files: [], problems: [{ ...error, file: null }] })).toMatch(/at problems\[0\]\.file/);
   });
 });
@@ -167,11 +169,14 @@ describe('the meaning of each item in self/', () => {
   it('gives each standard rule its parameters and texts, and the standard set keeps them', () => {
     const rules = standard().rules;
     expect(Object.keys(meanings('describe_standard_rule', 'standard_rule', 'is_the_standard_rule'))).toEqual(Object.keys(rules));
-    for (const name of Object.keys(rules)) expect(decide('describe_standard_rule', { standard_rule_name: name as never }).value.failure_text).toBe(rules[name]!.failureMessage);
+    for (const name of Object.keys(rules))
+      expect(decide('describe_standard_rule', { standard_rule_name: name as never }).value.failure_text).toBe(rules[name]!.failureMessage);
   });
 
   it('gives each gate what makes it fail and its codes, as AGENTS.md and the reference say', () => {
-    const manifest = parse(read('self/domain.manifest.yaml')) as { operations: Record<string, { rules: Record<string, Record<string, { gate_name: string; gate_check: string; gate_codes: string[] }>>[] }> };
+    const manifest = parse(read('self/domain.manifest.yaml')) as {
+      operations: Record<string, { rules: Record<string, Record<string, { gate_name: string; gate_check: string; gate_codes: string[] }>>[] }>;
+    };
     const gates = manifest.operations['judge_gate']!.rules.find((u) => 'reports_its_codes' in u)!['reports_its_codes']!;
     expect(Object.values(gates).map((g) => g.gate_name)).toEqual([...GATES]);
     const agents = read('AGENTS.md');
@@ -184,7 +189,9 @@ describe('the meaning of each item in self/', () => {
     }
     const all = Object.values(gates).flatMap((g) => g.gate_codes);
     // The codes of the gates are the codes that only verify reports (decision 37).
-    const onlyVerify = Object.entries(CODES).filter(([, c]) => c.commands.length === 1 && c.commands[0] === 'verify').map(([code]) => code);
+    const onlyVerify = Object.entries(CODES)
+      .filter(([, c]) => c.commands.length === 1 && c.commands[0] === 'verify')
+      .map(([code]) => code);
     expect([...new Set(all)].sort()).toEqual(onlyVerify.sort());
     for (const code of all) expect(Object.keys(CODES)).toContain(code);
   });

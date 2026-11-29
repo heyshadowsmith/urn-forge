@@ -27,13 +27,20 @@ const show = (path: string): string => path.replace(/^\/repo\/app\//, '');
 
 describe('the contract at a git ref', () => {
   it('reads the manifest and each feature at the ref', () => {
-    const old = baseContract(tree({ 'app/domain.manifest.yaml': MANIFEST, 'app/features/a.feature': 'Feature: A', 'app/features/notes.md': '' }), paths, 'HEAD', show);
+    const old = baseContract(
+      tree({ 'app/domain.manifest.yaml': MANIFEST, 'app/features/a.feature': 'Feature: A', 'app/features/notes.md': '' }),
+      paths,
+      'HEAD',
+      show,
+    );
     expect('side' in old && old.features).toEqual([{ path: 'features/a.feature', text: 'Feature: A' }]);
   });
 
   it('gives a problem outside a repository, and for a ref that is not a commit', () => {
     expect(baseContract({ ...tree({}), root: () => undefined }, paths, 'HEAD', show)).toEqual({ problem: 'the manifest is not in a git repository' });
-    expect(baseContract(tree({}), paths, 'main', show)).toEqual({ problem: 'main is not a commit of this repository: fetch it, with enough history, or give another ref' });
+    expect(baseContract(tree({}), paths, 'main', show)).toEqual({
+      problem: 'main is not a commit of this repository: fetch it, with enough history, or give another ref',
+    });
   });
 
   it('gives nothing to compare for a new manifest, and for one that does not compile', () => {
@@ -43,7 +50,28 @@ describe('the contract at a git ref', () => {
 
   it('gives a problem, not a failure of urn-forge, when git cannot read a feature or the list of features', () => {
     const files = { 'app/domain.manifest.yaml': MANIFEST, 'app/features/a.feature': 'Feature: A' };
-    expect(baseContract(tree(files, { show: 'app/features/a.feature' }), paths, 'HEAD', show)).toEqual({ problem: 'git cannot read the contract at HEAD: git show failed: ENOBUFS' });
-    expect(baseContract(tree(files, { list: true }), paths, 'HEAD', show)).toEqual({ problem: 'git cannot read the contract at HEAD: git ls-tree failed: ENOBUFS' });
+    expect(baseContract(tree(files, { show: 'app/features/a.feature' }), paths, 'HEAD', show)).toEqual({
+      problem: 'git cannot read the contract at HEAD: git show failed: ENOBUFS',
+    });
+    expect(baseContract(tree(files, { list: true }), paths, 'HEAD', show)).toEqual({
+      problem: 'git cannot read the contract at HEAD: git ls-tree failed: ENOBUFS',
+    });
+  });
+
+  it('lets an error that is not of git through: a bug of urn-forge, not a problem of the base', () => {
+    const broken: TreeReader = {
+      ...tree({}),
+      root: () => {
+        throw new TypeError('a bug');
+      },
+    };
+    expect(() => baseContract(broken, paths, 'HEAD', show)).toThrow(TypeError);
+  });
+
+  it('gives a problem for a feature that the tree lists and cannot show', () => {
+    const listed: TreeReader = { ...tree({ 'app/domain.manifest.yaml': MANIFEST }), list: () => ['app/features/gone.feature'] };
+    expect(baseContract(listed, paths, 'HEAD', show)).toEqual({
+      problem: 'git cannot read the contract at HEAD: app/features/gone.feature is listed at HEAD, and cannot be shown',
+    });
   });
 });

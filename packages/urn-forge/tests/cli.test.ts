@@ -36,7 +36,10 @@ describe('compile', () => {
     const { code, out, err } = await run(dir, ['compile']);
     expect(code).toBe(0);
     // The report is on stdout: the warning of the deprecated note, with its fix, then the files.
-    expect(out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual(['unchanged  generated/domain.generated.ts', 'compile passed: 0 written, 1 unchanged, 0 removed']);
+    expect(out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
+      'unchanged  generated/domain.generated.ts',
+      'compile passed: 0 written, 1 unchanged, 0 removed',
+    ]);
     expect(err).toEqual([]);
   });
 
@@ -81,28 +84,40 @@ describe('verify', () => {
     const { code, out } = await run(dir, ['verify']);
     expect(code).toBe(1);
     expect(out.at(-1)).toBe('verify failed: gate 1');
-    expect(out).toContain('    core.ts  error  core-not-satisfying  the core exports no value that satisfies DomainCore of the generated file: export const core = { … } satisfies DomainCore');
+    expect(out).toContain(
+      '    core.ts  error  core-not-satisfying  the core exports no value that satisfies DomainCore of the generated file: export const core = { … } satisfies DomainCore',
+    );
   });
 
   it('gate 2: fails a shell that calls the core without the harness', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace("  domains:", "  shell: ['shell.ts'],\n  domains:"));
+    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     const { code, out } = await run(dir, ['verify']);
     expect(code).toBe(1);
-    expect(out).toContain('    shell.ts:3  error  direct-call  core.seat_booking runs the core without the harness; call runOperation(core, …), which checks the input and the answer');
+    expect(out).toContain(
+      '    shell.ts:3  error  direct-call  core.seat_booking runs the core without the harness; call runOperation(core, …), which checks the input and the answer',
+    );
   });
 
   it('gate 2: fails a shell that takes a function out of the core', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const { seat_booking } = core;\n");
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace("  domains:", "  shell: ['shell.ts'],\n  domains:"));
-    expect((await run(dir, ['verify'])).out.some((l) => l.includes('shell.ts:3  error  direct-call  { seat_booking } = core takes a function of the core without the harness'))).toBe(true);
+    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
+    expect(
+      (await run(dir, ['verify'])).out.some((l) =>
+        l.includes('shell.ts:3  error  direct-call  { seat_booking } = core takes a function of the core without the harness'),
+      ),
+    ).toBe(true);
   });
 
   it('counts the warnings of the manifest', async () => {
     const dir = copy();
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('    deprecated: true\n', '    deprecated: true\n').replace('  phone:\n    description: The phone number of a guest\n', '  phone:\n    description: The phone number of a guest\n    deprecated: true\n'));
+    edit(join(dir, 'domain.manifest.yaml'), (t) =>
+      t
+        .replace('    deprecated: true\n', '    deprecated: true\n')
+        .replace('  phone:\n    description: The phone number of a guest\n', '  phone:\n    description: The phone number of a guest\n    deprecated: true\n'),
+    );
     await run(dir, ['compile']);
     const { out } = await run(dir, ['verify']);
     expect(out.at(-1)).toBe('verify passed with 2 warning(s) (gates 1, 2, 3, 4)');
@@ -127,7 +142,9 @@ describe('verify', () => {
     edit(join(dir, 'generated', 'domain.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
     const { out } = await run(dir, ['verify']);
     expect(out.at(-1)).toBe('verify failed: gate 4');
-    expect(out.find((l) => l.includes('error  drift'))).toMatch(/^ {4}generated\/domain\.generated\.ts:\d+ {2}error {2}drift {2}the generated file is not current; run urn-forge compile$/);
+    expect(out.find((l) => l.includes('error  drift'))).toMatch(
+      /^ {4}generated\/domain\.generated\.ts:\d+ {2}error {2}drift {2}the generated file is not current; run urn-forge compile$/,
+    );
   });
 });
 
@@ -146,16 +163,21 @@ describe('diff', () => {
     const minor = await run(dir, ['diff', 'old.yaml', 'domain.manifest.yaml']);
     expect(minor.code).toBe(1);
     expect(minor.err).toEqual([]);
-    expect(minor.out).toEqual(['breaking    urn:demo:booking:definition:party_size  maximum is now 10, not 12: it accepts less', 'diff failed: 1 change(s), 1 breaking, 1.0.0 → 1.1.0: 1.0.0 → 1.1.0 keeps the major version 1; a breaking change needs a new major version']);
+    expect(minor.out).toEqual([
+      'breaking    urn:demo:booking:definition:party_size  maximum is now 10, not 12: it accepts less',
+      'diff failed: 1 change(s), 1 breaking, 1.0.0 → 1.1.0: 1.0.0 → 1.1.0 keeps the major version 1; a breaking change needs a new major version',
+    ]);
     edit(manifest, (t) => t.replace('version: 1.1.0', 'version: 2.0.0'));
-    expect((await run(dir, ['diff', 'old.yaml', 'domain.manifest.yaml'])).out.at(-1)).toBe('diff passed: 1 change(s), 1 breaking, 1.0.0 → 2.0.0: allowed, as 2.0.0 is a new major version');
+    expect((await run(dir, ['diff', 'old.yaml', 'domain.manifest.yaml'])).out.at(-1)).toBe(
+      'diff passed: 1 change(s), 1 breaking, 1.0.0 → 2.0.0: allowed, as 2.0.0 is a new major version',
+    );
   });
 });
 
 describe('the command line', () => {
   it('reports a config option that does not exist', async () => {
     const dir = copy();
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace("  domains:", "  plugins: [],\n  domains:") );
+    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', '  plugins: [],\n  domains:'));
     expect((await run(dir, ['compile'])).out).toEqual([
       'urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains',
       '  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',

@@ -12,7 +12,12 @@ export async function initCommand(io: CliIo, report: Report, argv: readonly stri
   if (problem) throw new UsageError(problem);
   const result = await initProject({ cwd: io.cwd, namespace, domain });
   if (!result.ok) {
-    report.problem({ code: result.code, severity: 'error', ...(result.code === 'package-json-invalid' ? { file: 'package.json' } : {}), message: result.message });
+    report.problem({
+      code: result.code,
+      severity: 'error',
+      ...(result.code === 'package-json-invalid' ? { file: 'package.json' } : {}),
+      message: result.message,
+    });
     return report.end(1);
   }
   for (const line of result.lines) report.out(line);

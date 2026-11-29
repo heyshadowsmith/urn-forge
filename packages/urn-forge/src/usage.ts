@@ -65,7 +65,7 @@ Options:
 Exit codes: 0 no breaking change, or one that the versions allow, 1 a breaking change that they do not allow or a problem, 2 wrong command line, 3 urn-forge itself failed (report it)`,
 };
 
-export const USAGE = `urn-forge ${VERSION}: the contract of a domain, checked by its compiler, its scenarios and its gates.
+const USAGE = `urn-forge ${VERSION}: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -152,6 +152,7 @@ export function asksForJson(argv: readonly string[]): boolean {
 function misplaced(word: string): string {
   if (!word.startsWith('-')) return `unknown command ${word}`;
   const name = word.replace(/^--?/, '').split('=')[0]!;
-  if (word === '-v' || (word.startsWith('--v') && !Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name)))) return `unknown option ${word}; did you mean --version (-V)?`;
+  if (word === '-v' || (word.startsWith('--v') && !Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name))))
+    return `unknown option ${word}; did you mean --version (-V)?`;
   return Object.values(COMMAND_OPTIONS).some((o) => Object.hasOwn(o, name)) ? `put ${word} after the command` : `unknown option ${word}`;
 }

@@ -22,7 +22,12 @@ export interface TreeReader {
 /** git failed for a reason other than its answer. */
 export class GitReadError extends Error {}
 
-export function baseContract(reader: TreeReader, paths: { readonly manifest: string; readonly features: string }, ref: string, show: (path: string) => string): ContractGateInput['old'] {
+export function baseContract(
+  reader: TreeReader,
+  paths: { readonly manifest: string; readonly features: string },
+  ref: string,
+  show: (path: string) => string,
+): ContractGateInput['old'] {
   try {
     const root = reader.root();
     if (root === undefined) return { problem: 'the manifest is not in a git repository' };

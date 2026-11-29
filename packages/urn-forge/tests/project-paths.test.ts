@@ -13,13 +13,24 @@ describe('resolveProject', () => {
         base: '/work/app',
         tsconfigPath: '/work/app/tsconfig.json',
         shell: [],
-        domains: [{ manifestPath: '/work/app/domain.manifest.yaml', outDir: '/work/app/src/generated', corePath: '/work/app/src/core.ts', featuresPath: '/work/app/features' }],
+        domains: [
+          {
+            manifestPath: '/work/app/domain.manifest.yaml',
+            outDir: '/work/app/src/generated',
+            corePath: '/work/app/src/core.ts',
+            featuresPath: '/work/app/features',
+          },
+        ],
       },
     });
   });
 
   it('takes a path of the config relative to the config, and a flag relative to the working directory', () => {
-    const r = resolveProject({ tsconfig: 'ts.json', shell: ['lib'], domains: [{ manifest: 'm.yaml', core: 'core.ts' }] }, { manifest: 'other.yaml', tsconfig: 'flag.json' }, at);
+    const r = resolveProject(
+      { tsconfig: 'ts.json', shell: ['lib'], domains: [{ manifest: 'm.yaml', core: 'core.ts' }] },
+      { manifest: 'other.yaml', tsconfig: 'flag.json' },
+      at,
+    );
     if (!r.ok) throw new Error('not ok');
     expect(r.project.domains[0]).toMatchObject({ manifestPath: '/work/other.yaml', corePath: '/work/app/core.ts' });
     expect([r.project.tsconfigPath, r.project.shell]).toEqual(['/work/flag.json', ['/work/app/lib']]);
@@ -33,7 +44,16 @@ describe('resolveProject', () => {
   });
 
   it('gives each clash of two domains, by the key of their paths', () => {
-    const r = resolveProject({ domains: [{ manifest: 'A.yaml', out: 'gen', features: 'f1' }, { manifest: 'a.yaml', out: 'gen', features: 'f2' }] }, {}, at);
+    const r = resolveProject(
+      {
+        domains: [
+          { manifest: 'A.yaml', out: 'gen', features: 'f1' },
+          { manifest: 'a.yaml', out: 'gen', features: 'f2' },
+        ],
+      },
+      {},
+      at,
+    );
     expect(r).toEqual({
       ok: false,
       problems: ['two domains read the manifest /work/app/a.yaml; give each domain its own', 'two domains write to /work/app/gen; give each domain its own'],

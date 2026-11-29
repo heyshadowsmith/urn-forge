@@ -68,7 +68,9 @@ describe('a tagged union', () => {
 
   target.unions('reads the properties of a variant after a test of the tag', () => {
     expect(failures({ shape: circle, argument: 'x' }, "self.shape.kind != 'circle' || self.shape.radius < 3")).toEqual([]);
-    expect(failures({ shape: { kind: 'circle', radius: 5 }, argument: 'x' }, "self.shape.kind != 'circle' || self.shape.radius < 3")).toEqual([['drawing', 'the_rule', '']]);
+    expect(failures({ shape: { kind: 'circle', radius: 5 }, argument: 'x' }, "self.shape.kind != 'circle' || self.shape.radius < 3")).toEqual([
+      ['drawing', 'the_rule', ''],
+    ]);
     expect(compileManifest(manifest('self.shape.radius > 0')).diagnostics.map((d) => d.code)).toContain('rule-guard');
   });
 });
@@ -84,9 +86,15 @@ describe('a union of base types', () => {
 
   target.unions('refuses two variants of one JSON type, and an object variant with no tag', () => {
     const two = compileManifest(manifest().replace('variants: [label, amount, labels]', 'variants: [label, kind]'));
-    expect(two.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain('manifest-shape: argument: two variants are a string: label and kind; give a union one variant of each JSON type');
-    const untagged = compileManifest(manifest().replace('type: union, tag: kind, variants: {circle: circle, square: square}', 'type: union, variants: [circle, square]'));
-    expect(untagged.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain('manifest-shape: shape: two variants are an object: circle and square; give the union a tag');
+    expect(two.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain(
+      'manifest-shape: argument: two variants are a string: label and kind; give a union one variant of each JSON type',
+    );
+    const untagged = compileManifest(
+      manifest().replace('type: union, tag: kind, variants: {circle: circle, square: square}', 'type: union, variants: [circle, square]'),
+    );
+    expect(untagged.diagnostics.map((d) => `${d.code}: ${d.message}`)).toContain(
+      'manifest-shape: shape: two variants are an object: circle and square; give the union a tag',
+    );
   });
 });
 
@@ -94,7 +102,8 @@ describe('gate 3 and a union', () => {
   it('reports a variant that no scenario reaches', async () => {
     const { gherkinGate } = await import('../src/verify/gherkin.js');
     const c = compiled();
-    const feature = (shape: string): string => `Feature: Drawings\n\n  Scenario: A drawing\n    When I check a "drawing" with:\n      | shape   | argument |\n      | ${shape} | x        |\n    Then the value is accepted\n`;
+    const feature = (shape: string): string =>
+      `Feature: Drawings\n\n  Scenario: A drawing\n    When I check a "drawing" with:\n      | shape   | argument |\n      | ${shape} | x        |\n    Then the value is accepted\n`;
     const gaps = (text: string): string[] =>
       gherkinGate({ model: c.model!, applications: c.applications, features: [{ path: 'features/drawing.feature', text }] } as never)
         .problems.filter((p) => p.code === 'uncovered-variant')
@@ -113,13 +122,39 @@ describe('a table of a union with a tag', () => {
     const c = compiled();
     const feature = (kind: string): string =>
       `Feature: Shapes\n\n  Scenario: A shape\n    When I check a "shape" with:\n      | kind    | radius |\n      | ${kind} | 2      |\n    Then the value is accepted\n`;
-    const problems = (text: string) => gherkinGate({ model: c.model!, applications: c.applications, features: [{ path: 'features/shape.feature', text }] } as never).problems;
-    expect(problems(feature('circle')).filter((p) => p.code === 'uncovered-variant' && p.message.includes('of shape')).map((p) => p.message)).toEqual([
-      expect.stringContaining('the variant square of shape'),
-    ]);
+    const problems = (text: string) =>
+      gherkinGate({ model: c.model!, applications: c.applications, features: [{ path: 'features/shape.feature', text }] } as never).problems;
+    expect(
+      problems(feature('circle'))
+        .filter((p) => p.code === 'uncovered-variant' && p.message.includes('of shape'))
+        .map((p) => p.message),
+    ).toEqual([expect.stringContaining('the variant square of shape')]);
     const { tableValue } = await import('../src/gherkin/cells.js');
-    const table = { shape: { base: 'union', tag: 'kind', tagged: { circle: 'circle' } }, circle: { base: 'object', properties: ['kind', 'radius'] }, kind: { base: 'string' }, radius: { base: 'number' } };
-    expect(tableValue([['kind', 'radius'], ['circle', '2']], 'shape', table)).toEqual({ kind: 'circle', radius: 2 });
-    expect(() => tableValue([['kind', 'radius'], ['oval', '2']], 'shape', table)).toThrow('the table of shape needs a column kind with one of circle');
+    const table = {
+      shape: { base: 'union', tag: 'kind', tagged: { circle: 'circle' } },
+      circle: { base: 'object', properties: ['kind', 'radius'] },
+      kind: { base: 'string' },
+      radius: { base: 'number' },
+    };
+    expect(
+      tableValue(
+        [
+          ['kind', 'radius'],
+          ['circle', '2'],
+        ],
+        'shape',
+        table,
+      ),
+    ).toEqual({ kind: 'circle', radius: 2 });
+    expect(() =>
+      tableValue(
+        [
+          ['kind', 'radius'],
+          ['oval', '2'],
+        ],
+        'shape',
+        table,
+      ),
+    ).toThrow('the table of shape needs a column kind with one of circle');
   });
 });

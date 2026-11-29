@@ -2,13 +2,21 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-The first score of the [contract corpus](./corpus-plan.md) is 26 of 143 promises (18.2%). The two holes with the most promises are A2 (19) and C3 (16). A2 is three different gaps under one name: postconditions, rules against the stored state, and named refusals for a rejected input. No one construct moves most of it. C3 is one construct. In six of the six contracts, a record has states, a closed set of moves between them, and final states, and a call that asks for a move that is not allowed gets a named refusal:
+The first score of the [contract corpus](./corpus-plan.md) is 26 of 143 promises (18.2%).
+The two holes with the most promises are A2 (19) and C3 (16).
+A2 is three different gaps under one name: postconditions, rules against the stored state, and named refusals for a rejected input.
+No one construct moves most of it.
+C3 is one construct.
+In six of the six contracts, a record has states, a closed set of moves between them, and final states, and a call that asks for a move that is not allowed gets a named refusal:
 
 > A booking is always in exactly one of the states CONFIRMED, SEATED, COMPLETED, CANCELLED or NO_SHOW, and the only allowed moves are CONFIRMED to SEATED, CANCELLED or NO_SHOW, and SEATED to COMPLETED; CANCELLED, COMPLETED and NO_SHOW are final. (bookings.P13)
 
 > Only an authorized payment that has not been captured can be voided, and only a captured or partially refunded payment can be refunded. (payments.P14)
 
-Today a manifest can declare the states, as an `enum` field. It cannot declare the moves, and an operation cannot say which states it starts from, because the core gets only the request. Each corpus core fakes the stored record. This plan gives an operation the record that it changes, and the manifest the moves.
+Today a manifest can declare the states, as an `enum` field.
+It cannot declare the moves, and an operation cannot say which states it starts from, because the core gets only the request.
+Each corpus core fakes the stored record.
+This plan gives an operation the record that it changes, and the manifest the moves.
 
 ## What changes for a user
 
@@ -92,7 +100,8 @@ Scenario: A cancelled booking cannot be seated
 | subscriptions.P16: invoice states; paid and void are final | workaround | declared |
 | ticketing.P12: ticket moves; three final states | workaround | declared |
 
-These 8 promises take the score from 26 to 34 of 143 (23.8%). Six promises keep their hole for a part that is still missing:
+These 8 promises take the score from 26 to 34 of 143 (23.8%).
+Six promises keep their hole for a part that is still missing:
 - **The current time (E2):** bookings.P14 and subscriptions.P12.
 - **Frozen fields:** claims.P11.
 - **Seats no longer held (C1):** ticketing.P11.
@@ -103,7 +112,10 @@ Their comments get the new part that is declared.
 
 ## The target, written first
 
-Step 0 changes the bookings contract to the target: `moves` on `booking.field.state`, `changes` on each operation that moves a booking, a core that reads `current` instead of faking it, and `Given the current booking is:` scenarios. It also adds `tests/states.test.ts`. That test compiles the contract, runs `seat_booking` on a cancelled booking, and expects `invalid_state` from the runtime, without the handler. Both fail until step 3.
+Step 0 changes the bookings contract to the target: `moves` on `booking.field.state`, `changes` on each operation that moves a booking, a core that reads `current` instead of faking it, and `Given the current booking is:` scenarios.
+It also adds `tests/states.test.ts`.
+That test compiles the contract, runs `seat_booking` on a cancelled booking, and expects `invalid_state` from the runtime, without the handler.
+Both fail until step 3.
 
 ## Build order
 
@@ -137,5 +149,10 @@ Each must turn CI red:
 ## Risks
 
 - **A second parameter for each handler that changes a record.** The handler of an operation without `changes` keeps one parameter, so no existing core changes.
-- **The shell loads the wrong record.** The runtime cannot know that `current` is the record that the request names. The docs say so, and the scenario step sets it explicitly. A rule that ties the key of `current` to a field of the request is a small addition. Decision 6 already ties the key of the answer to the key of `current`.
-- **One record is not enough.** Some promises need two records (claims.P15: "the payment equals the approved total"). Decision 11 keeps them out. The corpus shows whether they come next.
+- **The shell loads the wrong record.** The runtime cannot know that `current` is the record that the request names.
+The docs say so, and the scenario step sets it explicitly.
+A rule that ties the key of `current` to a field of the request is a small addition.
+Decision 6 already ties the key of the answer to the key of `current`.
+- **One record is not enough.** Some promises need two records (claims.P15: "the payment equals the approved total").
+Decision 11 keeps them out.
+The corpus shows whether they come next.

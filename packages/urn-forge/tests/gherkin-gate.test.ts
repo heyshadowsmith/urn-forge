@@ -35,7 +35,9 @@ describe('a gap', () => {
 
   it('is an output that no scenario answers', () => {
     const text = feature.replace(/Then the output is "invalid_state"/g, 'Then the output is "booking"');
-    expect(problems(text)).toContain('error uncovered-output: no scenario of seat_booking answers invalid_state; add one that ends with Then the output is "invalid_state"');
+    expect(problems(text)).toContain(
+      'error uncovered-output: no scenario of seat_booking answers invalid_state; add one that ends with Then the output is "invalid_state"',
+    );
   });
 
   it('is an operation that no scenario runs', () => {

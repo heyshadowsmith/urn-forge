@@ -1,0 +1,20 @@
+config:
+  extends: markdownlint/style/prettier
+  # Long lines and tables are the style of the docs; the headings may repeat across sections.
+  MD013: false
+  MD024: { siblings_only: true }
+  # A code span may hold spaces on purpose, such as ` | `; the fix of this rule moves them.
+  MD038: false
+  # The docs use the components of VitePress.
+  MD033: false
+  # The home page of the docs starts with its hero, not a heading.
+  MD041: false
+noInlineConfig: true
+customRules:
+  - markdownlint-sentences-per-line
+globs:
+  - '**/*.md'
+ignores:
+  - '**/node_modules/**'
+  - 'docs/.vitepress/**'
+  - 'audit/**'

@@ -40,7 +40,9 @@ describe('definitions', () => {
   });
 
   it('give properties to type: object only, and items to type: array only', () => {
-    expect(codes('definitions:\n  sku:\n    description: A SKU\n    type: string\n    properties: [sku]\n')).toEqual(['manifest-shape definitions.sku.properties']);
+    expect(codes('definitions:\n  sku:\n    description: A SKU\n    type: string\n    properties: [sku]\n')).toEqual([
+      'manifest-shape definitions.sku.properties',
+    ]);
     expect(codes('definitions:\n  line:\n    description: A line\n    type: object\n')).toEqual(['manifest-shape definitions.line.properties']);
     expect(codes('definitions:\n  lines:\n    description: Lines\n    type: array\n')).toEqual(['manifest-shape definitions.lines.items']);
   });
@@ -54,14 +56,16 @@ describe('definitions', () => {
   });
 
   it('report a property listed two times', () => {
-    expect(codes('definitions:\n  sku:\n    description: A SKU\n    type: string\n  line:\n    description: A line\n    type: object\n    properties: [sku, sku]\n')).toEqual([
-      'duplicate-property definitions.line.properties.1',
-    ]);
+    expect(
+      codes('definitions:\n  sku:\n    description: A SKU\n    type: string\n  line:\n    description: A line\n    type: object\n    properties: [sku, sku]\n'),
+    ).toEqual(['duplicate-property definitions.line.properties.1']);
   });
 
   it('report a required name that is not a property', () => {
     expect(
-      codes('definitions:\n  sku:\n    description: A SKU\n    type: string\n  line:\n    description: A line\n    type: object\n    properties: [sku]\n    rules:\n      - required: [quantity]\n'),
+      codes(
+        'definitions:\n  sku:\n    description: A SKU\n    type: string\n  line:\n    description: A line\n    type: object\n    properties: [sku]\n    rules:\n      - required: [quantity]\n',
+      ),
     ).toEqual(['unknown-property definitions.line.rules.0.required']);
   });
 
@@ -74,14 +78,14 @@ describe('definitions', () => {
 
 describe('rules', () => {
   it('report a parameter that is not a definition', () => {
-    expect(codes("rules:\n  at_least:\n    description: At least\n    parameters: [limit]\n    rule: self >= limit\n    failure_message: At least {limit}\n")).toEqual([
-      'unknown-definition rules.at_least.parameters.0',
-    ]);
+    expect(
+      codes('rules:\n  at_least:\n    description: At least\n    parameters: [limit]\n    rule: self >= limit\n    failure_message: At least {limit}\n'),
+    ).toEqual(['unknown-definition rules.at_least.parameters.0']);
   });
 
   it('read a use with no argument, and a use with one', () => {
     const { model } = load(
-      "definitions:\n  sku:\n    description: A SKU\n    type: string\n    rules:\n      - trimmed\n      - maxLength: 12\nrules:\n  trimmed:\n    description: Not empty\n    rule: size(self) > 0\n    failure_message: Must not be empty\n",
+      'definitions:\n  sku:\n    description: A SKU\n    type: string\n    rules:\n      - trimmed\n      - maxLength: 12\nrules:\n  trimmed:\n    description: Not empty\n    rule: size(self) > 0\n    failure_message: Must not be empty\n',
     );
     expect(model?.definitions['sku']?.rules).toEqual([
       { rule: 'trimmed', path: ['definitions', 'sku', 'rules', 0] },
@@ -94,7 +98,9 @@ describe('operations', () => {
   const objects = 'definitions:\n  sku:\n    description: A SKU\n    type: string\n  line:\n    description: A line\n    type: object\n    properties: [sku]\n';
 
   it('take objects as the input and each output', () => {
-    expect(codes(objects + 'operations:\n  add:\n    description: Add a line\n    input: sku\n    output: [line]\n')).toEqual(['not-an-object operations.add.input']);
+    expect(codes(objects + 'operations:\n  add:\n    description: Add a line\n    input: sku\n    output: [line]\n')).toEqual([
+      'not-an-object operations.add.input',
+    ]);
   });
 
   it('read each output with its own rules', () => {

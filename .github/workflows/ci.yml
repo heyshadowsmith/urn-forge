@@ -36,11 +36,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -48,5 +49,25 @@ jobs:
       - name: npm ci
         run: npm ci
 
+      # The expressions go through env, not into the script: a run step never holds ${{ }}.
       - name: npm run check
-        run: npm run check -- ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }} ${{ matrix.quick && '--quick' || '' }}
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          QUICK: ${{ matrix.quick && '--quick' || '' }}
+        run: npm run check -- ${BASE:+--base "$BASE"} ${QUICK:+"$QUICK"}
+
+  # The security of the workflows themselves: pinned actions, no credentials kept, no injection.
+  workflow-security:
+    name: Workflow security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit the workflows with zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true

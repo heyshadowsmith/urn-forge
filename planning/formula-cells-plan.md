@@ -2,7 +2,12 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-Strict boundary coverage asks for the value just past each limit. For `maxLength: 200`, a scenario must send a text of 201 characters. For `maxItems: 20`, it must send a list of 21 items. Today the only way is to write the value out in the table. The third blind trial wrote three such cells with a script, and its feature files became hard to read. Every domain with a long text or a long list meets this, and a feature file is meant to be read as the specification.
+Strict boundary coverage asks for the value just past each limit.
+For `maxLength: 200`, a scenario must send a text of 201 characters.
+For `maxItems: 20`, it must send a list of 21 items.
+Today the only way is to write the value out in the table.
+The third blind trial wrote three such cells with a script, and its feature files became hard to read.
+Every domain with a long text or a long list meets this, and a feature file is meant to be read as the specification.
 
 This plan adds formula cells: a cell that starts with `=` is a short formula that makes the value, as in a spreadsheet.
 
@@ -64,19 +69,32 @@ Gate 3 reads the same cells, so `=repeat(21, …)` counts as a list of 21 items 
 
 ## The target, written first
 
-Step 0 adds the fixture and its feature, with the three formula cells. Until step 1, gate 3 reads `=repeat(21, …)` as text, so the `maxItems` case stays uncovered, and Cucumber sends the text, which the schema refuses for the wrong reason. That is the check of step 0.
+Step 0 adds the fixture and its feature, with the three formula cells.
+Until step 1, gate 3 reads `=repeat(21, …)` as text, so the `maxItems` case stays uncovered, and Cucumber sends the text, which the schema refuses for the wrong reason.
+That is the check of step 0.
 
 ## Build order
 
-One PR (decision 13), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 13), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* gate 3 reports the `maxItems` and `maxLength` cases of the fixture as uncovered.
-  - *Done.* The check was met: gate 3 reported `no list of 21 item(s) (above maxItems)`, `no value of length 201 (above maxLength)` for the note and `no value of length 301` for the reason. The feature is in `tests/formula-cells.test.ts`, next to the fixture `tests/fixtures/formula-cells/`. The target went in with step 1.
-- [x] **1. The cell reader.** The grammar, `repeat`, `+`, formulas inside structures, the limits, and `invalid-cell` for a malformed formula. *Check:* the fixture passes gate 3 strict and Cucumber; a case for each malformed form; no cell of the repository starts with `=` (decision 10).
-  - *Done.* The check was met, through the same cell reader that the steps use (`tableToObject`): each row of the target is refused on its field. A term of a formula is never bare, so `=x` is refused, not read as `x` (decision 10). A formula cannot hold another formula. A formula of a single value is read by its primitive, as a plain cell is.
-- [x] **2. Messages.** Shortened long values in the failure messages of the steps. *Check:* a test of a 10 000-item list that fails.
-  - *Done.* A text of more than 60 characters shows its first 40 and its length; a list of more than 10 items, its first 3 and its length. Two long texts that differ also give the first character where they differ (the risk below).
-- [x] **3. Ship.** The docs and the notes. *Check:* CI green; every sabotage below fails.
+- [x] **0.
+The target.** As above. *Check:* gate 3 reports the `maxItems` and `maxLength` cases of the fixture as uncovered.
+  - *Done.* The check was met: gate 3 reported `no list of 21 item(s) (above maxItems)`, `no value of length 201 (above maxLength)` for the note and `no value of length 301` for the reason.
+The feature is in `tests/formula-cells.test.ts`, next to the fixture `tests/fixtures/formula-cells/`.
+The target went in with step 1.
+- [x] **1.
+The cell reader.** The grammar, `repeat`, `+`, formulas inside structures, the limits, and `invalid-cell` for a malformed formula. *Check:* the fixture passes gate 3 strict and Cucumber; a case for each malformed form; no cell of the repository starts with `=` (decision 10).
+  - *Done.* The check was met, through the same cell reader that the steps use (`tableToObject`): each row of the target is refused on its field.
+A term of a formula is never bare, so `=x` is refused, not read as `x` (decision 10).
+A formula cannot hold another formula.
+A formula of a single value is read by its primitive, as a plain cell is.
+- [x] **2.
+Messages.** Shortened long values in the failure messages of the steps. *Check:* a test of a 10 000-item list that fails.
+  - *Done.* A text of more than 60 characters shows its first 40 and its length; a list of more than 10 items, its first 3 and its length.
+Two long texts that differ also give the first character where they differ (the risk below).
+- [x] **3.
+Ship.** The docs and the notes. *Check:* CI green; every sabotage below fails.
   - *Done.* New section [Formula cells](../docs/reference/gherkin-steps.md#formula-cells) in the steps reference, with each form and each message; a section in Write scenarios with the rows of the target; a line in Adopt strict coverage.
 
 ## Done
@@ -93,5 +111,7 @@ One PR (decision 13), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **A small language in the cells.** It is two functions and one operator, and it does not grow without a plan. The docs give each form with an example.
-- **Values that differ only after position 40.** A shortened message can hide where two long values differ. The message gives the length of each, and the first position where they differ.
+- **A small language in the cells.** It is two functions and one operator, and it does not grow without a plan.
+The docs give each form with an example.
+- **Values that differ only after position 40.** A shortened message can hide where two long values differ.
+The message gives the length of each, and the first position where they differ.

@@ -21,8 +21,6 @@ export function isOn(value: string | undefined): boolean {
   return value !== undefined && !['', '0', 'false'].includes(value.toLowerCase());
 }
 
-
-
 /** A problem as the commands report it: a stable code, where it is, what is wrong, and (from its code) the fix. */
 export interface Problem {
   readonly code: Code;
@@ -52,13 +50,16 @@ const EMPTY_REPORT: Readonly<Record<Command, Record<string, unknown>>> = {
  */
 export class Report {
   readonly problems: Problem[] = [];
+  private readonly io: CliIo;
+  readonly format: Format;
+  /** The command, whose JSON report keeps the definition <command>_report of self/. */
+  private readonly command: Command | undefined;
 
-  constructor(
-    private readonly io: CliIo,
-    readonly format: Format,
-    /** The command, whose JSON report keeps the definition <command>_report of self/. */
-    private readonly command?: Command,
-  ) {}
+  constructor(io: CliIo, format: Format, command?: Command) {
+    this.io = io;
+    this.format = format;
+    this.command = command;
+  }
 
   private get definition(): 'init_report' | 'compile_report' | 'verify_report' | 'diff_report' | undefined {
     return this.command && `${this.command}_report`;
@@ -102,7 +103,13 @@ export class Report {
       const broken = this.definition && brokenBy(this.definition, value);
       if (broken) {
         // urn-forge itself failed: exit 3, as for internal-error, with the keys of the command.
-        this.io.stdout(JSON.stringify({ ok: false, ...(this.command ? EMPTY_REPORT[this.command] : {}), problems: [{ code: 'internal-contract', severity: 'error', message: broken, fix: fixFor('internal-contract', 'error', this.command) }] }));
+        this.io.stdout(
+          JSON.stringify({
+            ok: false,
+            ...(this.command ? EMPTY_REPORT[this.command] : {}),
+            problems: [{ code: 'internal-contract', severity: 'error', message: broken, fix: fixFor('internal-contract', 'error', this.command) }],
+          }),
+        );
         return 3;
       }
       this.io.stdout(JSON.stringify(value));
@@ -152,7 +159,7 @@ export function showDiagnostics(report: Report, file: string, text: string, diag
 }
 
 /** The fix of a code, from urn-forge's own contract (fix_of of self/), which also checks the severity and the command of the problem. */
-export function fixFor(code: Code, severity: 'error' | 'warning', command: Command | undefined): string {
+function fixFor(code: Code, severity: 'error' | 'warning', command: Command | undefined): string {
   // self: the fixes of urn-forge's own failures are read directly, so that a fix_of that fails can still be reported.
   if (code === 'internal-contract' || code === 'internal-error') return fixOf(code);
   return decide('fix_of', { code, severity, ...(command ? { command } : {}) }).value.fix;
@@ -166,5 +173,10 @@ export function isSystemError(error: unknown): error is Error & { code: string; 
 
 /** The io-error problem of an error of the system. */
 export function ioProblem(io: CliIo, error: { code: string; syscall?: string; path?: string }): Problem {
-  return { code: 'io-error', severity: 'error', ...(error.path === undefined ? {} : { file: display(io, error.path) }), message: `${error.syscall ?? 'the operation'} failed: ${error.code}` };
+  return {
+    code: 'io-error',
+    severity: 'error',
+    ...(error.path === undefined ? {} : { file: display(io, error.path) }),
+    message: `${error.syscall ?? 'the operation'} failed: ${error.code}`,
+  };
 }

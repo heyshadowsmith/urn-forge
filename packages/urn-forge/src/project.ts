@@ -9,7 +9,7 @@ import { UsageError } from './options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from './report.js';
 import { domainUrn } from './urn.js';
 import { resolveProject, type DomainProject, type Project } from './project-paths.js';
-export type { DomainProject, Project } from './project-paths.js';
+export type { Project } from './project-paths.js';
 
 /**
  * The key of a path, so that two names of one file or folder are equal: its real path through each
@@ -89,7 +89,12 @@ export function compileProject(io: CliIo, report: Report, p: Project): CompiledD
   let clash = false;
   for (const c of compiled) {
     if (seen.has(c.urn)) {
-      report.problem({ code: 'config-invalid', severity: 'error', file: display(io, p.configPath), message: `two domains have the URN ${c.urn}; give each a namespace and a domain of its own` });
+      report.problem({
+        code: 'config-invalid',
+        severity: 'error',
+        file: display(io, p.configPath),
+        message: `two domains have the URN ${c.urn}; give each a namespace and a domain of its own`,
+      });
       clash = true;
     }
     seen.add(c.urn);

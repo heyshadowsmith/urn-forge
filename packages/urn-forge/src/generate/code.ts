@@ -11,7 +11,7 @@ import type { Application } from '../rules.js';
 import { emitRule } from './emit-cel.js';
 
 /** `seat_booking` → `SeatBooking`. */
-export function pascal(name: string): string {
+function pascal(name: string): string {
   return name
     .split('_')
     .filter((part) => part !== '')
@@ -20,7 +20,17 @@ export function pascal(name: string): string {
 }
 
 /** The names that the generated file declares itself; a definition with one of them gets `Value` after its name. */
-const RESERVED = new Set(['Failure', 'RuleError', 'DomainCore', 'Operations', 'Definitions', 'OperationName', 'DefinitionName', 'OperationResult', 'CheckResult']);
+const RESERVED = new Set([
+  'Failure',
+  'RuleError',
+  'DomainCore',
+  'Operations',
+  'Definitions',
+  'OperationName',
+  'DefinitionName',
+  'OperationResult',
+  'CheckResult',
+]);
 
 export function typeName(definition: string): string {
   const name = pascal(definition);
@@ -121,7 +131,8 @@ const BASE: Readonly<Record<string, { readonly test: string; readonly message: s
 function requiredMessages(model: Model, applications: readonly Application[]): Record<string, string> {
   const messages: Record<string, string> = {};
   for (const a of applications) {
-    if (a.place.kind === 'definition' && a.rule.name === 'required' && a.owner !== model) messages[a.place.definition] = fillMessage(a.rule.failureMessage, a.arguments);
+    if (a.place.kind === 'definition' && a.rule.name === 'required' && a.owner !== model)
+      messages[a.place.definition] = fillMessage(a.rule.failureMessage, a.arguments);
   }
   return messages;
 }
@@ -133,7 +144,7 @@ function requiredMessages(model: Model, applications: readonly Application[]): R
  * the structure and every part pass, so that a rule never reads a broken part. Each broken rule adds a
  * failure with its name.
  */
-export function checkFunctions(model: Model, applications: readonly Application[]): string {
+function checkFunctions(model: Model, applications: readonly Application[]): string {
   const rulesOf = new Map<string, Application[]>();
   for (const application of applications) {
     if (application.place.kind !== 'definition') continue;
@@ -161,16 +172,28 @@ export function checkFunctions(model: Model, applications: readonly Application[
       const failure = `{ failures.push({ definition: ${JSON.stringify(name)}, rule: 'variant', path, failure_message: ${JSON.stringify(`Must have ${definition.tag}: one of ${Object.keys(variants).join(', ')}`)} }); return false; }`;
       body.push(`  const variant = $isObject(value) ? value[${JSON.stringify(definition.tag)}] : undefined;`);
       body.push('  switch (variant) {');
-      for (const [value, variant] of Object.entries(variants)) body.push(`    case ${JSON.stringify(value)}: if (!check_${variant}(value, path, failures)) return false; break;`);
+      for (const [value, variant] of Object.entries(variants))
+        body.push(`    case ${JSON.stringify(value)}: if (!check_${variant}(value, path, failures)) return false; break;`);
       body.push(`    default: ${failure}`);
       body.push('  }');
     } else if (definition.base === 'union') {
       // A union of base types: the JSON type of the value names the variant whose check runs.
-      const of = (base: string): string => (base === 'array' ? 'Array.isArray(value)' : base === 'object' || base === 'map' ? '$isObject(value)' : base === 'integer' || base === 'number' ? "typeof value === 'number'" : base === 'boolean' ? "typeof value === 'boolean'" : "typeof value === 'string'");
+      const of = (base: string): string =>
+        base === 'array'
+          ? 'Array.isArray(value)'
+          : base === 'object' || base === 'map'
+            ? '$isObject(value)'
+            : base === 'integer' || base === 'number'
+              ? "typeof value === 'number'"
+              : base === 'boolean'
+                ? "typeof value === 'boolean'"
+                : "typeof value === 'string'";
       const names = variantsOf(definition);
       const branches = names.map((v) => `${of(model.definitions[v]!.base)} ? check_${v}(value, path, failures)`);
       const kinds = names.map((v) => model.definitions[v]!.base);
-      body.push(`  const ok = ${branches.join(' : ')} : (failures.push({ definition: ${JSON.stringify(name)}, rule: 'type', path, failure_message: ${JSON.stringify(`Must be one of: ${kinds.join(', ')}`)} }), false);`);
+      body.push(
+        `  const ok = ${branches.join(' : ')} : (failures.push({ definition: ${JSON.stringify(name)}, rule: 'type', path, failure_message: ${JSON.stringify(`Must be one of: ${kinds.join(', ')}`)} }), false);`,
+      );
       body.push('  if (!ok) return false;');
     } else if (definition.base === 'map') {
       body.push(`  if (!$isObject(value)) ${typeFailure('Must be a map')}`);
@@ -193,11 +216,14 @@ export function checkFunctions(model: Model, applications: readonly Application[
         const key = JSON.stringify(p);
         const read = `value[${key}]`;
         const check = `check_${propertyType(definition, p)}`;
-        if (requiredProperties.has(p)) body.push(`  if (${read} === undefined) missing = true;`, `  else if (!${check}(${read}, $at(path, ${key}), failures)) ok = false;`);
+        if (requiredProperties.has(p))
+          body.push(`  if (${read} === undefined) missing = true;`, `  else if (!${check}(${read}, $at(path, ${key}), failures)) ok = false;`);
         else body.push(`  if (${read} !== undefined && !${check}(${read}, $at(path, ${key}), failures)) ok = false;`);
       }
       const message = required[name] ?? 'Must have each required property';
-      body.push(`  if (missing) { failures.push({ definition: ${JSON.stringify(name)}, rule: 'required', path, failure_message: ${JSON.stringify(message)} }); ok = false; }`);
+      body.push(
+        `  if (missing) { failures.push({ definition: ${JSON.stringify(name)}, rule: 'required', path, failure_message: ${JSON.stringify(message)} }); ok = false; }`,
+      );
       body.push(
         `  for (const key of Object.keys(value)) if (!${JSON.stringify(properties)}.includes(key)) { failures.push({ definition: ${JSON.stringify(name)}, rule: 'properties', path: $at(path, key), failure_message: ${JSON.stringify(`Must be one of the properties of ${name}: ${properties.join(', ')}`)} }); ok = false; }`,
       );
@@ -215,7 +241,13 @@ export function checkFunctions(model: Model, applications: readonly Application[
     } else {
       body.push('  return true;');
     }
-    lines.push(`/** ${docText(definition.description)}${definition.deprecated ? ' @deprecated' : ''} */`, `function check_${name}(value: any, path: string, failures: Failure[]): boolean {`, ...body, '}', '');
+    lines.push(
+      `/** ${docText(definition.description)}${definition.deprecated ? ' @deprecated' : ''} */`,
+      `function check_${name}(value: any, path: string, failures: Failure[]): boolean {`,
+      ...body,
+      '}',
+      '',
+    );
   }
   return lines.join('\n');
 }
@@ -261,7 +293,12 @@ function types(model: Model, applications: readonly Application[]): string {
       case 'object': {
         const required = new Set<string>();
         for (const application of applications) {
-          if (application.place.kind === 'definition' && application.place.definition === definition.name && application.rule.name === 'required' && application.owner !== model) {
+          if (
+            application.place.kind === 'definition' &&
+            application.place.definition === definition.name &&
+            application.rule.name === 'required' &&
+            application.owner !== model
+          ) {
             for (const property of application.arguments['property_names'] as string[]) required.add(property);
           }
         }
@@ -288,7 +325,8 @@ function definitionsTable(model: Model, applications: readonly Application[]): s
     if (root.items) parts.push(`items: ${JSON.stringify(root.items)}`);
     if (root.values) parts.push(`values: ${JSON.stringify(root.values)}`);
     if (root.variants) parts.push(`variants: ${JSON.stringify(variantsOf(root))}`);
-    if (root.tag !== undefined && root.variants && !Array.isArray(root.variants)) parts.push(`tag: ${JSON.stringify(root.tag)}, tagged: ${JSON.stringify(root.variants)}`);
+    if (root.tag !== undefined && root.variants && !Array.isArray(root.variants))
+      parts.push(`tag: ${JSON.stringify(root.tag)}, tagged: ${JSON.stringify(root.variants)}`);
     if (root.properties) parts.push(`properties: ${JSON.stringify(root.properties)}`);
     if (root.propertyTypes) parts.push(`propertyTypes: ${JSON.stringify(root.propertyTypes)}`);
     const rules = applications.filter((a) => a.place.kind === 'definition' && a.place.definition === definition.name).map((a) => a.rule.name);
@@ -314,7 +352,9 @@ export interface GeneratedFile {
 
 /** The checks of a model as JavaScript, for the compiler: a check of each definition, by name. */
 export function checksModule(model: Model, applications: readonly Application[]): string {
-  const checks = `return { ${Object.keys(model.definitions).map((d) => `${d}: check_${d}`).join(', ')} };`;
+  const checks = `return { ${Object.keys(model.definitions)
+    .map((d) => `${d}: check_${d}`)
+    .join(', ')} };`;
   const functions = checkFunctions(model, applications);
   return ['(() => {', runtimeSource(functions), functions, checks, '})'].join('\n');
 }
@@ -324,11 +364,11 @@ export function checksModule(model: Model, applications: readonly Application[])
  * Text of the manifest, safe in a comment of the generated file: a description cannot close the comment,
  * which would let the rest of it run as code, and each of its lines keeps the comment's prefix.
  */
-export function docText(text: string): string {
+function docText(text: string): string {
   return text.replace(/\*\//g, '*\\/').replace(/\r?\n/g, '\n * ');
 }
 
-export function header(source: string, fingerprint: string, urn: string): string {
+function header(source: string, fingerprint: string, urn: string): string {
   return [
     `// Generated by urn-forge from ${source.replace(/[\r\n]+/g, ' ')} (${urn}). Do not edit: change the manifest, then run urn-forge compile.`,
     `// fingerprint ${fingerprint}`,
@@ -338,7 +378,7 @@ export function header(source: string, fingerprint: string, urn: string): string
 }
 
 /** The part of the generated file for the definitions: types, checks, and `check`. */
-export function definitionsCode(model: Model, applications: readonly Application[]): string {
+function definitionsCode(model: Model, applications: readonly Application[]): string {
   const names = Object.keys(model.definitions);
   return [
     types(model, applications),
@@ -368,8 +408,6 @@ export function definitionsCode(model: Model, applications: readonly Application
   ].join('\n');
 }
 
-export { runtimeSource };
-
 /** The code of one use of a rule of an operation or an output, on its input and its output. */
 function operationRuleCode(application: Application, operation: string, indent: string): string {
   const names: Record<string, string> = { input: 'input', output: 'value' };
@@ -385,7 +423,7 @@ function operationRuleCode(application: Application, operation: string, indent: 
 }
 
 /** The part of the generated file for the operations: the core's type, and the harness that checks each call. */
-export function operationsCode(model: Model, applications: readonly Application[]): string {
+function operationsCode(model: Model, applications: readonly Application[]): string {
   const operations = Object.values(model.operations);
   const lines: string[] = [
     `/** What an operation answers: one of its outputs, by name, and its value. */`,
@@ -413,14 +451,16 @@ export function operationsCode(model: Model, applications: readonly Application[
   lines.push(`/** Each operation: its URN, its input, and its outputs. */`, `export const Operations = {`);
   for (const operation of operations) {
     const urn = JSON.stringify(partUrn(model.header, 'operation', operation.name));
-    lines.push(`  ${operation.name}: { urn: ${urn}, input: ${JSON.stringify(operation.input)}, outputs: ${JSON.stringify(operation.outputs.map((o) => o.object))} },`);
+    lines.push(
+      `  ${operation.name}: { urn: ${urn}, input: ${JSON.stringify(operation.input)}, outputs: ${JSON.stringify(operation.outputs.map((o) => o.object))} },`,
+    );
   }
   lines.push('} as const;', '', `/** The name of an operation. */`, `export type OperationName = keyof typeof Operations;`, '');
 
   // The rules of each operation: those of the output that came back, then the operation's own.
   lines.push(`const OPERATION_RULES: Readonly<Record<OperationName, (input: any, output: string, value: any, failures: Failure[]) => boolean>> = {`);
   for (const operation of operations) {
-    lines.push(`  ${operation.name}: (input, output, value, failures) => {`);
+    const at = lines.length;
     lines.push('    let ok = true;');
     const byOutput = operation.outputs.map((o) => ({
       object: o.object,
@@ -440,6 +480,10 @@ export function operationsCode(model: Model, applications: readonly Application[
       lines.push(operationRuleCode(application, operation.name, '    '));
     }
     lines.push('    return ok;', '  },');
+    // A parameter that the rules of the operation do not read starts with _, for noUnusedParameters in a project.
+    const body = lines.slice(at).join('\n');
+    const parameters = ['input', 'output', 'value', 'failures'].map((p) => (new RegExp(`\\b${p}\\b`).test(body) ? p : `_${p}`));
+    lines.splice(at, 0, `  ${operation.name}: (${parameters.join(', ')}) => {`);
   }
   lines.push('};', '');
 

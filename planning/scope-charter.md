@@ -2,15 +2,22 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-urn-forge grew one plan at a time: primitives, structure, invariants, Postgres, lifecycle, events, gate 2, date arithmetic, `reportOn`, formula cells, the store file. Four blind trials then built four domains with it, and each found where urn-forge stops. Each time, the answer was decided for one case. This charter decides the line once: what urn-forge is responsible for, what belongs to the code around it, and the test that a new idea must pass.
+urn-forge grew one plan at a time: primitives, structure, invariants, Postgres, lifecycle, events, gate 2, date arithmetic, `reportOn`, formula cells, the store file.
+Four blind trials then built four domains with it, and each found where urn-forge stops.
+Each time, the answer was decided for one case.
+This charter decides the line once: what urn-forge is responsible for, what belongs to the code around it, and the test that a new idea must pass.
 
-The page [Scope](../docs/explanation/the-contract.md) today compares urn-forge with specification v1.1, and lists what urn-forge does not have "at this time". That reads as a list of work to do. Some of it is work that urn-forge should never do.
+The page [Scope](../docs/explanation/the-contract.md) today compares urn-forge with specification v1.1, and lists what urn-forge does not have "at this time".
+That reads as a list of work to do.
+Some of it is work that urn-forge should never do.
 
 ## The purpose, in one sentence
 
 **urn-forge makes the contract of a domain explicit, generates the code that enforces it at each boundary, and proves that the code and the scenarios agree with it.**
 
-It is a contract tool, not a runtime and not a framework. It writes files and gives a verdict. It never connects to a database, a network or a clock.
+It is a contract tool, not a runtime and not a framework.
+It writes files and gives a verdict.
+It never connects to a database, a network or a clock.
 
 ## The model
 
@@ -41,14 +48,20 @@ It is a contract tool, not a runtime and not a framework. It writes files and gi
 
 **In:** the purpose, the model, the test, the out-of-scope list, the verdicts on the open ideas, and the rewrite of the Scope page, the home page and the README.
 
-**Out:** any change to the code. Each verdict of decision 5 that says "in" is a plan of its own, when a domain needs it.
+**Out:** any change to the code.
+Each verdict of decision 5 that says "in" is a plan of its own, when a domain needs it.
 
 ## Build order
 
-- [ ] **1. Agree this charter.** *Check:* each decision confirmed or changed.
-- [ ] **2. The pages.** The new Scope page, the comparison with v1.1 in Departures, the home page, the README, and the links from the how-tos at the edges. *Check:* the docs build; each "out" item of the Scope page names its owner and a page or pattern; no row of the Scope page says "at this time" for an item that decision 3 puts out for good.
+- [ ] **1.
+Agree this charter.** *Check:* each decision confirmed or changed.
+- [ ] **2.
+The pages.** The new Scope page, the comparison with v1.1 in Departures, the home page, the README, and the links from the how-tos at the edges. *Check:* the docs build; each "out" item of the Scope page names its owner and a page or pattern; no row of the Scope page says "at this time" for an item that decision 3 puts out for good.
 
 ## Risks
 
-- **A line drawn too tight.** A team may need one of the out items. Decision 9 lets the line move, with a reason. Decision 6 keeps urn-forge helpful at each edge.
-- **A line drawn too loose.** "In, when a domain needs them" can turn into "in". Each such item still needs its own plan and the test of decision 2.
+- **A line drawn too tight.** A team may need one of the out items.
+Decision 9 lets the line move, with a reason.
+Decision 6 keeps urn-forge helpful at each edge.
+- **A line drawn too loose.** "In, when a domain needs them" can turn into "in".
+Each such item still needs its own plan and the test of decision 2.

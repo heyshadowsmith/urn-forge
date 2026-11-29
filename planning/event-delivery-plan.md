@@ -2,7 +2,8 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [lists](./lists-plan.md), the corpus is at 45 of 143 promises (31.5%). D4, "the delivery of events", has 11 promises, and each contract has two of the same kind:
+After [lists](./lists-plan.md), the corpus is at 45 of 143 promises (31.5%).
+D4, "the delivery of events", has 11 promises, and each contract has two of the same kind:
 
 | Group | Example | Promises |
 | --- | --- | --- |
@@ -11,9 +12,15 @@ After [lists](./lists-plan.md), the corpus is at 45 of 143 promises (31.5%). D4,
 
 Two promises of A2 have the same shape: "the published event carries that reason" (claims.P14) and "when the available count drops to 0, the service publishes StockDepleted" (inventory.P20).
 
-The [events plan](./events-plan.md) added events. Today `emits` lists the events that a handler *can* return, each zero times or more. Nothing states that a change publishes exactly one event, which values it carries, or how it reaches a consumer. Each core sets the event id to a constant, because a pure core cannot make a unique id. The publisher is the user's code, and urn-forge does not know of it.
+The [events plan](./events-plan.md) added events.
+Today `emits` lists the events that a handler *can* return, each zero times or more.
+Nothing states that a change publishes exactly one event, which values it carries, or how it reaches a consumer.
+Each core sets the event id to a constant, because a pure core cannot make a unique id.
+The publisher is the user's code, and urn-forge does not know of it.
 
-The roadmap said that D4 can only be stated and documented, because the delivery is the platform's. This plan does more: the Postgres extra already writes the changed record, so it can write the events in the same transaction (an outbox) and give them to a publisher in order. Then urn-forge generates the part that keeps each promise, and only the transport stays the user's.
+The roadmap said that D4 can only be stated and documented, because the delivery is the platform's.
+This plan does more: the Postgres extra already writes the changed record, so it can write the events in the same transaction (an outbox) and give them to a publisher in order.
+Then urn-forge generates the part that keeps each promise, and only the transport stays the user's.
 
 ## What changes for a user
 
@@ -66,8 +73,10 @@ for (const event of await nextEvents(db, 100)) { await send(event); await markPu
 
 - **In scope:** `emits` items with `when`; `event.` in `ensures`; `newEventId`; `delivery` on an event; the outbox table and the three store functions; gate 3; `diff`; the corpus promises below; and the docs.
 - **Out of scope:**
-  - The transport: a queue, a broker or a webhook. The docs show a publisher loop.
-  - Exactly-once delivery. Consumers drop duplicates by the id.
+  - The transport: a queue, a broker or a webhook.
+The docs show a publisher loop.
+  - Exactly-once delivery.
+Consumers drop duplicates by the id.
   - The time of an event from a clock (E2). `occurred_at` stays a value of the core.
   - The order of events across operations, such as "the cancellation is published before the refunds" (ticketing.P17), which also needs each ticket of the event to be refunded (a pairing).
 
@@ -85,11 +94,15 @@ for (const event of await nextEvents(db, 100)) { await send(event); await markPu
 | inventory.P19 | workaround | declared | `delivery` with `sequence` |
 | ticketing.P17 | workaround | workaround | out of scope |
 
-If each one passes the strict test, these 12 promises take the score from 45 to 57 of 143 (39.9%). The contract builders apply the same strict test as before. A promise that the outbox keeps is declared only when the contract uses the Postgres extra for it.
+If each one passes the strict test, these 12 promises take the score from 45 to 57 of 143 (39.9%).
+The contract builders apply the same strict test as before.
+A promise that the outbox keeps is declared only when the contract uses the Postgres extra for it.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/events`: a payment with `when` on two events, an `ensures` with `event.`, and `delivery` with `orderBy` and `sequence`. It also adds `tests/events.test.ts`, which runs the generated runtime and the generated store against PGlite: two events of one payment come back in order, a crash before `markPublished` gives the event again, and a duplicate id is refused. Each test is `it.fails` until its step is built.
+Step 0 adds `tests/fixtures/events`: a payment with `when` on two events, an `ensures` with `event.`, and `delivery` with `orderBy` and `sequence`.
+It also adds `tests/events.test.ts`, which runs the generated runtime and the generated store against PGlite: two events of one payment come back in order, a crash before `markPublished` gives the event again, and a duplicate id is refused.
+Each test is `it.fails` until its step is built.
 
 ## Build order
 
@@ -122,6 +135,9 @@ Each must turn CI red:
 
 ## Risks
 
-- **A promise that the code does not keep.** The transport is the user's. The docs state what the outbox keeps (no lost event, order per key, unique ids) and what the user's publisher must do (send, then `markPublished`).
-- **The outbox and other stores.** Only Postgres gets an outbox. A domain without the Postgres extra can declare `delivery`, but then nothing generated keeps it, and such a corpus promise stays a workaround.
-- **A slow outbox.** `nextEvents` reads by an index on the order key and the sequence. A large backlog is the user's to watch.
+- **A promise that the code does not keep.** The transport is the user's.
+The docs state what the outbox keeps (no lost event, order per key, unique ids) and what the user's publisher must do (send, then `markPublished`).
+- **The outbox and other stores.** Only Postgres gets an outbox.
+A domain without the Postgres extra can declare `delivery`, but then nothing generated keeps it, and such a corpus promise stays a workaround.
+- **A slow outbox.** `nextEvents` reads by an index on the order key and the sequence.
+A large backlog is the user's to watch.

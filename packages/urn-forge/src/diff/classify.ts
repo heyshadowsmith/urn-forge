@@ -15,7 +15,7 @@ import { variantsOf, type Model } from '../model.js';
 import type { Application } from '../rules.js';
 import { domainUrn, partUrn } from '../urn.js';
 
-export type ChangeClass = 'breaking' | 'compatible';
+type ChangeClass = 'breaking' | 'compatible';
 
 export interface Change {
   readonly class: ChangeClass;
@@ -32,7 +32,7 @@ export interface Side {
 type Direction = 'narrower' | 'wider' | 'both' | 'same';
 
 /** The definitions that callers send (input) and receive (output), through properties, items and types. */
-export function sides(model: Model): { readonly sent: ReadonlySet<string>; readonly received: ReadonlySet<string> } {
+function sides(model: Model): { readonly sent: ReadonlySet<string>; readonly received: ReadonlySet<string> } {
   const reach = (roots: readonly string[]): Set<string> => {
     const seen = new Set<string>();
     const visit = (name: string): void => {
@@ -59,7 +59,7 @@ function largerParameter(expr: Expr, parameter: string): 'narrower' | 'wider' | 
   if (expr.kind !== 'binary' || !['<', '<=', '>', '>='].includes(expr.op)) return undefined;
   const isParameter = (e: Expr): boolean => e.kind === 'name' && e.name === parameter;
   const isValue = (e: Expr): boolean =>
-    (e.kind === 'name' && e.name === 'self') || (e.kind === 'call' && e.fn === 'size' && ((e.target ?? e.args[0])?.kind === 'name'));
+    (e.kind === 'name' && e.name === 'self') || (e.kind === 'call' && e.fn === 'size' && (e.target ?? e.args[0])?.kind === 'name');
   // Written as `value op parameter`: a larger parameter is narrower for >= and >, wider for <= and <.
   const op = isValue(expr.left) && isParameter(expr.right) ? expr.op : isParameter(expr.left) && isValue(expr.right) ? flip(expr.op) : undefined;
   if (!op) return undefined;
@@ -132,8 +132,10 @@ export function classify(old: Side, next: Side): Change[] {
 
   const a = old.model.header;
   const b = next.model.header;
-  if (a.namespace !== b.namespace || a.domain !== b.domain) add('breaking', domain, `the contract is now ${b.namespace}:${b.domain}, not ${a.namespace}:${a.domain}`);
-  if (!a.compatibility && b.compatibility) add('compatible', domain, 'callers now promise to ignore what they do not know: compatibility callers: ignore-unknown');
+  if (a.namespace !== b.namespace || a.domain !== b.domain)
+    add('breaking', domain, `the contract is now ${b.namespace}:${b.domain}, not ${a.namespace}:${a.domain}`);
+  if (!a.compatibility && b.compatibility)
+    add('compatible', domain, 'callers now promise to ignore what they do not know: compatibility callers: ignore-unknown');
   if (a.compatibility && !b.compatibility) add('breaking', domain, 'callers no longer promise to ignore what they do not know');
 
   const oldSides = sides(old.model);
@@ -176,8 +178,10 @@ export function classify(old: Side, next: Side): Change[] {
     for (const v of newVariants.filter((x) => !oldVariants.includes(x))) add(used ? 'breaking' : 'compatible', place, `the variant ${v} is new`);
     for (const v of oldVariants.filter((x) => !newVariants.includes(x))) add(used ? 'breaking' : 'compatible', place, `the variant ${v} is removed`);
     if (before.tag !== after.tag) add(used ? 'breaking' : 'compatible', place, `the tag is now ${after.tag ?? 'none'}, not ${before.tag ?? 'none'}`);
-    if (before.keys !== after.keys) add(used ? 'breaking' : 'compatible', place, `the keys are now ${after.keys ?? 'any string'}, not ${before.keys ?? 'any string'}`);
-    if (before.identifier !== after.identifier) add(used ? 'breaking' : 'compatible', place, `the identifier is now ${after.identifier ?? 'none'}, not ${before.identifier ?? 'none'}`);
+    if (before.keys !== after.keys)
+      add(used ? 'breaking' : 'compatible', place, `the keys are now ${after.keys ?? 'any string'}, not ${before.keys ?? 'any string'}`);
+    if (before.identifier !== after.identifier)
+      add(used ? 'breaking' : 'compatible', place, `the identifier is now ${after.identifier ?? 'none'}, not ${before.identifier ?? 'none'}`);
     if (!before.deprecated && after.deprecated) add('compatible', place, 'the definition is deprecated');
     const oldProps = before.properties ?? [];
     const newProps = after.properties ?? [];
@@ -187,7 +191,11 @@ export function classify(old: Side, next: Side): Change[] {
     }
     for (const property of oldProps.filter((p) => !newProps.includes(p))) add(used ? 'breaking' : 'compatible', place, `the property ${property} is removed`);
     for (const property of newProps.filter((p) => oldProps.includes(p) && propertyType(before, p) !== propertyType(after, p))) {
-      add(used ? 'breaking' : 'compatible', place, `the property ${property} is now of ${propertyType(after, property)}, not ${propertyType(before, property)}`);
+      add(
+        used ? 'breaking' : 'compatible',
+        place,
+        `the property ${property} is now of ${propertyType(after, property)}, not ${propertyType(before, property)}`,
+      );
     }
   }
 
@@ -213,10 +221,15 @@ export function classify(old: Side, next: Side): Change[] {
         const direction = argumentDirection(application, previous.arguments[parameter], application.arguments[parameter]);
         if (direction === 'same') continue;
         const what = direction === 'narrower' ? 'it accepts less' : direction === 'wider' ? 'it accepts more' : 'it accepts other values';
-        add(verdict(direction, sent, received, ignoreUnknown), place, `${rule} is now ${JSON.stringify(application.arguments[parameter])}, not ${JSON.stringify(previous.arguments[parameter])}: ${what}`);
+        add(
+          verdict(direction, sent, received, ignoreUnknown),
+          place,
+          `${rule} is now ${JSON.stringify(application.arguments[parameter])}, not ${JSON.stringify(previous.arguments[parameter])}: ${what}`,
+        );
       }
     }
-    for (const rule of before.keys()) if (!after.has(rule)) add(verdict('wider', sent, received, ignoreUnknown), place, `the rule ${rule} is removed: it accepts more`);
+    for (const rule of before.keys())
+      if (!after.has(rule)) add(verdict('wider', sent, received, ignoreUnknown), place, `the rule ${rule} is removed: it accepts more`);
   }
 
   // Operations.
@@ -244,7 +257,13 @@ export function classify(old: Side, next: Side): Change[] {
 
   // Rules of operations and outputs: a new one promises more (compatible), a removed one promises less.
   const operationRules = (side: Side) =>
-    rulesOf(side, (app) => (app.place.kind === 'output' ? `operations.${app.place.operation}.${app.place.object}` : app.place.kind === 'operation' ? `operations.${app.place.operation}` : undefined));
+    rulesOf(side, (app) =>
+      app.place.kind === 'output'
+        ? `operations.${app.place.operation}.${app.place.object}`
+        : app.place.kind === 'operation'
+          ? `operations.${app.place.operation}`
+          : undefined,
+    );
   const oldOperationRules = operationRules(old);
   const newOperationRules = operationRules(next);
   for (const key of new Set([...oldOperationRules.keys(), ...newOperationRules.keys()])) {

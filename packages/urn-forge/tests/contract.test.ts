@@ -43,7 +43,10 @@ async function before(argv: string[]): Promise<{ code: number; out: string; err:
 describe('gate 2 through a symlink', () => {
   it('counts each file once, as through its real path', async () => {
     const dir = copy();
-    writeFileSync(join(dir, 'urn-forge.config.ts'), `import { defineConfig } from '${join(SRC, 'config.js')}';\n\nexport default defineConfig({\n  tsconfig: '${TSCONFIG}',\n  shell: ['.'],\n  domains: [{ out: 'generated', core: 'core.ts' }],\n});\n`);
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      `import { defineConfig } from '${join(SRC, 'config.js')}';\n\nexport default defineConfig({\n  tsconfig: '${TSCONFIG}',\n  shell: ['.'],\n  domains: [{ out: 'generated', core: 'core.ts' }],\n});\n`,
+    );
     const link = join(mkdtempSync(join(tmpdir(), 'urn-forge-link-')), 'project');
     dirs.push(join(link, '..'));
     symlinkSync(dir, link);
@@ -74,7 +77,10 @@ describe('the messages of a wrong command line', () => {
   it('writes the usage problem as JSON before a command is known, with --format json', async () => {
     const r = await before(['verfy', '--format', 'json']);
     expect(r.code).toBe(2);
-    expect(JSON.parse(r.out)).toEqual({ ok: false, problems: [{ code: 'usage', severity: 'error', message: 'unknown command verfy', fix: expect.stringMatching(/^Run urn-forge --help/) }] });
+    expect(JSON.parse(r.out)).toEqual({
+      ok: false,
+      problems: [{ code: 'usage', severity: 'error', message: 'unknown command verfy', fix: expect.stringMatching(/^Run urn-forge --help/) }],
+    });
   });
 });
 
@@ -90,7 +96,11 @@ describe('the report of init', () => {
     expect(report.files.at(-1)).toEqual({ status: 'wrote', path: 'package.json' });
     const again = await run(dir, ['init', '--format', 'json']);
     expect(again.code).toBe(1);
-    expect(JSON.parse(again.out)).toMatchObject({ ok: false, files: [], problems: [{ code: 'init-conflict', fix: expect.stringMatching(/^Run init in a folder/) }] });
+    expect(JSON.parse(again.out)).toMatchObject({
+      ok: false,
+      files: [],
+      problems: [{ code: 'init-conflict', fix: expect.stringMatching(/^Run init in a folder/) }],
+    });
   });
 });
 

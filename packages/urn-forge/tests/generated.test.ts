@@ -57,11 +57,15 @@ describe('check', () => {
 
   it('gives the required rule first, and no other rule of the object after it', () => {
     const { reference: _, ...noReference } = booking;
-    expect(breaks('booking', { ...noReference, party_size: 8 })).toEqual(['required at (the value): Must have reference, party_size, state, starts_at, ends_at, contact']);
+    expect(breaks('booking', { ...noReference, party_size: 8 })).toEqual([
+      'required at (the value): Must have reference, party_size, state, starts_at, ends_at, contact',
+    ]);
   });
 
   it('breaks a rule that cannot give a result, such as timestamp() of a time that does not exist', () => {
-    expect(breaks('booking', { ...booking, starts_at: '2026-02-30T19:00:00Z' })).toEqual(['ends_after_start at (the value): A booking lasts more than 30 minutes']);
+    expect(breaks('booking', { ...booking, starts_at: '2026-02-30T19:00:00Z' })).toEqual([
+      'ends_after_start at (the value): A booking lasts more than 30 minutes',
+    ]);
   });
 
   it('checks a definition named as a type with the rules of that definition', () => {
@@ -111,7 +115,9 @@ describe('runOperation', () => {
   });
 
   it('reports an answer that breaks a rule of its output as a contract violation', () => {
-    const wrong = { seat_booking: ({ stored_booking }) => ({ output: 'booking' as const, value: { ...stored_booking, state: 'seated' as const, party_size: 5 } }) } satisfies DomainCore;
+    const wrong = {
+      seat_booking: ({ stored_booking }) => ({ output: 'booking' as const, value: { ...stored_booking, state: 'seated' as const, party_size: 5 } }),
+    } satisfies DomainCore;
     expect(runOperation(wrong, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking })).toEqual({
       ok: false,
       domain: 'urn:demo:booking',
@@ -122,7 +128,9 @@ describe('runOperation', () => {
   });
 
   it('reports a refusal for a confirmed booking as a contract violation', () => {
-    const refuses = { seat_booking: ({ reference }) => ({ output: 'invalid_state' as const, value: { reference, state: 'confirmed' as const } }) } satisfies DomainCore;
+    const refuses = {
+      seat_booking: ({ reference }) => ({ output: 'invalid_state' as const, value: { reference, state: 'confirmed' as const } }),
+    } satisfies DomainCore;
     const result = runOperation(refuses, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking });
     expect(result.ok === false && result.failures.map((f) => f.rule)).toEqual(['was_not_confirmed']);
   });
@@ -133,7 +141,9 @@ describe('runOperation', () => {
       kind: 'ContractViolation',
       failures: [{ rule: 'output', failure_message: 'Must answer one of the outputs of seat_booking: booking, invalid_state' }],
     });
-    const broken = { seat_booking: ({ stored_booking }) => ({ output: 'booking' as const, value: { ...stored_booking, state: 'seated' as const, party_size: 0 } }) } satisfies DomainCore;
+    const broken = {
+      seat_booking: ({ stored_booking }) => ({ output: 'booking' as const, value: { ...stored_booking, state: 'seated' as const, party_size: 0 } }),
+    } satisfies DomainCore;
     expect(runOperation(broken, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking })).toMatchObject({
       kind: 'ContractViolation',
       failures: [{ definition: 'party_size', rule: 'minimum', path: 'output.party_size' }],

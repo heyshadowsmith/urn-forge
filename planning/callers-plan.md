@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [event delivery](./event-delivery-plan.md), the corpus is at 52 of 143 promises (36.4%). D2, "who can call", has 10 promises. Eight of them have one shape: **only a caller of some kind may call an operation, often only on the records that it owns.**
+After [event delivery](./event-delivery-plan.md), the corpus is at 52 of 143 promises (36.4%).
+D2, "who can call", has 10 promises.
+Eight of them have one shape: **only a caller of some kind may call an operation, often only on the records that it owns.**
 
 | Group | Example | Promises |
 | --- | --- | --- |
@@ -11,7 +13,8 @@ After [event delivery](./event-delivery-plan.md), the corpus is at 52 of 143 pro
 | A role and the time | "Can be marked NO_SHOW only by restaurant staff and only from 15 minutes after its start time" (bookings.P16) | bookings.P16: also needs the current time (E2) |
 | Not about the caller | "Every refusal answer carries exactly one error code from …" (inventory.P09) | inventory.P09 |
 
-Today a contract can declare a `forbidden` error, and the core decides when to answer it. The core gets no caller, so most cores have no such rule, and nothing outside the core knows who may call.
+Today a contract can declare a `forbidden` error, and the core decides when to answer it.
+The core gets no caller, so most cores have no such rule, and nothing outside the core knows who may call.
 
 This plan separates two jobs. **Authentication** (who the caller is: a token, a key, a session) stays in the shell. **Authorization** (what that caller may do) moves into the manifest, as rules that the runtime checks before the handler runs.
 
@@ -93,7 +96,8 @@ Scenario: A manager cannot approve their own claim
 
 - **In scope:** `caller` in the header; `callers` and `reads` on an operation; `caller.` in the rule language; the runtime check; the Gherkin step `Given the caller is:`; gate 3; `diff`; the corpus promises below; and the docs.
 - **Out of scope:**
-  - Authentication: tokens, keys, sessions. The shell's.
+  - Authentication: tokens, keys, sessions.
+The shell's.
   - Filters on lists (decision 10).
   - Membership in a list, such as "staff assigned to the event" when the caller holds a list of events.
   - Rules on the current time (E2), such as "from 15 minutes after its start time" (bookings.P16).
@@ -113,11 +117,13 @@ Scenario: A manager cannot approve their own claim
 | bookings.P16 | workaround | workaround | needs the current time (E2) |
 | inventory.P09 | workaround | workaround | not about the caller |
 
-If each one passes the strict test, these 7 promises take the score from 52 to 59 of 143 (41.3%). The contract builders apply the same strict test as before.
+If each one passes the strict test, these 7 promises take the score from 52 to 59 of 143 (41.3%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/callers`: a claim with a caller entity, an approve operation with an ownership rule, a read operation with `reads` and three alternatives, and an operation with `allow: any`. It also adds `tests/callers.test.ts`, which runs the generated runtime.
+Step 0 adds `tests/fixtures/callers`: a claim with a caller entity, an approve operation with an ownership rule, a read operation with `reads` and three alternatives, and an operation with `allow: any`.
+It also adds `tests/callers.test.ts`, which runs the generated runtime.
 
 ## Build order
 
@@ -150,6 +156,10 @@ Each must turn CI red:
 
 ## Risks
 
-- **A shell that passes the wrong caller.** urn-forge cannot know that the caller is the one that the token names. The docs put authentication in the shell, with its tests.
-- **Rules that leak.** A refusal filled from the record can show its values. The check runs before the state and before `requires`, and `otherwise` names the error that the caller sees.
-- **A domain with several kinds of caller,** such as a user and a system. One caller entity with a `role`, and optional fields for each kind, covers the corpus. A union of caller shapes waits for a promise that needs it.
+- **A shell that passes the wrong caller.** urn-forge cannot know that the caller is the one that the token names.
+The docs put authentication in the shell, with its tests.
+- **Rules that leak.** A refusal filled from the record can show its values.
+The check runs before the state and before `requires`, and `otherwise` names the error that the caller sees.
+- **A domain with several kinds of caller,** such as a user and a system.
+One caller entity with a `role`, and optional fields for each kind, covers the corpus.
+A union of caller shapes waits for a promise that needs it.

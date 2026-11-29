@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [states and moves](./states-plan.md), the corpus is at 34 of 143 promises (23.8%). The hole with the most promises is A2, "rules between the request and the answer", with 19. Its promises fall into five groups:
+After [states and moves](./states-plan.md), the corpus is at 34 of 143 promises (23.8%).
+The hole with the most promises is A2, "rules between the request and the answer", with 19.
+Its promises fall into five groups:
 
 | Group | Example | Promises |
 | --- | --- | --- |
@@ -12,7 +14,12 @@ After [states and moves](./states-plan.md), the corpus is at 34 of 143 promises 
 | A list of the answer tied to a list of the request | "One line per requested line, with the same SKU" (inventory.P10) | inventory.P08, P10, P22, ticketing.P08, bookings.P12 |
 | A part that the shell keeps | the codes of an input rejection, "a refusal changes nothing", the status 201 | claims.P13, subscriptions.P08, P09, and parts of others |
 
-The first three groups are one construct: **conditions on an operation**. A *requires* rule must hold before the handler runs; when it does not, the runtime answers a declared error. An *ensures* rule must hold for the answer; when it does not, the core has a bug. Both read the request (`input.`), the record that the operation changes (`current.`, from [states](./states-plan.md)), and, for ensures, the answer (`output.`). The roadmap allowed `input.` and `output.` in the rule language (decision 8). The fourth group needs rules over lists (A1), and the fifth is not contract.
+The first three groups are one construct: **conditions on an operation**.
+A *requires* rule must hold before the handler runs; when it does not, the runtime answers a declared error.
+An *ensures* rule must hold for the answer; when it does not, the core has a bug.
+Both read the request (`input.`), the record that the operation changes (`current.`, from [states](./states-plan.md)), and, for ensures, the answer (`output.`).
+The roadmap allowed `input.` and `output.` in the rule language (decision 8).
+The fourth group needs rules over lists (A1), and the fifth is not contract.
 
 Today a corpus core holds each of these rules, and nothing outside the core knows them.
 
@@ -43,7 +50,8 @@ claim.operation.submit_claim:
   errors: [claim.error.invalid_state, claim.error.version_conflict]
 ```
 
-`executeOperation` checks the `requires` rules in order, after the input parses and after the state of `changes`, and answers the `otherwise` of the first that does not hold, without a call of the handler. It checks the `ensures` rules on a success, after the output parses; one that does not hold is a `ContractViolation` that names the rule.
+`executeOperation` checks the `requires` rules in order, after the input parses and after the state of `changes`, and answers the `otherwise` of the first that does not hold, without a call of the handler.
+It checks the `ensures` rules on a success, after the output parses; one that does not hold is a `ContractViolation` that names the rule.
 
 ## Decisions to confirm
 
@@ -80,11 +88,15 @@ claim.operation.submit_claim:
 | payments.P11: all refunds never exceed the captured amount, else amount_exceeds_captured | workaround | declared | `requires: current.refunded_amount + input.amount <= current.captured_amount` |
 | subscriptions.P11: at_period_end shows the new plan as scheduled and keeps the current plan | workaround | declared | an `ensures` over `input.proration`, `output.` and `current.` |
 
-These 6 promises take the score from 34 to 40 of 143 (28.0%). The contract builders may find more. They must apply the same strict test: the whole promise, shown by the scenarios.
+These 6 promises take the score from 34 to 40 of 143 (28.0%).
+The contract builders may find more.
+They must apply the same strict test: the whole promise, shown by the scenarios.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/conditions`: a booking with the two `requires` rules of bookings.P02 and P08, and a claim with a `changes`, a `requires` over `current.` and an `ensures` over `output.`. It also adds `tests/conditions.test.ts`, which runs the generated runtime. Each test is `it.fails` until its step is built.
+Step 0 adds `tests/fixtures/conditions`: a booking with the two `requires` rules of bookings.P02 and P08, and a claim with a `changes`, a `requires` over `current.` and an `ensures` over `output.`.
+It also adds `tests/conditions.test.ts`, which runs the generated runtime.
+Each test is `it.fails` until its step is built.
 
 ## Build order
 
@@ -116,6 +128,9 @@ Each must turn CI red:
 
 ## Risks
 
-- **The rule language becomes a programming language.** The plan adds three prefixes and nothing else. A rule that needs a loop or a function is out, by decision 8 of the roadmap.
-- **A rule that holds only in the core.** A writer can keep a rule in the core when a condition could state it. The corpus review checks each `workaround` comment for a rule that now fits.
-- **Fields that the record does not hold.** payments.P11 needs the refunded amount on the payment record. If a contract does not keep it, the promise stays a workaround, and the report says why.
+- **The rule language becomes a programming language.** The plan adds three prefixes and nothing else.
+A rule that needs a loop or a function is out, by decision 8 of the roadmap.
+- **A rule that holds only in the core.** A writer can keep a rule in the core when a condition could state it.
+The corpus review checks each `workaround` comment for a rule that now fits.
+- **Fields that the record does not hold.** payments.P11 needs the refunded amount on the payment record.
+If a contract does not keep it, the promise stays a workaround, and the report says why.

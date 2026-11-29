@@ -2,7 +2,8 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [idempotency](./idempotency-plan.md), the corpus is at 71 of 143 promises (49.7%). E4, "how the contract changes", has 6 promises, one in each contract:
+After [idempotency](./idempotency-plan.md), the corpus is at 71 of 143 promises (49.7%).
+E4, "how the contract changes", has 6 promises, one in each contract:
 
 | Promise | What may be added | Callers ignore unknown fields | Notice before removal |
 | --- | --- | --- | --- |
@@ -16,8 +17,12 @@ After [idempotency](./idempotency-plan.md), the corpus is at 71 of 143 promises 
 Each promise has three parts:
 
 1. **Within a major version, nothing is removed or renamed.** `urn-forge diff` already does this: on a stable manifest, a breaking change fails.
-2. **Some additions are allowed, because callers ignore what they do not know.** `diff` does not do this today. A new declared error, a new event and a new enum value in an answer widen what callers receive, so `diff` reports each as breaking. Four of the promises allow them.
-3. **A removal needs notice.** Today a lifecycle has `deprecated`, `sunsetDate` and `sunset`. Nothing states when the deprecation was announced, so nothing can check a minimum notice. Nothing states the notice for a major version.
+2. **Some additions are allowed, because callers ignore what they do not know.** `diff` does not do this today.
+A new declared error, a new event and a new enum value in an answer widen what callers receive, so `diff` reports each as breaking.
+Four of the promises allow them.
+3. **A removal needs notice.** Today a lifecycle has `deprecated`, `sunsetDate` and `sunset`.
+Nothing states when the deprecation was announced, so nothing can check a minimum notice.
+Nothing states the notice for a major version.
 
 ## What changes for a user
 
@@ -71,11 +76,14 @@ compatible  urn:…:claim:operation:submit_claim  the new declared error …: ca
 | inventory.P23 | not-declarable | declared: `callers: ignore-unknown` and `notice: 6 months` |
 | bookings.P24, payments.P24, subscriptions.P24, ticketing.P24 | not-declarable | workaround: the part within a major version is declared; the notice for a major version is not (decision 8) |
 
-If both pass the strict test, the score goes from 71 to 73 of 143 (51.0%). The four workarounds do not change the score. The contract builders apply the same strict test as before.
+If both pass the strict test, the score goes from 71 to 73 of 143 (51.0%).
+The four workarounds do not change the score.
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/compatibility`: a domain with `compatibility: { callers: ignore-unknown, notice: 6 months }` and a field that is deprecated with `deprecatedOn` and `sunsetDate`. It also adds `tests/compatibility.test.ts`, with:
+Step 0 adds `tests/fixtures/compatibility`: a domain with `compatibility: { callers: ignore-unknown, notice: 6 months }` and a field that is deprecated with `deprecatedOn` and `sunsetDate`.
+It also adds `tests/compatibility.test.ts`, with:
 
 - a pair of manifests for each `diff` rule of decisions 2 and 6;
 - a `short-notice` and an `early-sunset` case.
@@ -109,5 +117,7 @@ Each must turn CI red:
 
 ## Risks
 
-- **A caller that does not ignore unknown values.** urn-forge cannot know. With `callers: ignore-unknown`, the contract states the duty, and a new error code breaks only a caller that breaks it.
-- **Dates that are not true.** `deprecatedOn` is what the author writes. The CI diff job shows each new `deprecatedOn`, so a reviewer sees it in the pull request that announces it.
+- **A caller that does not ignore unknown values.** urn-forge cannot know.
+With `callers: ignore-unknown`, the contract states the duty, and a new error code breaks only a caller that breaks it.
+- **Dates that are not true.** `deprecatedOn` is what the author writes.
+The CI diff job shows each new `deprecatedOn`, so a reviewer sees it in the pull request that announces it.

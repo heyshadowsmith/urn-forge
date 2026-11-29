@@ -1,0 +1,52 @@
+{
+  "README.md": {
+    "ing-verb": 1,
+    "word-list": 2
+  },
+  "docs/index.md": {
+    "modal-verb": 1,
+    "word-list": 7
+  },
+  "docs/methodology.md": {
+    "modal-verb": 2,
+    "sentence-length": 5,
+    "word-list": 11
+  },
+  "docs/reference/cli.md": {
+    "about-quantity": 1,
+    "ing-verb": 3,
+    "modal-verb": 1,
+    "passive-instruction": 1,
+    "semicolon": 14,
+    "sentence-length": 9,
+    "word-list": 25
+  },
+  "docs/reference/manifest.md": {
+    "paragraph-length": 1,
+    "passive-instruction": 1,
+    "semicolon": 2,
+    "sentence-length": 3,
+    "word-list": 19
+  },
+  "docs/reference/syntax.md": {
+    "about-quantity": 1,
+    "noun-cluster": 1,
+    "semicolon": 12,
+    "sentence-length": 4,
+    "word-list": 16
+  },
+  "packages/urn-forge/AGENTS.md": {
+    "first-person": 1,
+    "modal-verb": 1,
+    "noun-cluster": 1,
+    "paragraph-length": 1,
+    "semicolon": 27,
+    "sentence-length": 6,
+    "word-list": 36
+  },
+  "packages/urn-forge/README.md": {
+    "semicolon": 2,
+    "sentence-length": 1,
+    "word-list": 3
+  }
+}

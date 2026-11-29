@@ -46,7 +46,18 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
   const table: DefinitionsTable = Object.fromEntries(
     Object.values(model.definitions).map((d) => {
       const root = model.definitions[d.root]!;
-      return [d.name, { base: d.base, ...(root.items ? { items: root.items } : {}), ...(root.properties ? { properties: root.properties } : {}), ...(root.propertyTypes ? { propertyTypes: root.propertyTypes } : {}), ...(root.tag !== undefined && root.variants && !Array.isArray(root.variants) ? { tag: root.tag, tagged: root.variants as Readonly<Record<string, string>> } : {}) }];
+      return [
+        d.name,
+        {
+          base: d.base,
+          ...(root.items ? { items: root.items } : {}),
+          ...(root.properties ? { properties: root.properties } : {}),
+          ...(root.propertyTypes ? { propertyTypes: root.propertyTypes } : {}),
+          ...(root.tag !== undefined && root.variants && !Array.isArray(root.variants)
+            ? { tag: root.tag, tagged: root.variants as Readonly<Record<string, string>> }
+            : {}),
+        },
+      ];
     }),
   );
   const reach = (value: unknown, name: string): void => {
@@ -75,11 +86,15 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
     }
   };
   const matches = (value: unknown, base: string | undefined): boolean =>
-    base === 'array' ? Array.isArray(value)
-    : base === 'object' || base === 'map' ? typeof value === 'object' && value !== null && !Array.isArray(value)
-    : base === 'integer' || base === 'number' ? typeof value === 'number'
-    : base === 'boolean' ? typeof value === 'boolean'
-    : typeof value === 'string';
+    base === 'array'
+      ? Array.isArray(value)
+      : base === 'object' || base === 'map'
+        ? typeof value === 'object' && value !== null && !Array.isArray(value)
+        : base === 'integer' || base === 'number'
+          ? typeof value === 'number'
+          : base === 'boolean'
+            ? typeof value === 'boolean'
+            : typeof value === 'string';
   /** The value of the table of a step, for the variants that it reaches; a table that does not read is no value. */
   const reachTable = (rows: readonly (readonly string[])[] | undefined, definition: string): void => {
     if (!rows) return;
@@ -164,7 +179,12 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
 
   for (const operation of Object.values(model.operations)) {
     if (!ran.has(operation.name)) {
-      problems.push({ code: 'uncovered-operation', severity: gap, file: 'features', message: `no scenario runs ${operation.name}; add one with When I run "${operation.name}" with:` });
+      problems.push({
+        code: 'uncovered-operation',
+        severity: gap,
+        file: 'features',
+        message: `no scenario runs ${operation.name}; add one with When I run "${operation.name}" with:`,
+      });
       continue;
     }
     for (const output of operation.outputs) {
@@ -207,5 +227,9 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
   const unique = new Map(problems.map((p) => [`${p.code} ${p.file} ${p.line ?? ''} ${p.message}`, p]));
   problems.splice(0, problems.length, ...unique.values());
   const operations = Object.keys(model.operations).length;
-  return gateOutcome(3, `${features.length} feature(s), ${scenarios} scenario(s), ${ran.size}/${operations} operation(s) run, ${broken.size} rule(s) broken`, problems);
+  return gateOutcome(
+    3,
+    `${features.length} feature(s), ${scenarios} scenario(s), ${ran.size}/${operations} operation(s) run, ${broken.size} rule(s) broken`,
+    problems,
+  );
 }

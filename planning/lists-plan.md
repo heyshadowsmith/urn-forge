@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [conditions](./conditions-plan.md), the corpus is at 40 of 143 promises (28.0%). A1, "rules between an entity and its list items", has 10 promises, and two of the last three plans moved promises into it. Its promises, and the list promises still in A2, need these constructs:
+After [conditions](./conditions-plan.md), the corpus is at 40 of 143 promises (28.0%).
+A1, "rules between an entity and its list items", has 10 promises, and two of the last three plans moved promises into it.
+Its promises, and the list promises still in A2, need these constructs:
 
 | Construct | Example | Promises that it moves | Promises that it does not move, and why |
 | --- | --- | --- | --- |
@@ -13,7 +15,10 @@ After [conditions](./conditions-plan.md), the corpus is at 40 of 143 promises (2
 | A rule on each item, with a value of the parent | "A line's expense date is never more than 90 days before the claim's submission date" (claims.P05) | none: the claim holds no submission date, which is the current time (E2) | claims.P05 |
 | A pairing of the items of two lists | "One answer line for each requested line, with the same SKU" (inventory.P10) | none in this plan | inventory.P08, P10, P22, ticketing.P08, P10 |
 
-This plan builds the first four. A rule on each item would move no promise of the corpus today, and a pairing of two lists is a larger construct; both wait for a promise that needs only them. The roadmap allowed paths, quantifiers, `count` and `sum` in the rule language (decision 8). This plan takes `sum` and a product, and keeps the rest out until the corpus needs it.
+This plan builds the first four.
+A rule on each item would move no promise of the corpus today, and a pairing of two lists is a larger construct; both wait for a promise that needs only them.
+The roadmap allowed paths, quantifiers, `count` and `sum` in the rule language (decision 8).
+This plan takes `sum` and a product, and keeps the rest out until the corpus needs it.
 
 ## What changes for a user
 
@@ -57,7 +62,8 @@ subscription.operation.change_plan:
 
 - **In scope:** `sum(… in …: …)`, `*`, `unique: [ … ]` on a list of embedded entities, `=` and `!=` between embedded entities; the Valibot schemas, the runtime and the Postgres schema for each; gate 3; `diff`; the six corpus promises; and the docs.
 - **Out of scope:**
-  - A rule on each item (`every`), and `count`. The corpus does not need them yet.
+  - A rule on each item (`every`), and `count`.
+The corpus does not need them yet.
   - A pairing of two lists.
   - Products of two decimals, and division.
   - A sum with a condition, such as "1 ticket for a seated line, the quantity for a standing line" (ticketing.P04).
@@ -73,11 +79,14 @@ subscription.operation.change_plan:
 | ticketing.P05: no seat twice in a hold or an order | not declarable | declared | `unique` over the three properties of a seat, on each list of seats |
 | subscriptions.P11: at_period_end keeps the current plan | workaround | declared | `ensures: … output.plan = current.plan` |
 
-These 6 promises take the score from 40 to 46 of 143 (32.2%). The contract builders apply the same strict test as before.
+These 6 promises take the score from 40 to 46 of 143 (32.2%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/lists`: a claim with lines and a total, a payment request with line items, a reservation request with `unique: [sku, location]`, and a plan that an operation must keep. It also adds `tests/lists.test.ts`, which runs the generated schemas and runtime. Each test is `it.fails` until its step is built.
+Step 0 adds `tests/fixtures/lists`: a claim with lines and a total, a payment request with line items, a reservation request with `unique: [sku, location]`, and a plan that an operation must keep.
+It also adds `tests/lists.test.ts`, which runs the generated schemas and runtime.
+Each test is `it.fails` until its step is built.
 
 ## Build order
 
@@ -111,4 +120,5 @@ Each must turn CI red:
 
 - **The rule language becomes a programming language.** The plan adds one aggregate and one operator, each because a promise of the corpus needs it. `every`, `count` and division wait for a promise.
 - **A total over a long list.** A sum over 10,000 items is cheap; the schema already bounds each list with `maxItems` where the contract does.
-- **Rounding.** `integer × decimal` and sums of decimals are exact, so there is nothing to round. A product of two decimals is out until a promise states its scale.
+- **Rounding.** `integer × decimal` and sums of decimals are exact, so there is nothing to round.
+A product of two decimals is out until a promise states its scale.

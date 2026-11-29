@@ -62,7 +62,9 @@ describe('a property with its own definition', () => {
     expect(failures({ address: '1 Main Street', weight: 3 })).toEqual([]);
     // An email address would break the pattern of address; a street address has no pattern.
     expect(failures({ address: 'ab', weight: 3 }).map((f) => [f.definition, f.rule, f.path])).toEqual([['street_address', 'minLength', 'address']]);
-    expect(failures({ address: '1 Main Street', weight: 3, contact: { address: 'no' } }).map((f) => [f.definition, f.rule, f.path])).toEqual([['address', 'pattern', 'contact.address']]);
+    expect(failures({ address: '1 Main Street', weight: 3, contact: { address: 'no' } }).map((f) => [f.definition, f.rule, f.path])).toEqual([
+      ['address', 'pattern', 'contact.address'],
+    ]);
   });
 
   it('has the type of its definition in a rule', () => {
@@ -73,9 +75,21 @@ describe('a property with its own definition', () => {
   it('is read from a table as a value of its definition', () => {
     const c = compiled();
     const table = Object.fromEntries(
-      Object.values(c.model!.definitions).map((d) => [d.name, { base: d.base, ...(d.properties ? { properties: d.properties } : {}), ...(d.propertyTypes ? { propertyTypes: d.propertyTypes } : {}) }]),
+      Object.values(c.model!.definitions).map((d) => [
+        d.name,
+        { base: d.base, ...(d.properties ? { properties: d.properties } : {}), ...(d.propertyTypes ? { propertyTypes: d.propertyTypes } : {}) },
+      ]),
     );
-    expect(tableValue([['address', 'weight', 'contact.address'], ['1 Main Street', '3', 'a@b']], 'parcel', table)).toEqual({ address: '1 Main Street', weight: 3, contact: { address: 'a@b' } });
+    expect(
+      tableValue(
+        [
+          ['address', 'weight', 'contact.address'],
+          ['1 Main Street', '3', 'a@b'],
+        ],
+        'parcel',
+        table,
+      ),
+    ).toEqual({ address: '1 Main Street', weight: 3, contact: { address: 'a@b' } });
   });
 
   it('names a definition of the manifest', () => {
@@ -91,6 +105,8 @@ describe('a property with its own definition', () => {
   it('is a change of a contract when its definition changes', () => {
     const old = compiled();
     const next = compiled('address');
-    expect(classify(old as never, next as never).map((c) => `${c.class}: ${c.message}`)).toContainEqual('compatible: the property address is now of address, not street_address');
+    expect(classify(old as never, next as never).map((c) => `${c.class}: ${c.message}`)).toContainEqual(
+      'compatible: the property address is now of address, not street_address',
+    );
   });
 });

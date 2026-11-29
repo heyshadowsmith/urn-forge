@@ -2,11 +2,15 @@
 
 Nov 25, 2026 · @Shadow Smith
 
-The [plan for coding agents](./coding-agents-plan.md) gave every agent plain files: an `AGENTS.md` in the project, a reference in the package, JSON output, and gate 5. This plan adds one file for Claude Code: a skill, `urn-forge`. It adds no command, no option and no manifest feature.
+The [plan for coding agents](./coding-agents-plan.md) gave every agent plain files: an `AGENTS.md` in the project, a reference in the package, JSON output, and gate 5.
+This plan adds one file for Claude Code: a skill, `urn-forge`.
+It adds no command, no option and no manifest feature.
 
 ## Why a skill, when `AGENTS.md` exists
 
-`AGENTS.md` is always in the context, so it must be short. It says what the project is and what not to do. A skill loads only when Claude Code works on the contract, so it can hold the procedure: the order of the steps, how to act on each code, and when to stop and ask a person.
+`AGENTS.md` is always in the context, so it must be short.
+It says what the project is and what not to do.
+A skill loads only when Claude Code works on the contract, so it can hold the procedure: the order of the steps, how to act on each code, and when to stop and ask a person.
 
 | File | Read by | Holds |
 | --- | --- | --- |
@@ -40,16 +44,21 @@ allowed-tools: Bash(npx urn-forge *) Bash(npx cucumber-js *)
 
 The body is a procedure in five parts:
 
-1. **Change the contract first.** Write the rule, the output or the operation in the manifest. Do not start in the core.
+1. **Change the contract first.** Write the rule, the output or the operation in the manifest.
+Do not start in the core.
 2. **Compile, then let the types lead.** Run `npx urn-forge compile --format json`, then write the core until gate 1 passes.
-3. **Write the scenarios.** Write one for each new operation, each output and each rule. Add one at each edge of a rule, because gate 3 does not ask for these.
-4. **Verify until green.** Run `npx urn-forge verify --format json`, then `npx cucumber-js`. Act on the first problem's `code` and `fix`. A table groups the codes by what to change: the manifest, the core, a scenario, or `compile`.
+3. **Write the scenarios.** Write one for each new operation, each output and each rule.
+Add one at each edge of a rule, because gate 3 does not ask for these.
+4. **Verify until green.** Run `npx urn-forge verify --format json`, then `npx cucumber-js`.
+Act on the first problem's `code` and `fix`.
+A table groups the codes by what to change: the manifest, the core, a scenario, or `compile`.
 5. **Stop and ask a person when:**
    - the only way to green removes or weakens a rule, an output or a scenario;
    - a change needs a new `version`;
    - a rule that the user asked for cannot be said in the CEL subset.
 
-For a fact, the skill points at `node_modules/urn-forge/AGENTS.md`. It does not copy the reference.
+For a fact, the skill points at `node_modules/urn-forge/AGENTS.md`.
+It does not copy the reference.
 
 ## Decisions to confirm
 
@@ -98,15 +107,27 @@ Each must turn CI red:
 
 ## Risks
 
-- **A description that does not trigger.** Claude loads the skill from its description. The description names the files and the failures that start the work. If it does not trigger, the user types `/urn-forge`. A later plan can measure this with evals.
-- **Two sources of the loop.** `AGENTS.md` and the skill both describe the loop. `AGENTS.md` keeps five lines; the skill adds the order, the code table and when to stop. The consistency test keeps the skill's names right.
+- **A description that does not trigger.** Claude loads the skill from its description.
+The description names the files and the failures that start the work.
+If it does not trigger, the user types `/urn-forge`.
+A later plan can measure this with evals.
+- **Two sources of the loop.** `AGENTS.md` and the skill both describe the loop. `AGENTS.md` keeps five lines; the skill adds the order, the code table and when to stop.
+The consistency test keeps the skill's names right.
 
 ## What was built
 
 Each step is one commit, and each commit is green.
 
-- **Step 1.** `skills/urn-forge/SKILL.md`, with the five parts of the plan. Its table assigns each of the 41 codes to the place to change. The consistency test checks two directions: each code that the skill names is in `CODES`, and each code in `CODES` is in the skill. A new code therefore needs a row in the skill. The second direction was not in the plan. Each path is checked in a project that `init` makes and `compile` builds, so `src/generated/` and `node_modules/urn-forge/AGENTS.md` are real paths.
-- **Step 2.** `init` copies the skill from the package, so there is one copy of the text. It keeps a skill that exists, and says to compare it with the package's skill. The tarball test checks that a project has the skill.
-- **Step 3.** A section "Give Claude Code the skill" in "Work with a coding agent". The tutorial's `init` output, the CLI reference and the package's reference name the skill.
+- **Step 1.** `skills/urn-forge/SKILL.md`, with the five parts of the plan.
+Its table assigns each of the 41 codes to the place to change.
+The consistency test checks two directions: each code that the skill names is in `CODES`, and each code in `CODES` is in the skill.
+A new code therefore needs a row in the skill.
+The second direction was not in the plan.
+Each path is checked in a project that `init` makes and `compile` builds, so `src/generated/` and `node_modules/urn-forge/AGENTS.md` are real paths.
+- **Step 2.** `init` copies the skill from the package, so there is one copy of the text.
+It keeps a skill that exists, and says to compare it with the package's skill.
+The tarball test checks that a project has the skill.
+- **Step 3.** A section "Give Claude Code the skill" in "Work with a coding agent".
+The tutorial's `init` output, the CLI reference and the package's reference name the skill.
 
 All three sabotages turned CI red: an option that the CLI does not have (`--fast`) and a code that `CODES` does not have failed the consistency test, and removing `skills` from `files` failed the tarball test at `init`.

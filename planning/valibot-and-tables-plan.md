@@ -4,8 +4,10 @@ Nov 24, 2026 · @Shadow Smith
 
 urn-forge 0.2.0 made two choices that the [redesign plan](./manifest-redesign-plan.md) did not make, and that this plan undoes:
 
-- **The generated file has no Valibot.** Each definition has a plain TypeScript check. It cannot plug into tRPC, form libraries, Hono or anything else that takes a Standard Schema.
-- **A list or an embedded object is a JSONB column.** The database does not check the rules of the values inside it. Only the harness checks them, and a write from other code can store any JSON.
+- **The generated file has no Valibot.** Each definition has a plain TypeScript check.
+It cannot plug into tRPC, form libraries, Hono or anything else that takes a Standard Schema.
+- **A list or an embedded object is a JSONB column.** The database does not check the rules of the values inside it.
+Only the harness checks them, and a write from other code can store any JSON.
 
 ## What changes for a user
 
@@ -87,6 +89,9 @@ Each must turn CI red:
 
 ## Risks
 
-- **Valibot's issues and the failures of 0.2.** Valibot reports a missing key and a wrong type in its own words. The generated code maps them to `required`, `type` and `properties`, and a test checks each.
-- **Wide tables.** An embedded object adds a column for each of its properties. That is the cost of a CHECK on each of them.
-- **An object with no required property.** When each of its columns is absent, the object reads back as absent, not as an empty object. The docs say so.
+- **Valibot's issues and the failures of 0.2.** Valibot reports a missing key and a wrong type in its own words.
+The generated code maps them to `required`, `type` and `properties`, and a test checks each.
+- **Wide tables.** An embedded object adds a column for each of its properties.
+That is the cost of a CHECK on each of them.
+- **An object with no required property.** When each of its columns is absent, the object reads back as absent, not as an empty object.
+The docs say so.

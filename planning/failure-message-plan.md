@@ -2,7 +2,11 @@
 
 Nov 27, 2026 · @Shadow Smith
 
-A rule has two texts: `description` and `message`. The name `message` does not say when the text is shown. This plan renames it `failure_message`, and gives each text one job. The name says when the text is shown, and it does not clash with `failures`, the list of `Failure` objects of a result. It is the first key of a manifest with two words, in the snake_case of the names of a manifest.
+A rule has two texts: `description` and `message`.
+The name `message` does not say when the text is shown.
+This plan renames it `failure_message`, and gives each text one job.
+The name says when the text is shown, and it does not clash with `failures`, the list of `Failure` objects of a result.
+It is the first key of a manifest with two words, in the snake_case of the names of a manifest.
 
 ```yaml
 was_confirmed:
@@ -15,7 +19,8 @@ was_confirmed:
 { "definition": "seat_booking", "rule": "was_confirmed", "path": "", "failure_message": "The booking was not confirmed" }
 ```
 
-A `success` text, and a list of the rules that allowed an answer, are not in this plan. They can come later, if something needs to show them.
+A `success` text, and a list of the rules that allowed an answer, are not in this plan.
+They can come later, if something needs to show them.
 
 ## Decisions to confirm
 
@@ -59,11 +64,18 @@ Each must turn CI red:
 
 ## Risks
 
-- **A breaking change to each manifest and to the shape of a failure.** urn-forge is 0.x. The error for `message` says what to write.
+- **A breaking change to each manifest and to the shape of a failure.** urn-forge is 0.x.
+The error for `message` says what to write.
 
 ## What was built
 
-- **Step 1.** The rename, everywhere at once: the reader, the model, the generator, the runtime, the steps, the argument checks of the compiler, the JSON Schema of the manifest, and the 470 rules of the repository. A rule with `message` gets `rules.<name>.message is now failure_message: rename the key`, and no other error for the key. Each domain, contract, fixture and snapshot compiles, verifies and passes its scenarios. Each committed generated file is current. Gate 5 passes for each contract against `main`, because a text is not what a rule accepts.
-- **Step 2.** The agent reference, the reference pages, the home page and the methodology say `failure_message`, and say that `description` is what the rule checks and why. The two rules whose `description` repeated the failure message (`large_party_pays_deposit` and `pending_only_for_bank_transfer`) now have a `description` that gives the reason. The skill and the starter's `AGENTS.md` did not name the key, so they did not change.
+- **Step 1.** The rename, everywhere at once: the reader, the model, the generator, the runtime, the steps, the argument checks of the compiler, the JSON Schema of the manifest, and the 470 rules of the repository.
+A rule with `message` gets `rules.<name>.message is now failure_message: rename the key`, and no other error for the key.
+Each domain, contract, fixture and snapshot compiles, verifies and passes its scenarios.
+Each committed generated file is current.
+Gate 5 passes for each contract against `main`, because a text is not what a rule accepts.
+- **Step 2.** The agent reference, the reference pages, the home page and the methodology say `failure_message`, and say that `description` is what the rule checks and why.
+The two rules whose `description` repeated the failure message (`large_party_pays_deposit` and `pending_only_for_bank_transfer`) now have a `description` that gives the reason.
+The skill and the starter's `AGENTS.md` did not name the key, so they did not change.
 
 Both sabotages turned CI red: `message` in a rule gives `manifest-shape`, and a failure with `message` fails the target test.

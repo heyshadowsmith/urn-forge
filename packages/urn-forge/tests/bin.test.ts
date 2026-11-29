@@ -113,7 +113,10 @@ describe('the binary', () => {
 describe('the findings of the plan', () => {
   finding.D1('fails verify when a shell path does not exist', () => {
     const dir = copy();
-    writeFileSync(join(dir, 'urn-forge.config.ts'), readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"));
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"),
+    );
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/missing-input/);
@@ -135,7 +138,10 @@ describe('the findings of the plan', () => {
     writeFileSync(join(dir, 'real-shell', 'shell.ts'), "import { core } from '../core.js';\n\nexport const seated = core.seat_booking;\n");
     mkdirSync(join(dir, 'outer'));
     symlinkSync('../real-shell', join(dir, 'outer', 'inner'));
-    writeFileSync(join(dir, 'urn-forge.config.ts'), readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['outer'],\n  domains:"));
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['outer'],\n  domains:"),
+    );
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/error  direct-call  /);
@@ -150,7 +156,10 @@ describe('the findings of the plan', () => {
     expect(init.err).toMatch(/^urn-forge init: --config is not an option of init; it is an option of compile and verify\n/);
     const json = bin(copy(), ['verify', '--format', 'json', '--namespace', 'zz']);
     expect(json.code).toBe(2);
-    expect(oneObject(json.out)).toMatchObject({ ok: false, problems: [{ code: 'usage', message: '--namespace is not an option of verify; it is an option of init' }] });
+    expect(oneObject(json.out)).toMatchObject({
+      ok: false,
+      problems: [{ code: 'usage', message: '--namespace is not an option of verify; it is an option of init' }],
+    });
   });
 
   finding.D3('reports a filesystem error as one JSON object, with exit 1 and no stack', () => {
@@ -211,7 +220,11 @@ const ergonomics = { A3: it, A9: it, A5: it, D8: it, A6: it, A4: it, A7: it, A10
 
 describe('the findings of the plan of ergonomics', () => {
   ergonomics.A3('prints the help of one command on stdout, with exit 0', () => {
-    for (const args of [['compile', '--help'], ['compile', '-h'], ['help', 'compile']]) {
+    for (const args of [
+      ['compile', '--help'],
+      ['compile', '-h'],
+      ['help', 'compile'],
+    ]) {
       const r = bin(empty(), args);
       expect([r.code, r.err], args.join(' ')).toEqual([0, '']);
       expect(r.out, args.join(' ')).toMatch(/^urn-forge compile /);
@@ -250,7 +263,7 @@ describe('the findings of the plan of ergonomics', () => {
   ergonomics.A6('says a usage error in one line, with the help of its command and the nearest option', () => {
     const r = bin(copy(), ['compile', '--manfest', 'x']);
     expect([r.code, r.out]).toEqual([2, '']);
-    expect(r.err).toBe("urn-forge compile: unknown option --manfest; did you mean --manifest?\nRun urn-forge compile --help for its options.\n");
+    expect(r.err).toBe('urn-forge compile: unknown option --manfest; did you mean --manifest?\nRun urn-forge compile --help for its options.\n');
     const short = bin(copy(), ['compile', '-c', 'x']);
     expect(short.err).toBe('urn-forge compile: unknown option -c\nRun urn-forge compile --help for its options.\n');
   });
@@ -260,7 +273,10 @@ describe('the findings of the plan of ergonomics', () => {
     const compile = bin(dir, ['compile']);
     expect([compile.code, compile.err]).toEqual([0, '']);
     expect(compile.out).toMatch(/warning  deprecated-use/);
-    writeFileSync(join(dir, 'urn-forge.config.ts'), readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"));
+    writeFileSync(
+      join(dir, 'urn-forge.config.ts'),
+      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"),
+    );
     const verify = bin(dir, ['verify']);
     expect([verify.code, verify.err]).toEqual([1, '']);
     expect(verify.out).toMatch(/^verify failed: gate 2$/m);
@@ -284,7 +300,13 @@ describe('the findings of the plan of ergonomics', () => {
 
   ergonomics.D10('gives the line of a problem of a manifest in diff', () => {
     const dir = copy();
-    writeFileSync(join(dir, 'bad.manifest.yaml'), readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8').replace(/^definitions:$/m, 'definitions:\n  wrong: {description: Wrong, type: string, colour: red}'));
+    writeFileSync(
+      join(dir, 'bad.manifest.yaml'),
+      readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8').replace(
+        /^definitions:$/m,
+        'definitions:\n  wrong: {description: Wrong, type: string, colour: red}',
+      ),
+    );
     const r = bin(dir, ['diff', 'bad.manifest.yaml', 'domain.manifest.yaml']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/^bad\.manifest\.yaml:\d+  error  manifest-shape  /m);

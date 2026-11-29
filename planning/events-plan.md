@@ -2,7 +2,10 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-An event records a fact that happened: a policy was issued, a policy was cancelled (spec §4.5). Today `event` is a URN kind that the compiler refuses (`unsupported-kind`), and a handler can return only its output or a declared error. A shell that wants to publish "policy issued" to other systems, or to keep an audit trail, has nothing in the contract to say what that message is. This plan adds the last kind of the spec: the `event` atom, `emits` on operations, events in `Result`, and `recordAs` on errors.
+An event records a fact that happened: a policy was issued, a policy was cancelled (spec §4.5).
+Today `event` is a URN kind that the compiler refuses (`unsupported-kind`), and a handler can return only its output or a declared error.
+A shell that wants to publish "policy issued" to other systems, or to keep an audit trail, has nothing in the contract to say what that message is.
+This plan adds the last kind of the spec: the `event` atom, `emits` on operations, events in `Result`, and `recordAs` on errors.
 
 ## What changes for a user
 
@@ -48,7 +51,8 @@ Then the operation emits "urn:acme:insurance:policy:event:policy_issued":
 | Error | A refusal: the operation did not happen | The caller |
 | Event | A fact: the operation happened, and this is what other systems may learn of it | The shell, which publishes it |
 
-An event is only a success fact (spec §4.5). An error is never an event, so anything that reads the events of operations can trust each one. `recordAs` is the one bridge: an error may name an event for the shell to record in an audit trail, apart from the events that operations emit.
+An event is only a success fact (spec §4.5).
+An error is never an event, so anything that reads the events of operations can trust each one. `recordAs` is the one bridge: an error may name an event for the shell to record in an audit trail, apart from the events that operations emit.
 
 ## Decisions to confirm
 
@@ -76,22 +80,37 @@ An event is only a success fact (spec §4.5). An error is never an event, so any
 
 ## The target, written first
 
-Step 0 adds to `insurance/` the three events, `emits` on both operations, `recordAs` on the error, the core's `emit` calls, and the scenario steps. Until step 1, `compile` refuses the manifest with `unsupported-kind` for each event key, and pass 1 refuses `emits` and `recordAs`; that is the check of step 0. As in the lifecycle plan, the target is committed with step 1, because CI compiles insurance.
+Step 0 adds to `insurance/` the three events, `emits` on both operations, `recordAs` on the error, the core's `emit` calls, and the scenario steps.
+Until step 1, `compile` refuses the manifest with `unsupported-kind` for each event key, and pass 1 refuses `emits` and `recordAs`; that is the check of step 0.
+As in the lifecycle plan, the target is committed with step 1, because CI compiles insurance.
 
 ## Build order
 
-One PR (decision 13), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 13), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* `compile` refuses exactly the event keys, `emits` and `recordAs`.
-  - *Done* in parts, because CI compiles insurance and runs its scenarios: the manifest with step 1, the core's `emit` calls with step 2, and the scenario steps with step 3. Each part went in with the step that makes it pass.
-- [x] **1. The kind.** `event` in the registry and the IR; `emits` and `recordAs` in pass 1 and pass 4; `invalid-record-as` in pass 6; `reserved-property` on events; events in `liveIr`, the Postgres plugin's `supports`, and `diff`'s uses. *Check:* insurance builds an IR with three events; a fixture for each new diagnostic; the other IRs change only by `emits: []`.
-  - *Done*, with one consequence the plan did not name: every kind of the spec is now built, so `unsupported-kind` cannot happen, and it left the compiler and the docs. In `self/`, the error `unsupported_kind` retired through the lifecycle: `status: sunset`, out of `parse_short_key`'s errors, its scenario removed. `event` joined the kind enum, and strict coverage asked for an example of it. The new codes are tested in `tests/events.test.ts` and `tests/every-code.test.ts`, not in fixtures.
-- [x] **2. Valibot and the FCIS runtime.** Event schemas; `emit`, `ok(value, events)`, the handler types; `executeOperation` with `events` and `record`; `ContractViolation` for an undeclared or a malformed event. *Check:* a core that emits an undeclared event fails `tsc`; one that emits a malformed event gets `ContractViolation`; insurance's cores pass `verify`.
-  - *Done.* The check was met in `tests/events.test.ts`: an `@ts-expect-error` on a handler that emits another operation's event, a `ContractViolation` that names `premium` and its field URN for a malformed event, and `record` on the refused cancellation. A domain with no events types `events` as `never[]`, so the runtime casts its success result through `unknown`.
-- [x] **3. Steps and gate 3.** The two steps; `undeclared-event` and `uncovered-event`. *Check:* the insurance scenarios expect each event and pass; a removed scenario gives exactly one `uncovered-event`.
+- [x] **0.
+The target.** As above. *Check:* `compile` refuses exactly the event keys, `emits` and `recordAs`.
+  - *Done* in parts, because CI compiles insurance and runs its scenarios: the manifest with step 1, the core's `emit` calls with step 2, and the scenario steps with step 3.
+Each part went in with the step that makes it pass.
+- [x] **1.
+The kind.** `event` in the registry and the IR; `emits` and `recordAs` in pass 1 and pass 4; `invalid-record-as` in pass 6; `reserved-property` on events; events in `liveIr`, the Postgres plugin's `supports`, and `diff`'s uses. *Check:* insurance builds an IR with three events; a fixture for each new diagnostic; the other IRs change only by `emits: []`.
+  - *Done*, with one consequence the plan did not name: every kind of the spec is now built, so `unsupported-kind` cannot happen, and it left the compiler and the docs.
+In `self/`, the error `unsupported_kind` retired through the lifecycle: `status: sunset`, out of `parse_short_key`'s errors, its scenario removed. `event` joined the kind enum, and strict coverage asked for an example of it.
+The new codes are tested in `tests/events.test.ts` and `tests/every-code.test.ts`, not in fixtures.
+- [x] **2.
+Valibot and the FCIS runtime.** Event schemas; `emit`, `ok(value, events)`, the handler types; `executeOperation` with `events` and `record`; `ContractViolation` for an undeclared or a malformed event. *Check:* a core that emits an undeclared event fails `tsc`; one that emits a malformed event gets `ContractViolation`; insurance's cores pass `verify`.
+  - *Done.* The check was met in `tests/events.test.ts`: an `@ts-expect-error` on a handler that emits another operation's event, a `ContractViolation` that names `premium` and its field URN for a malformed event, and `record` on the refused cancellation.
+A domain with no events types `events` as `never[]`, so the runtime casts its success result through `unknown`.
+- [x] **3.
+Steps and gate 3.** The two steps; `undeclared-event` and `uncovered-event`. *Check:* the insurance scenarios expect each event and pass; a removed scenario gives exactly one `uncovered-event`.
   - *Done.* The check was met: 29 scenarios pass, and removing the expectation of `policy_cancelled` gives exactly one `uncovered-event`. `Then the operation emits no event` also passes after a declared refusal, which has no events by definition (spec §4.5), so a scenario can say so after `fails with`; it fails after `InputRejected` or `ContractViolation`.
-- [x] **4. Ship.** The docs: the kind, the steps, the runtime, the codes, a how-to to emit an event, the model in the explanation pages. *Check:* CI green; every sabotage below fails.
-  - *Done.* A new diff case, `event-added`, shows a new event in `emits` as breaking. The docs writers found four more things, each fixed with a test: pass 5 did not check the links of an event (an event that links to an entity with no key crashed `compile`); an event URN was not a tag that resolves; `IREvent` was not exported; and a new `recordAs` was breaking. It is now compatible (`adds the record …`), like a new optional property; a removed one breaks Out, and a changed one is neither (case `record-added`). New page: [Emit an event](../docs/how-to/emit-an-event.md).
+- [x] **4.
+Ship.** The docs: the kind, the steps, the runtime, the codes, a how-to to emit an event, the model in the explanation pages. *Check:* CI green; every sabotage below fails.
+  - *Done.* A new diff case, `event-added`, shows a new event in `emits` as breaking.
+The docs writers found four more things, each fixed with a test: pass 5 did not check the links of an event (an event that links to an entity with no key crashed `compile`); an event URN was not a tag that resolves; `IREvent` was not exported; and a new `recordAs` was breaking.
+It is now compatible (`adds the record …`), like a new optional property; a removed one breaks Out, and a changed one is neither (case `record-added`).
+New page: [Emit an event](../docs/how-to/emit-an-event.md).
 
 ## Done
 
@@ -110,7 +129,13 @@ One PR (decision 13), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **`Result` changes shape.** `Success` gains `events`, and `ok` gains a second argument. A core that builds a `Result` by hand, not with `ok`, must add `events: []`. The generated `ok` covers the usual case, and gate 1 names each place that needs the change.
-- **`recordAs` is stricter than the spec.** The spec allows any superset. This plan allows only optional extra properties, so the runtime can build the event. A domain that needs more data in the audit event can build it in the shell from the `DomainError`.
-- **Events without a count.** A scenario cannot assert "exactly two `line_added` events" with the steps of this plan. The output table can show the count when it matters; a count step can come later as an addition.
-- **Fingerprints.** `emits: []` on every operation changes every fingerprint once. Each domain needs one `compile`, which gate 4 asks for.
+- **`Result` changes shape.** `Success` gains `events`, and `ok` gains a second argument.
+A core that builds a `Result` by hand, not with `ok`, must add `events: []`.
+The generated `ok` covers the usual case, and gate 1 names each place that needs the change.
+- **`recordAs` is stricter than the spec.** The spec allows any superset.
+This plan allows only optional extra properties, so the runtime can build the event.
+A domain that needs more data in the audit event can build it in the shell from the `DomainError`.
+- **Events without a count.** A scenario cannot assert "exactly two `line_added` events" with the steps of this plan.
+The output table can show the count when it matters; a count step can come later as an addition.
+- **Fingerprints.** `emits: []` on every operation changes every fingerprint once.
+Each domain needs one `compile`, which gate 4 asks for.
