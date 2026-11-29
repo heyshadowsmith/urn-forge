@@ -38,3 +38,43 @@ The rows are the ones of the review in the session of 2026-11-29.
 ## Build order
 
 One commit for each group, each with `npm run check` green: TypeScript; CI and its security; lint and format; dead code and coverage; docs; commits; agent tooling; then the plan notes.
+
+## What was built
+
+| Group | Result |
+| --- | --- |
+| TypeScript | The seven flags. Parameter properties became declared fields, for `erasableSyntaxOnly`. The generated checks of an operation name a parameter that their rules do not read with `_`, for `noUnusedParameters` |
+| CI and its security | Each action pinned to a commit, with `persist-credentials: false` and the expressions of `run:` in `env`. A job of zizmor, which found 4 high findings in the old workflows and none in the new ones. actionlint through ESLint. Secretlint and `npm audit --omit=dev` in `npm run check`. `packageManager` |
+| Lint and format | `eslint.config.ts`: the type-checked rules of typescript-eslint, unicorn, sonarjs and vitest, the limits of the starter as errors, no inline config, and the purity rules on the eight pure modules. oxlint before ESLint. Prettier and `.editorconfig` |
+| Dead code and coverage | knip, with the dead exports that it found removed. The coverage of the pure modules is 100%, with the tests that it needed, and its floor is 100% |
+| Docs | markdownlint with one sentence on each line, on each Markdown file but `audit/`. ste-lint on the docs of users and agents, through `scripts/ste-check.ts` |
+| Commits | commitlint, the workflow **Commits** for the titles of a pull request and of its commits, and the hooks of husky and lint-staged |
+| Agent tooling | `.claude/settings.json` with the hook of each edit (`scripts/check-edited-file.ts`), the hook that installs the dependencies, and the allow-list. The root `AGENTS.md`, and the new checks in `CONTRIBUTING.md` |
+
+Changes from the plan:
+
+- **The old problems are in records, not in the config.** ESLint found 1185 problems in 86 files, and ste-lint 222 findings in 8 files.
+  A list by name in the config of so many is not readable.
+  ESLint's bulk suppressions (`eslint-suppressions.json`) record them by file and rule, and an unused suppression fails, so the record only gets shorter.
+  ste-lint has no such record, so `scripts/ste-check.ts` keeps one (`ste-baseline.json`) in the same way.
+- **No autofix of ESLint.** `eslint --fix` on the code changed what it does: the type check and the tests failed after it.
+  The record took the problems as they are, and each fix is a change of its own.
+- **markdownlint's MD038 is off.** Its fix moved the spaces of code spans, which changed the text that they show.
+  The other fixes changed only white space; a script compared each file with `main` to show it.
+- **Row 32 is not done.** `npm dedupe --dry-run` and `npm find-dupes` both stop with an error of npm on this lockfile.
+- **oxlint's `no-standalone-expect` and `expect-expect` are off.** The tests call `it` through names such as `target.x` and `finding.A11`, which these rules do not see as tests: 190 false findings.
+- **The coverage floor is 100%,** not a lower number rounded down: the gap at the first measure was 1 to 2%, and tests closed it.
+- **The CEL conditional names its first branch `whenTrue`,** not `then`, which unicorn's `no-thenable` refuses.
+- **The titles of this pull request's first commits were written again** as Conventional Commits, so that the new workflow passes on its own pull request.
+
+The sabotages, each caught:
+
+1. `Date.now()` in a pure module → ESLint's purity rule.
+2. A key that does not exist in a workflow → actionlint.
+3. A token in the format of GitHub in a file → Secretlint.
+4. A new sentence against ASD-STE100 in a page of the docs → `scripts/ste-check.ts`.
+   A fixed finding with the record not written again → the same script.
+5. A commit title that is not a Conventional Commit → commitlint, exit 1, and the hook of the message stops the commit.
+6. A lint error in a staged file → the pre-commit hook: the commit of the agent tooling itself was stopped once, by `unicorn/prefer-ternary`.
+7. An `any` in an edited file → `scripts/check-edited-file.ts`, exit 2, with the output of Prettier and ESLint.
+8. A function of a pure module with no test → the coverage floor: 97% of the functions, under 100%.
