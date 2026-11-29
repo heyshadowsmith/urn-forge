@@ -414,11 +414,11 @@ You must have Node 22 or newer.
 In your project, run:
 
 ```bash
-npm install https://github.com/heyshadowsmith/urn-forge/releases/download/v0.2.8/urn-forge-0.2.8.tgz
+npm install https://github.com/heyshadowsmith/urn-forge/releases/download/v0.3.0/urn-forge-0.3.0.tgz
 npx urn-forge init
 npx urn-forge compile
 npx urn-forge verify
-npx cucumber-js
+npx urn-forge test
 ```
 
 `init` writes a starter domain with scenarios that cover it.

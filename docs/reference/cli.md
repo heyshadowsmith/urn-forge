@@ -99,7 +99,8 @@ A gap in the scenarios is always an error, so there is no option for it. `--mani
 Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
 
 Your core and your shell import only the generated file.
-The project also uses `urn-forge/config`, `urn-forge/cucumber` (`registerSteps`) and `urn-forge/register-tsx`. `urn-forge/register-tsx` lets `npx cucumber-js` load TypeScript.
+The config imports `urn-forge/config`.
+A project that keeps its own `npx cucumber-js` in place of `urn-forge test` uses `urn-forge/cucumber` (`registerSteps`) and `urn-forge/register-tsx`, which lets Cucumber load TypeScript.
 For your own tools, `urn-forge` exports `loadManifest`, `compileManifest`, `generate` and the rule parser.
 Because the entry points are TypeScript source, run code that imports them through a loader such as `tsx`.
 
@@ -161,6 +162,22 @@ The message starts with the name of the scenario.
 It uses its own copy of the test runner, so the project does not need one.
 It knows only the steps of urn-forge: another step is `undefined-step`.
 `--name <pattern>` starts only the scenarios whose name matches the regular expression.
+
+This is the output of `npx urn-forge test` in the starter of `init`:
+
+```text
+urn:acme:billing  PASS  11 scenario(s), 22 step(s)
+test passed
+```
+
+This is the output after a change to the core that adds 1 to each share:
+
+```text
+urn:acme:billing  FAIL  11 scenario(s): 10 passed, 1 failed
+    features/split.feature:3  error  contract-violation  A bill is split into equal shares: split broke shares_add_up of split: The shares do not add up to the total
+      fix: Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule.
+test failed: 1 of 11 scenario(s) failed
+```
 
 ## The gates
 

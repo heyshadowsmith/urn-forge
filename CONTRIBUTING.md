@@ -3,7 +3,7 @@
 This guide is for persons who change urn-forge itself.
 To use urn-forge in a project, read the [documentation](docs/index.md).
 
-This guide describes urn-forge 0.2.8: a manifest of definitions, rules and operations, with rules in a subset of CEL.
+This guide describes urn-forge 0.3.0: a manifest of definitions, rules and operations, with rules in a subset of CEL.
 The decisions behind it are in the [redesign notes](planning/manifest-redesign-notes.md).
 The [redesign plan](planning/manifest-redesign-plan.md) tells where the build differs from the notes, in the section "What was built".
 
@@ -49,7 +49,7 @@ Run one of them alone to work on its failure:
 | `npm run check:dead-code` | knip: no unused file, export or dependency |
 | `npm run typecheck` | `tsc` over `src`, `tests` and `self`. Vitest does not type-check, so this command is necessary |
 | `npm run verify:self` | `urn-forge verify` on urn-forge's own domain |
-| `npm run test:features` | Cucumber on `self/` |
+| `npm run test:features` | `urn-forge test` on `self/`: its scenarios, with its core |
 | `npm run docs:build` | The VitePress site. A broken page, a dead link or a snippet file that does not exist fails it |
 | `npm run test:tarball` | Packs urn-forge, installs the tarball in a new project, and runs `init`, `compile`, `verify` and the scenarios. It needs the npm registry |
 

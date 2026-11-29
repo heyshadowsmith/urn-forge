@@ -108,7 +108,7 @@ They do not prove that the contract or the logic is correct.
 
 The gates have two more limits:
 
-- **They do not see a change to their own settings**: `urn-forge.config.ts`, `tsconfig.json`, `cucumber.json`, `features/support/` and the CI workflow.
+- **They do not see a change to their own settings**: `urn-forge.config.ts`, `tsconfig.json` and the CI workflow.
 - **The agent can change the version.** Then gate 5 passes, and shows each weaker change as a warning.
 It makes the change visible.
 It does not stop it.
