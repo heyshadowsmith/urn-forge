@@ -39,7 +39,14 @@ Run one of them alone to work on its failure:
 
 | Command | What it checks |
 | --- | --- |
-| `npm test` | The Vitest suite in `packages/urn-forge/tests` |
+| `npx secretlint "**/*"` | No secret in a file |
+| `npm audit --omit=dev` | No known vulnerability in a dependency that ships |
+| `npm run check:format` | The format of Prettier (`npm run format` fixes it) |
+| `npm run lint` | oxlint and ESLint, with the limits of size and the purity rules (`eslint.config.ts`), and actionlint on the workflows |
+| `npm run check:markdown` | markdownlint, with one sentence on each line |
+| `npm run check:prose` | ASD-STE100 on the docs of users and agents (`ste.config.json`) |
+| `npm test` | The Vitest suite in `packages/urn-forge/tests`; in the check, with the coverage of the pure modules, which must be 100% |
+| `npm run check:dead-code` | knip: no unused file, export or dependency |
 | `npm run typecheck` | `tsc` over `src`, `tests` and `self`. Vitest does not type-check, so this command is necessary |
 | `npm run verify:self` | `urn-forge verify` on urn-forge's own domain |
 | `npm run test:features` | Cucumber on `self/` |
@@ -50,6 +57,22 @@ A second workflow, **Determinism**, runs once a week and on demand.
 It runs `npm test` with `TZ=Pacific/Chatham` and `LC_ALL=tr_TR.UTF-8`.
 Then it compiles `self` and the booking fixture again, and `git diff --exit-code` must show no change.
 To start it, open Actions → Determinism → Run workflow.
+
+## The records of old problems
+
+ESLint and the ASD-STE100 check started with problems in the code and the docs.
+`eslint-suppressions.json` and `ste-baseline.json` record them, so a new problem fails and the records only get shorter.
+After a fix, the check tells you to write the record again: `npm run lint:prune` or `npm run prose:record`.
+
+## Commits
+
+Each commit title is a Conventional Commit of at most 72 characters, for example `fix: keep the files of a failed compile`.
+A body and trailers are allowed.
+The workflow **Commits** checks the title of a pull request and of each of its commits.
+`npm ci` installs the git hooks: each commit checks its message, and the format, the lint and the secrets of its staged files.
+
+Agents read [AGENTS.md](AGENTS.md) too.
+The settings of Claude Code in `.claude/` check each file that an agent edits.
 
 ## Compile the generated files again
 
