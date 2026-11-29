@@ -44,7 +44,7 @@ One commit for each group, each with `npm run check` green: TypeScript; CI and i
 | Group | Result |
 | --- | --- |
 | TypeScript | The seven flags. Parameter properties became declared fields, for `erasableSyntaxOnly`. The generated checks of an operation name a parameter that their rules do not read with `_`, for `noUnusedParameters` |
-| CI and its security | Each action pinned to a commit, with `persist-credentials: false` and the expressions of `run:` in `env`. A job of zizmor, which found 4 high findings in the old workflows and none in the new ones. actionlint through ESLint. Secretlint and `npm audit --omit=dev` in `npm run check`. `packageManager` |
+| CI and its security | Each action pinned to a commit, with `persist-credentials: false` and the expressions of `run:` in `env`. A job of zizmor, which found 4 high findings in the old workflows and none in the new ones. actionlint through ESLint. Secretlint and `npm audit --omit=dev` in `npm run check`. `engines` was already there |
 | Lint and format | `eslint.config.ts`: the type-checked rules of typescript-eslint, unicorn, sonarjs and vitest, the limits of the starter as errors, no inline config, and the purity rules on the eight pure modules. oxlint before ESLint. Prettier and `.editorconfig` |
 | Dead code and coverage | knip, with the dead exports that it found removed. The coverage of the pure modules is 100%, with the tests that it needed, and its floor is 100% |
 | Docs | markdownlint with one sentence on each line, on each Markdown file but `audit/`. ste-lint on the docs of users and agents, through `scripts/ste-check.ts` |
@@ -67,6 +67,7 @@ Changes from the plan:
 - **The CEL conditional names its first branch `whenTrue`,** not `then`, which unicorn's `no-thenable` refuses.
 - **`@vitest/eslint-plugin` is pinned to 1.6.27.** Version 1.6.28 asks for TypeScript 6, and urn-forge uses 5.9, so `npm ci` stopped on the conflict in CI.
   `npm install` had kept the conflict in the lockfile, and the local check passed on it.
+- **No `packageManager`.** With it, the deployment of the docs failed in its first seconds, before the install; `engines` keeps the version of Node.
 - **The titles of this pull request's first commits were written again** as Conventional Commits, so that the new workflow passes on its own pull request.
 
 The sabotages, each caught:
