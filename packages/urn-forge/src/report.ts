@@ -52,13 +52,16 @@ const EMPTY_REPORT: Readonly<Record<Command, Record<string, unknown>>> = {
  */
 export class Report {
   readonly problems: Problem[] = [];
+  private readonly io: CliIo;
+  readonly format: Format;
+  /** The command, whose JSON report keeps the definition <command>_report of self/. */
+  private readonly command: Command | undefined;
 
-  constructor(
-    private readonly io: CliIo,
-    readonly format: Format,
-    /** The command, whose JSON report keeps the definition <command>_report of self/. */
-    private readonly command?: Command,
-  ) {}
+  constructor(io: CliIo, format: Format, command?: Command) {
+    this.io = io;
+    this.format = format;
+    this.command = command;
+  }
 
   private get definition(): 'init_report' | 'compile_report' | 'verify_report' | 'diff_report' | undefined {
     return this.command && `${this.command}_report`;

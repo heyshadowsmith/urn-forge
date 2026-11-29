@@ -74,7 +74,6 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
           case 'transformList':
             return e.filter ? `${list}.flatMap((${variable}: any, ${index}: number) => (${emit(e.filter, inner)} ? [${emit(e.body, inner)}] : []))` : `${list}.map(${fn(e.body)})`;
         }
-        break;
       }
       case 'unary':
         return isInt(e) && e.op === '-' ? `$int53(-${emit(e.operand, scope)})` : `(${e.op}${emit(e.operand, scope)})`;
@@ -117,7 +116,6 @@ export function emitRule(expr: Expr, types: ReadonlyMap<Expr, CelType>, names: R
         }
       }
     }
-    throw new Error(`no code for ${(e as Expr).kind}`);
   };
   return emit(expr, {});
 }

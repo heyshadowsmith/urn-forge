@@ -58,11 +58,11 @@ export type Expr =
 
 /** A rule that does not parse: the message, and the offset where the problem is. */
 export class CelSyntaxError extends Error {
-  constructor(
-    message: string,
-    readonly at: number,
-  ) {
+  readonly at: number;
+
+  constructor(message: string, at: number) {
     super(message);
+    this.at = at;
   }
 }
 
@@ -182,7 +182,11 @@ const RESERVED = new Set(['true', 'false', 'null', 'in', 'as', 'break', 'const',
 class Parser {
   private index = 0;
 
-  constructor(private readonly tokens: readonly Token[]) {}
+  private readonly tokens: readonly Token[];
+
+  constructor(tokens: readonly Token[]) {
+    this.tokens = tokens;
+  }
 
   private get next(): Token {
     return this.tokens[this.index]!;

@@ -105,7 +105,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** The checks of the shape of one manifest, which report to `diagnostics`. */
 class Reader {
-  constructor(private readonly diagnostics: Diagnostics) {}
+  private readonly diagnostics: Diagnostics;
+
+  constructor(diagnostics: Diagnostics) {
+    this.diagnostics = diagnostics;
+  }
 
   /** A value of the wrong shape: `manifest-shape`. */
   shape(path: Path, message: string): void {

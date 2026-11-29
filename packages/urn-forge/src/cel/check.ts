@@ -114,7 +114,11 @@ class Checker {
   /** The type of each node that typed, for the code generator: `/` on two ints is a division of ints. */
   readonly types = new Map<Expr, CelType>();
 
-  constructor(private readonly scope: Scope) {}
+  private readonly scope: Scope;
+
+  constructor(scope: Scope) {
+    this.scope = scope;
+  }
 
   private problem(code: RuleProblem['code'], at: number, message: string): undefined {
     this.problems.push({ code, message, at });

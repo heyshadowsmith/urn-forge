@@ -420,7 +420,7 @@ export function operationsCode(model: Model, applications: readonly Application[
   // The rules of each operation: those of the output that came back, then the operation's own.
   lines.push(`const OPERATION_RULES: Readonly<Record<OperationName, (input: any, output: string, value: any, failures: Failure[]) => boolean>> = {`);
   for (const operation of operations) {
-    lines.push(`  ${operation.name}: (input, output, value, failures) => {`);
+    const at = lines.length;
     lines.push('    let ok = true;');
     const byOutput = operation.outputs.map((o) => ({
       object: o.object,
@@ -440,6 +440,10 @@ export function operationsCode(model: Model, applications: readonly Application[
       lines.push(operationRuleCode(application, operation.name, '    '));
     }
     lines.push('    return ok;', '  },');
+    // A parameter that the rules of the operation do not read starts with _, for noUnusedParameters in a project.
+    const body = lines.slice(at).join('\n');
+    const parameters = ['input', 'output', 'value', 'failures'].map((p) => (new RegExp(`\\b${p}\\b`).test(body) ? p : `_${p}`));
+    lines.splice(at, 0, `  ${operation.name}: (${parameters.join(', ')}) => {`);
   }
   lines.push('};', '');
 
