@@ -2,7 +2,10 @@
 
 Nov 27, 2026 · @Shadow Smith
 
-`self/domain.manifest.yaml` declares 6 pure functions of urn-forge: about 1–2% of its source. The goal of this plan is a manifest that states urn-forge as completely as the contract can. A person or an agent can then read urn-forge's own contract to learn what urn-forge accepts, decides and answers. Each statement is checked, so the documentation cannot go stale.
+`self/domain.manifest.yaml` declares 6 pure functions of urn-forge: about 1–2% of its source.
+The goal of this plan is a manifest that states urn-forge as completely as the contract can.
+A person or an agent can then read urn-forge's own contract to learn what urn-forge accepts, decides and answers.
+Each statement is checked, so the documentation cannot go stale.
 
 urn-forge is a real domain, and it needs two shapes that the contract does not have yet:
 
@@ -11,7 +14,8 @@ urn-forge is a real domain, and it needs two shapes that the contract does not h
 | **A map with free keys** | The `definitions`, `rules` and `operations` of a manifest, and the arguments of a rule use, are maps keyed by a name |
 | **Either-or** | A definition is a value, a list or an object. A rule tree is a name, a literal, a call, a macro, and so on. A result is an answer, `InputRejected` or `ContractViolation` |
 
-The rule language also has no recursion, on purpose. So the meaning of a recursive function, such as the parser or the printer, can only be stated node by node, never as a whole.
+The rule language also has no recursion, on purpose.
+So the meaning of a recursive function, such as the parser or the printer, can only be stated node by node, never as a whole.
 
 ## What the manifest will state
 
@@ -28,9 +32,15 @@ The rule language also has no recursion, on purpose. So the meaning of a recursi
 - **The printer and the code generator:** a tree or a model to text, as a whole.
 - **The CLI's effects:** files, processes and git.
 
-These remain in the unit tests. The manifest declares their inputs and outputs, and the descriptions say what the unit tests prove.
+These remain in the unit tests.
+The manifest declares their inputs and outputs, and the descriptions say what the unit tests prove.
 
-**urn-forge runs through its own harness.** Today, `self/`'s contract is checked only in its scenarios. In real use, the CLI calls `allowsWeaker` and the other functions directly, so nothing checks their answers. With this plan, the CLI calls each declared decision through `runOperation(selfCore, …)`. Each real run of `compile`, `verify` and `diff` then checks urn-forge's own answers against its contract, which is the promise urn-forge makes to its users. Only the decisions run this way. The parser, the printer, the code generator and the runtime helpers are not operations of `self/`.
+**urn-forge runs through its own harness.** Today, `self/`'s contract is checked only in its scenarios.
+In real use, the CLI calls `allowsWeaker` and the other functions directly, so nothing checks their answers.
+With this plan, the CLI calls each declared decision through `runOperation(selfCore, …)`.
+Each real run of `compile`, `verify` and `diff` then checks urn-forge's own answers against its contract, which is the promise urn-forge makes to its users.
+Only the decisions run this way.
+The parser, the printer, the code generator and the runtime helpers are not operations of `self/`.
 
 ## Decisions to confirm
 
@@ -53,7 +63,8 @@ These remain in the unit tests. The manifest declares their inputs and outputs, 
 
 ## Limits that this plan accepts
 
-These stay out of the manifest. Each is a limit of a contract, not a gap that a construct closes:
+These stay out of the manifest.
+Each is a limit of a contract, not a gap that a construct closes:
 
 | Limit | Why it stays |
 | --- | --- |
@@ -69,7 +80,9 @@ Already in reach, with no new construct:
 
 ## The target, written first
 
-Step 0 adds the scenarios of each new operation and each new definition of `self/`, with a core that answers wrongly where it can. Like the self plan before it, it uses the tag `@target` to keep them out of the `self` profile until their step. For the new shapes, it adds `tests/maps.test.ts` and `tests/unions.test.ts` with `it.fails`.
+Step 0 adds the scenarios of each new operation and each new definition of `self/`, with a core that answers wrongly where it can.
+Like the self plan before it, it uses the tag `@target` to keep them out of the `self` profile until their step.
+For the new shapes, it adds `tests/maps.test.ts` and `tests/unions.test.ts` with `it.fails`.
 
 ## Build order
 
@@ -103,16 +116,27 @@ Each must turn CI red:
 
 ## Risks
 
-- **New shapes call for more features.** Maps and unions are the first new kinds of value since the redesign. Each is CEL's own, or JSON's own, and urn-forge needs both. A request for a third kind needs its own reason.
-- **A large `self/`.** The manifest could pass 1000 lines. It is documentation, so each part needs a `description` that a person can read. The layers become sections with a comment at the head of each.
-- **A circle.** urn-forge compiles and checks its own contract. A bug that is in both the compiler and the contract of the compiler can hide. The unit tests and the booking fixture stay, and they do not use `self/`.
-- **A check on each call.** It makes each command slower. Decision 10 gives the limit.
-- **A wrong contract stops a real run.** If a rule of `self/` is wrong, a correct answer of urn-forge stops the user's command. The code `internal-contract` says so, and asks for an issue.
-- **Node-by-node rules are weaker than the whole.** Layer 4 states the checker node by node, so a wrong order of the nodes, or a wrong tree, is not found. The unit tests of the parser and the printer stay.
+- **New shapes call for more features.** Maps and unions are the first new kinds of value since the redesign.
+Each is CEL's own, or JSON's own, and urn-forge needs both.
+A request for a third kind needs its own reason.
+- **A large `self/`.** The manifest could pass 1000 lines.
+It is documentation, so each part needs a `description` that a person can read.
+The layers become sections with a comment at the head of each.
+- **A circle.** urn-forge compiles and checks its own contract.
+A bug that is in both the compiler and the contract of the compiler can hide.
+The unit tests and the booking fixture stay, and they do not use `self/`.
+- **A check on each call.** It makes each command slower.
+Decision 10 gives the limit.
+- **A wrong contract stops a real run.** If a rule of `self/` is wrong, a correct answer of urn-forge stops the user's command.
+The code `internal-contract` says so, and asks for an issue.
+- **Node-by-node rules are weaker than the whole.** Layer 4 states the checker node by node, so a wrong order of the nodes, or a wrong tree, is not found.
+The unit tests of the parser and the printer stay.
 
 ## What was built: part 1
 
-Part 1 builds steps 0 to 5 and step 3b. Each step is one commit, and each commit is green. Part 2 builds the rest: layer 1 (the language of a manifest, which replaces `manifest.schema.json`), layer 4 (the rule tree), layer 5 (the results), and step 7b (the meaning of each item of the vocabulary).
+Part 1 builds steps 0 to 5 and step 3b.
+Each step is one commit, and each commit is green.
+Part 2 builds the rest: layer 1 (the language of a manifest, which replaces `manifest.schema.json`), layer 4 (the rule tree), layer 5 (the results), and step 7b (the meaning of each item of the vocabulary).
 
 | Step | Result |
 | --- | --- |
@@ -127,9 +151,12 @@ Changes from the plan:
 - **Steps 1 and 2 are one commit.** A vocabulary enum needs a scenario that breaks it, so each enum is the input of the decision that reads it.
 - **The scenarios of each operation come with its step**, not all in step 0.
 - **Layer 5 moves to part 2.** A result is an either-or by nature, so it needs unions first.
-- **The gates decide in one way.** So that `judge_gate` declares a real function, each gate passes when none of its problems is an error (`gatePasses`), and a failing gate names its problem. Gate 2 with a tsconfig that cannot be read now reports `tsconfig-unreadable`.
-- **Gate 2 does not see a direct call of a declared function.** It sees a call of the core, not of the function that the core wraps. A test of `tests/self.test.ts` fails when a file of the shell calls one directly.
-- **A tagged union maps each tag value to its variant.** In a manifest, a property's definition is global by its name, so the variants share one definition of the tag. The map says which value is which variant.
+- **The gates decide in one way.** So that `judge_gate` declares a real function, each gate passes when none of its problems is an error (`gatePasses`), and a failing gate names its problem.
+Gate 2 with a tsconfig that cannot be read now reports `tsconfig-unreadable`.
+- **Gate 2 does not see a direct call of a declared function.** It sees a call of the core, not of the function that the core wraps.
+A test of `tests/self.test.ts` fails when a file of the shell calls one directly.
+- **A tagged union maps each tag value to its variant.** In a manifest, a property's definition is global by its name, so the variants share one definition of the tag.
+The map says which value is which variant.
 - **A union of base types types as `any`.** No form of the rule language tells the JSON type of a value.
 - **The package ships `self/`**, as `src/self.ts` uses it.
 
@@ -147,7 +174,9 @@ Sabotages 2 and 4 belong to part 2.
 
 ## What was built: part 2
 
-Part 2 builds layer 1 and layer 5, and the construct that layer 1 needs. Each step is one commit, and each commit is green. Layer 4 (the rule tree) and step 7b (the meaning of each item of the vocabulary) are left for a later plan: step 7b needs map literals in the rule language.
+Part 2 builds layer 1 and layer 5, and the construct that layer 1 needs.
+Each step is one commit, and each commit is green.
+Layer 4 (the rule tree) and step 7b (the meaning of each item of the vocabulary) are left for a later plan: step 7b needs map literals in the rule language.
 
 | Step | Result |
 | --- | --- |
@@ -156,31 +185,42 @@ Part 2 builds layer 1 and layer 5, and the construct that layer 1 needs. Each st
 | Layer 5 | The results: a failure, the result of `check` and of `runOperation` (a refused call is a union tagged by `kind`), a problem, and the report of `compile`, `verify` and `diff` with `--format json`. The CLI checks each report against `self/` before it writes it |
 | Sabotage 2 | The operation `find_uncovered_rules`: gate 3 finds the rules that no scenario breaks through the harness of `self/` |
 
-`self/` now has 13 operations and 207 scenarios. Gate 5 of `self/` found that `pattern` in place of `minLength` on `failure_text` removes a rule, so `failure_text` keeps both.
+`self/` now has 13 operations and 207 scenarios.
+Gate 5 of `self/` found that `pattern` in place of `minLength` on `failure_text` removes a rule, so `failure_text` keeps both.
 
 Changes from the plan:
 
-- **Decision 14 is new.** A manifest reuses keys with different types: `rules` is a map at the top and a list in a definition, and `domain` is a name in the header and a URN in a result. Without a property of its own definition, `self/` could not state a manifest exactly.
-- **The reader stays.** `self/` states the shape of a manifest, and the reader of `compile` keeps its own code, so that each message tells what to change. A test keeps the two equal.
-- **The JSON report has no `null`.** A manifest has no null, so a key that does not apply is now absent. An output entry with no rules is now `- order`, not `- order:` with no value; no manifest used it.
+- **Decision 14 is new.** A manifest reuses keys with different types: `rules` is a map at the top and a list in a definition, and `domain` is a name in the header and a URN in a result.
+Without a property of its own definition, `self/` could not state a manifest exactly.
+- **The reader stays.** `self/` states the shape of a manifest, and the reader of `compile` keeps its own code, so that each message tells what to change.
+A test keeps the two equal.
+- **The JSON report has no `null`.** A manifest has no null, so a key that does not apply is now absent.
+An output entry with no rules is now `- order`, not `- order:` with no value; no manifest used it.
 - **A map's type is an index signature**, `{ readonly [key: string]: T }`, in place of `Readonly<Record<string, T>>`: TypeScript refuses a `Record` that holds itself through a union, and the JSON value of a rule argument does.
 - **A table of a tagged union** is read as the variant that its tag column names, so that a scenario can check a refused call.
 - **The flags `ok: true` and `ok: false` are rules** (`is_true`, `is_false`): the standard `const` takes only a string.
-- **Not stated:** that the variants of a union with a tag are a map, and with no tag a list. No form of the rule language tells the JSON type of an untagged union.
+- **Not stated:** that the variants of a union with a tag are a map, and with no tag a list.
+No form of the rule language tells the JSON type of an untagged union.
 - **Editors lose the schema of the manifest.** The editor line of the starter pointed to `manifest.schema.json`. `compile` gives each problem of shape with its fix.
 
 The sabotages of part 2:
 
-2. Gate 3 that skips the rule `minimum` → at first, no test failed: `judge_gate` judges the problems, and nothing stated which rules gate 3 must report. With `find_uncovered_rules`, the same change in `uncoveredRules` fails its scenario, and 5 tests of gate 3 stop with `internal-contract`.
+2. Gate 3 that skips the rule `minimum` → at first, no test failed: `judge_gate` judges the problems, and nothing stated which rules gate 3 must report.
+With `find_uncovered_rules`, the same change in `uncoveredRules` fails its scenario, and 5 tests of gate 3 stop with `internal-contract`.
 4. A tagged union that checks each value with its first variant → `tests/unions.test.ts`.
 
 ## Part 3: the meaning of each item of the vocabulary
 
-Part 3 builds step 7b. Today `self/` lists each code, standard rule and function as an enum, but it does not say what each one means. `fix_of` only checks that the fix is one sentence. After part 3, `self/` gives each item its meaning, and the harness holds the real function to it.
+Part 3 builds step 7b.
+Today `self/` lists each code, standard rule and function as an enum, but it does not say what each one means. `fix_of` only checks that the fix is one sentence.
+After part 3, `self/` gives each item its meaning, and the harness holds the real function to it.
 
 ### What part 3 found before it started
 
-The plan expected map literals in the rule language (decision 12). They are not necessary. Since part 1, a rule can take a map as its argument, and a rule use writes the argument as YAML. A test of this already passes:
+The plan expected map literals in the rule language (decision 12).
+They are not necessary.
+Since part 1, a rule can take a map as its argument, and a rule use writes the argument as YAML.
+A test of this already passes:
 
 ```yaml
 rules:
@@ -198,7 +238,8 @@ operations:
               usage: Run urn-forge --help, and call the command with the arguments and options that it shows.
 ```
 
-A core that answers another fix gives `ContractViolation` of `is_the_fix`. The rule language does not change.
+A core that answers another fix gives `ContractViolation` of `is_the_fix`.
+The rule language does not change.
 
 ### Decisions to confirm
 
@@ -230,7 +271,8 @@ The rule `fix_is_a_sentence` stays: it states the style of every fix.
 
 ### Left out
 
-- **Layer 4, the rule tree.** It is the largest layer, and the least readable. Decide on it after part 3, when the manifest shows how readable a large `self/` is.
+- **Layer 4, the rule tree.** It is the largest layer, and the least readable.
+Decide on it after part 3, when the manifest shows how readable a large `self/` is.
 
 ## What was built: part 3
 
@@ -253,14 +295,20 @@ The sabotages of part 3, each caught:
 3. A new overload of `endsWith` → `tests/self.test.ts`, not a scenario: the scenarios of `signatures_of` name only some functions, and the CLI never runs `signatures_of`.
 4. The fix of `drift` removed from the map → `tests/self.test.ts`.
 
-`self/` now has 13 operations and 208 scenarios. Layer 4, the rule tree, is still open.
+`self/` now has 13 operations and 208 scenarios.
+Layer 4, the rule tree, is still open.
 
 ## Part 4: a manifest that a reader can find things in
 
-A cold-reader test checked `self/` as documentation. An agent got only `self/domain.manifest.yaml` and ten questions that a user or a coding agent asks. It answered all ten correctly, which the code confirms, but finding each answer was slow. It named three causes:
+A cold-reader test checked `self/` as documentation.
+An agent got only `self/domain.manifest.yaml` and ten questions that a user or a coding agent asks.
+It answered all ten correctly, which the code confirms, but finding each answer was slow.
+It named three causes:
 
-1. **The meaning of an item is far from its list.** The codes are at line 195; their fixes are 1,100 lines lower, in the argument of a rule of `fix_of`, and nothing points from one to the other. The same holds for the standard rules and the functions.
-2. **Nothing links a gate to its codes.** A gate is only a name. What it checks, and which codes it reports, is not in `self/`.
+1. **The meaning of an item is far from its list.** The codes are at line 195; their fixes are 1,100 lines lower, in the argument of a rule of `fix_of`, and nothing points from one to the other.
+The same holds for the standard rules and the functions.
+2. **Nothing links a gate to its codes.** A gate is only a name.
+What it checks, and which codes it reports, is not in `self/`.
 3. **The order is the order of the work.** The file has the sections in the order that the parts were built, and only some sections have a heading.
 
 It also found four defects: the fix of `type-cycle` does not list `map` and `union`; four fixes are two sentences, although a fix is one sentence; the description of the rule `keeps_the_version_or_a_stable_major` says that it checks the major, which another rule checks; and some descriptions write ` - ` in place of `:` (`minimum - 1`).
@@ -303,11 +351,13 @@ It also found four defects: the fix of `type-cycle` does not list `map` and `uni
 
 Changes from the plan:
 
-- **No key rule for the map of gates.** A scenario cannot check a map as the root of its table, so a rule on the keys could not get a scenario. The keys are the numbers 1 to 5, and `reports_its_codes` reads them by the number of the gate.
+- **No key rule for the map of gates.** A scenario cannot check a map as the root of its table, so a rule on the keys could not get a scenario.
+The keys are the numbers 1 to 5, and `reports_its_codes` reads them by the number of the gate.
 
 ### The cold-reader test, before and after
 
-Both agents answered all ten questions correctly. The second one did it in 16 small calls, not by reading the whole file.
+Both agents answered all ten questions correctly.
+The second one did it in 16 small calls, not by reading the whole file.
 
 | Question | Before | After |
 | --- | --- | --- |
@@ -315,9 +365,12 @@ Both agents answered all ten questions correctly. The second one did it in 16 sm
 | 4. The report of `verify` | Correct, with renamed definitions to follow | The same: the report is in one section, but its parts are still separate definitions |
 | 10. A gate | Its name only; what it checks was not in the file | Its name, what makes it fail and its codes, with no friction |
 
-Both agents ask for the same next change: a meaning and a severity for each code, next to its fix. The second agent also asks for a plain sentence next to each rule whose meaning is only in its rule text, such as the names that get `Value`. These are the candidates for a next part, by decision 25.
+Both agents ask for the same next change: a meaning and a severity for each code, next to its fix.
+The second agent also asks for a plain sentence next to each rule whose meaning is only in its rule text, such as the names that get `Value`.
+These are the candidates for a next part, by decision 25.
 
-The second agent also reports the difference between `diff` and gate 5 at the same 0.x version as unstated. It is stated, in the descriptions of `allows_a_breaking_change` and `the_version_changed`, but only as two separate facts.
+The second agent also reports the difference between `diff` and gate 5 at the same 0.x version as unstated.
+It is stated, in the descriptions of `allows_a_breaking_change` and `the_version_changed`, but only as two separate facts.
 
 The sabotages of part 4, each caught:
 
@@ -325,16 +378,20 @@ The sabotages of part 4, each caught:
 2. A fix of two sentences → the scenario of `fix_of`, by `fix_is_a_sentence`.
 3. A gate text of `AGENTS.md` that `self/` does not have → `tests/self.test.ts`.
 
-`self/` has 13 operations and 211 scenarios. Layer 4 is not built (decision 19).
+`self/` has 13 operations and 211 scenarios.
+Layer 4 is not built (decision 19).
 
 ## Part 5: the meaning and the severity of each code
 
-Both cold readers asked for the same change: next to the fix of each code, what the code means and whether it is an error or a warning. Today `self/` gives each code its fix, and the meaning is only in the table "Code | Cause" of the CLI reference. The severity is in no list: each place that reports a problem writes it.
+Both cold readers asked for the same change: next to the fix of each code, what the code means and whether it is an error or a warning.
+Today `self/` gives each code its fix, and the meaning is only in the table "Code | Cause" of the CLI reference.
+The severity is in no list: each place that reports a problem writes it.
 
 What part 5 found before it started:
 
 - **The meaning exists.** The table of causes in `docs/reference/cli.md` has each of the 41 codes, in 21 rows: some rows hold several codes with one cause, such as `manifest-unreadable` and `config-unreadable`.
-- **The severity is fixed for 37 codes.** Each place that reports one of them writes the same severity. The four codes of gate 5 (`removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`) are a warning when the new version allows the change, and an error when it does not.
+- **The severity is fixed for 37 codes.** Each place that reports one of them writes the same severity.
+The four codes of gate 5 (`removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`) are a warning when the new version allows the change, and an error when it does not.
 
 ### Decisions to confirm
 
@@ -344,10 +401,11 @@ What part 5 found before it started:
 | 27 | The severity | **`src/codes.ts` gives each code a `severity`: `error`, `warning`, or `by-version` for the four codes of gate 5. The places that report a problem keep their own severity; the harness checks it (decision 29)** | It states what the code does now, and changes no place that reports one |
 | 28 | One map for each code | **The argument of `is_the_fix` becomes one map of each code to its meaning, its severity and its fix, under a new rule `is_the_code`. `fix_of` gives the meaning and the severity with the fix** | The reader finds the three facts in one place, as both readers asked. It replaces a map; it does not add one |
 | 29 | A check of the severity | **The CLI asks for the fix of each problem with its code and its severity. The rule `has_its_severity` of `fix_of` checks the severity against the map, so a problem of the wrong severity stops the command with `internal-contract`** | Each problem already goes through `fix_of`. One more input property makes each severity checked on each run |
-| 30 | `AGENTS.md` | **Its table of codes gets the meaning and the severity: `Code | Meaning | Severity | Fix`. The JSON report and the text output do not change** | The agent reads `AGENTS.md`. The output already has the message, which says what is wrong in this case |
+| 30 | `AGENTS.md` | **Its table of codes gets the meaning and the severity: `Code \| Meaning \| Severity \| Fix`. The JSON report and the text output do not change** | The agent reads `AGENTS.md`. The output already has the message, which says what is wrong in this case |
 | 31 | The version | **0.2.2** | A rule of `fix_of` is replaced and its output changes, which gate 5 refuses at the same version |
 
-Not in part 5: a plain sentence next to each rule whose meaning is only in its rule text, which the second reader also asked for. Its source would be new text, not text that exists.
+Not in part 5: a plain sentence next to each rule whose meaning is only in its rule text, which the second reader also asked for.
+Its source would be new text, not text that exists.
 
 ### Build order
 
@@ -361,7 +419,8 @@ Not in part 5: a plain sentence next to each rule whose meaning is only in its r
 
 1. Report `deprecated-use` as an error → a real `compile` stops with `internal-contract`.
 2. Change the meaning of a code in `src/codes.ts` → the scenario of `fix_of`, and the test against the reference.
-3. Report a code of gate 5 as a warning when the version does not allow the change → not caught: `by-version` allows both. Record it as a limit, or split the four codes by severity, if you want it caught.
+3. Report a code of gate 5 as a warning when the version does not allow the change → not caught: `by-version` allows both.
+Record it as a limit, or split the four codes by severity, if you want it caught.
 
 ## What was built: part 5
 
@@ -373,19 +432,26 @@ Not in part 5: a plain sentence next to each rule whose meaning is only in its r
 
 Changes from the plan:
 
-- **The table of causes did not have each code.** It had 30 codes. The 11 codes of gates 1 to 4 were only in the table of the gates, so their meanings come from that table's text.
+- **The table of causes did not have each code.** It had 30 codes.
+The 11 codes of gates 1 to 4 were only in the table of the gates, so their meanings come from that table's text.
 - **The notes in some cells moved under the table.** "Only with `--format json`" for `usage`, the line of `rule-syntax`, and "fetch the base branch" for `base-unreadable` are now a paragraph, so that each cell is the meaning.
-- **The four codes of gate 5 got their own meanings.** The third cold reader found that their shared cause, "the version does not allow it", contradicts the warning that a new version gives them. Each now says what changed: a rule is gone, a rule accepts more, an output is gone, a scenario is gone.
+- **The four codes of gate 5 got their own meanings.** The third cold reader found that their shared cause, "the version does not allow it", contradicts the warning that a new version gives them.
+Each now says what changed: a rule is gone, a rule accepts more, an output is gone, a scenario is gone.
 - **The texts of gates 3 and 5 name all their codes.** The same reader found that gate 3 did not name variants and gate 5 did not name an unreadable ref.
 
 ### The cold-reader test of part 5
 
-A fresh agent answered three questions from the file alone, all correctly. One search gave the meaning, the severity and the fix of `rule-guard`, in one place. It also named which codes are warnings and when, from the map. It reported that the codes of the manifest and the rule language belong to no gate: `compile` reports them, and the file does not say so. It also reported a wrong rule, `has_its_severity`, but the rule is right: it compares the severity of the code in the answer with the severity of the problem in the input.
+A fresh agent answered three questions from the file alone, all correctly.
+One search gave the meaning, the severity and the fix of `rule-guard`, in one place.
+It also named which codes are warnings and when, from the map.
+It reported that the codes of the manifest and the rule language belong to no gate: `compile` reports them, and the file does not say so.
+It also reported a wrong rule, `has_its_severity`, but the rule is right: it compares the severity of the code in the answer with the severity of the problem in the input.
 
 The sabotages of part 5:
 
 1. `deprecated-use` reported as an error → a real `compile` stopped with `internal-contract`: `has_its_severity of fix_of`.
-2. The meaning of `rule-guard` changed in `src/codes.ts` → `tests/agents.test.ts` and `tests/self.test.ts`, and each real report of `rule-guard`. Not the scenarios of `fix_of`: they name only some codes.
+2. The meaning of `rule-guard` changed in `src/codes.ts` → `tests/agents.test.ts` and `tests/self.test.ts`, and each real report of `rule-guard`.
+Not the scenarios of `fix_of`: they name only some codes.
 3. A code of gate 5 with the wrong severity → not caught, as planned: `by-version` takes both.
 
 `self/` has 13 operations and 215 scenarios.
@@ -394,15 +460,18 @@ The sabotages of part 5:
 
 Two gaps are left from the three cold-reader tests:
 
-1. **Which command reports a code of the manifest.** Each code of a gate is in the map of `judge_gate`. The other 23 codes (the command line, the config, the manifest, the rule language, and `internal-contract`) are in no list of a command, so a reader cannot tell that `compile` reports the codes of the manifest and the rule language.
-2. **Facts that only a rule text states.** A script compared the strings and lists of each rule text with its description. Four rules state a fact that their description does not name:
+1. **Which command reports a code of the manifest.** Each code of a gate is in the map of `judge_gate`.
+The other 23 codes (the command line, the config, the manifest, the rule language, and `internal-contract`) are in no list of a command, so a reader cannot tell that `compile` reports the codes of the manifest and the rule language.
+2. **Facts that only a rule text states.** A script compared the strings and lists of each rule text with its description.
+Four rules state a fact that their description does not name:
    - `is_the_type_name`: the nine names that get `Value`, such as `Failure` and `CheckResult`.
    - `direction_by_the_form`: the four rules whose bound is a lower bound (`minimum`, `exclusiveMinimum`, `minLength`, `minItems`).
    - `is_the_step_of_its_text` and `matches_no_step`: the form of the text of each step.
 
    The other differences are not facts for a reader, such as `input.code` or the `.` of a version.
 
-A new description is not a change of the contract: `diff` of two manifests that differ only in a description finds no change. So part 6 needs no new version.
+A new description is not a change of the contract: `diff` of two manifests that differ only in a description finds no change.
+So part 6 needs no new version.
 
 ### Decisions to confirm
 
@@ -428,27 +497,39 @@ A new description is not a change of the contract: `diff` of two manifests that 
 
 Changes from the plan:
 
-- **Three rules, not four.** The description of `direction_by_the_form` already names its four rules. The script that compared the texts missed it: the rule quotes the names, and the description does not.
+- **Three rules, not four.** The description of `direction_by_the_form` already names its four rules.
+The script that compared the texts missed it: the rule quotes the names, and the description does not.
 
 ### The cold-reader test of part 6
 
-A fresh agent answered three questions from the file alone, all correctly. The names that get `Value` took one call, and the forms of a step took two. Which command reports `rule-guard` took five: the description of `code` gives the general sentence, and the reader must find that `rule-guard` is in no list of a gate. This is the cost of decision 32, one sentence and no map of each command to its codes.
+A fresh agent answered three questions from the file alone, all correctly.
+The names that get `Value` took one call, and the forms of a step took two.
+Which command reports `rule-guard` took five: the description of `code` gives the general sentence, and the reader must find that `rule-guard` is in no list of a gate.
+This is the cost of decision 32, one sentence and no map of each command to its codes.
 
 It also noted two things that are on purpose:
 
-- Some codes share one meaning, such as `unknown-definition`, `unknown-property` and `unknown-rule`, as the table of causes of the CLI reference groups them. Their fixes tell them apart.
+- Some codes share one meaning, such as `unknown-definition`, `unknown-property` and `unknown-rule`, as the table of causes of the CLI reference groups them.
+Their fixes tell them apart.
 - `tsconfig-unreadable` is a code of gate 1 and of gate 2: each of them reads the tsconfig.
 
-The plan of urn-forge's own contract is complete. `self/` has 13 operations and 215 scenarios. Layer 4 is not built (decision 19), and the severity of the four codes of gate 5 is not checked (part 5).
+The plan of urn-forge's own contract is complete. `self/` has 13 operations and 215 scenarios.
+Layer 4 is not built (decision 19), and the severity of the four codes of gate 5 is not checked (part 5).
 
 ## Part 7: the commands that report each code
 
-The agent experience comes first. The cold reader of part 6 took five calls to find which command reports `rule-guard`: it read the general sentence of decision 32, then checked that the code is in no list of a gate. Part 7 puts the answer in the entry of each code, next to its meaning, severity and fix, and checks it on each run. It replaces decision 32.
+The agent experience comes first.
+The cold reader of part 6 took five calls to find which command reports `rule-guard`: it read the general sentence of decision 32, then checked that the code is in no list of a gate.
+Part 7 puts the answer in the entry of each code, next to its meaning, severity and fix, and checks it on each run.
+It replaces decision 32.
 
 What part 7 found before it started:
 
 - **Three commands report codes: `compile`, `verify` and `diff`.** `init` gives a wrong command line as text, with no code.
-- **Most codes come from more than one command.** `verify` compiles the manifest before its gates, and `diff` compiles both manifests. So each code of the manifest and the rule language comes from all three, except `deprecated-use`: `diff` reports only the errors of a manifest. The config codes come from `compile` and `verify`, as `diff` reads no config. The codes of the gates come only from `verify`. `usage` and `internal-contract` come from each of the three.
+- **Most codes come from more than one command.** `verify` compiles the manifest before its gates, and `diff` compiles both manifests.
+So each code of the manifest and the rule language comes from all three, except `deprecated-use`: `diff` reports only the errors of a manifest.
+The config codes come from `compile` and `verify`, as `diff` reads no config.
+The codes of the gates come only from `verify`. `usage` and `internal-contract` come from each of the three.
 
 ### Decisions to confirm
 
@@ -484,7 +565,9 @@ What part 7 found before it started:
 
 ### The cold-reader test of part 7
 
-A fresh agent answered three questions from the file alone, all correctly, in two calls in all. Which command reports `rule-guard` took one call; in part 6 it took five. It found three descriptions that said less than the facts, and they now say it: `diff` reports no warning and reads no config; `diff` gives changes, not problems, so it reports no code of gate 5; and a problem has the severity error or warning, while a code can also be `by-version`.
+A fresh agent answered three questions from the file alone, all correctly, in two calls in all.
+Which command reports `rule-guard` took one call; in part 6 it took five.
+It found three descriptions that said less than the facts, and they now say it: `diff` reports no warning and reads no config; `diff` gives changes, not problems, so it reports no code of gate 5; and a problem has the severity error or warning, while a code can also be `by-version`.
 
 The sabotages of part 7, each caught:
 

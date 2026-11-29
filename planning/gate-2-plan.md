@@ -2,9 +2,14 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-A branded type says that a value passed its field's schema: a `PolicyPremium` is a decimal with at most two digits after the point and more than 0. The generated parsers are the only place that should make such a value. Today nothing makes sure of that. A core can write `'0' as PolicyPremium`, or pass an `any` where a brand belongs, and `tsc` accepts both. Gate 1 then proves that the handlers have the right types, but the types can lie.
+A branded type says that a value passed its field's schema: a `PolicyPremium` is a decimal with at most two digits after the point and more than 0.
+The generated parsers are the only place that should make such a value.
+Today nothing makes sure of that.
+A core can write `'0' as PolicyPremium`, or pass an `any` where a brand belongs, and `tsc` accepts both.
+Gate 1 then proves that the handlers have the right types, but the types can lie.
 
-Gate 2 of the spec (§8, "Boundary discipline") closes this: no branded value is forged outside the generated parsers. It is the last gate of the spec that urn-forge does not have.
+Gate 2 of the spec (§8, "Boundary discipline") closes this: no branded value is forged outside the generated parsers.
+It is the last gate of the spec that urn-forge does not have.
 
 ## What changes for a user
 
@@ -57,18 +62,31 @@ gate 2  boundary      FAIL  2 file(s), 1 core file(s): 4 problem(s)
 
 ## The target, written first
 
-Step 0 writes `tests/gate-2/`: one small project per rule (a manifest, a generated runtime, and a core or a shell with one forgery), each with the code it expects, and one clean project. Until step 1, `verify` runs no gate 2, so each forgery passes; that is the check of step 0.
+Step 0 writes `tests/gate-2/`: one small project per rule (a manifest, a generated runtime, and a core or a shell with one forgery), each with the code it expects, and one clean project.
+Until step 1, `verify` runs no gate 2, so each forgery passes; that is the check of step 0.
 
 ## Build order
 
-One PR (decision 11), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 11), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* `verify` passes on every case, because no gate 2 exists yet.
-  - *Done.* Each case is a fragment that the test adds to a copy of insurance's core, or a shell file, so a case is a few lines. The check was met: with gate 1 only, all ten cases passed, so each forgery was unseen. The fragments are excluded from the package's own tsconfig, because they type-check only inside the copy.
-- [x] **1. The gate.** The file sets, the brand test, the four rules, the codes, the summary, `shell` in the config. *Check:* each case of `tests/gate-2/` gives exactly its code; the clean case passes; every core of the repository passes.
-  - *Done.* The check was met: each case gives exactly its code, at the line of the forgery, and the clean case none. The cores of insurance, self, the example and the three tutorials pass, and so does the starter of `urn-forge init` in the tarball test. Gate 1 keeps its program for the run (`programFor`), and gate 2 builds on it, so the core files are parsed once. The first messages printed the expanded type (`string & Brand<"urn:…">`, or a whole object); they now name the type as the code writes it (`PolicyLimit`). A test runs `verify` through the CLI with `shell` in a config.
-- [x] **2. Ship.** The docs; the starter's config names its shell, if it has one. *Check:* CI green; every sabotage below fails.
-  - *Done.* Every quoted `verify` output in the docs now has the gate 2 line and the summary `gates 1, 2, 3, 4; gate 5 is urn-forge diff`. The docs writers found two faults, each fixed with a test: an `any` in an object property was reported twice (also at the property name), and a `@ts-ignore` inside a string counted as a suppression; the gate now reads comments only. They also noted that gate 2 shows PASS when gate 1 cannot build the program; gate 1 fails the run then, so this stays.
+- [x] **0.
+The target.** As above. *Check:* `verify` passes on every case, because no gate 2 exists yet.
+  - *Done.* Each case is a fragment that the test adds to a copy of insurance's core, or a shell file, so a case is a few lines.
+The check was met: with gate 1 only, all ten cases passed, so each forgery was unseen.
+The fragments are excluded from the package's own tsconfig, because they type-check only inside the copy.
+- [x] **1.
+The gate.** The file sets, the brand test, the four rules, the codes, the summary, `shell` in the config. *Check:* each case of `tests/gate-2/` gives exactly its code; the clean case passes; every core of the repository passes.
+  - *Done.* The check was met: each case gives exactly its code, at the line of the forgery, and the clean case none.
+The cores of insurance, self, the example and the three tutorials pass, and so does the starter of `urn-forge init` in the tarball test.
+Gate 1 keeps its program for the run (`programFor`), and gate 2 builds on it, so the core files are parsed once.
+The first messages printed the expanded type (`string & Brand<"urn:…">`, or a whole object); they now name the type as the code writes it (`PolicyLimit`).
+A test runs `verify` through the CLI with `shell` in a config.
+- [x] **2.
+Ship.** The docs; the starter's config names its shell, if it has one. *Check:* CI green; every sabotage below fails.
+  - *Done.* Every quoted `verify` output in the docs now has the gate 2 line and the summary `gates 1, 2, 3, 4; gate 5 is urn-forge diff`.
+The docs writers found two faults, each fixed with a test: an `any` in an object property was reported twice (also at the property name), and a `@ts-ignore` inside a string counted as a suppression; the gate now reads comments only.
+They also noted that gate 2 shows PASS when gate 1 cannot build the program; gate 1 fails the run then, so this stays.
 
 ## Done
 
@@ -88,6 +106,10 @@ One PR (decision 11), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **A checker rule is code to maintain.** ESLint rules come with a community; these four rules are urn-forge's own. They are small, and each has a test case. If a fifth rule is needed, adopting typescript-eslint can be a later plan.
-- **The `any` rule sees only `any`.** A value of type `unknown` cannot reach a branded type without an assertion, which the first rule catches, so the two rules together close the gap. A generic function that returns `T` from an `any` inside a library is outside the files that gate 2 checks.
-- **Files outside the core's directory.** A core that imports helpers from a sibling directory does not get them checked as core files. The project can list that directory under `shell`, where the three common rules apply.
+- **A checker rule is code to maintain.** ESLint rules come with a community; these four rules are urn-forge's own.
+They are small, and each has a test case.
+If a fifth rule is needed, adopting typescript-eslint can be a later plan.
+- **The `any` rule sees only `any`.** A value of type `unknown` cannot reach a branded type without an assertion, which the first rule catches, so the two rules together close the gap.
+A generic function that returns `T` from an `any` inside a library is outside the files that gate 2 checks.
+- **Files outside the core's directory.** A core that imports helpers from a sibling directory does not get them checked as core files.
+The project can list that directory under `shell`, where the three common rules apply.

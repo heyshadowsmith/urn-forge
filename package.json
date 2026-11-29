@@ -13,7 +13,7 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "test": "npm run test --workspace urn-forge",
-    "typecheck": "npm run typecheck --workspace urn-forge",
+    "typecheck": "npm run typecheck --workspace urn-forge && tsc -p tsconfig.json",
     "verify:self": "npm run verify:self --workspace urn-forge",
     "test:features": "npm run test:features --workspace urn-forge",
     "docs:dev": "npm run dev --workspace urn-forge-docs",
@@ -25,9 +25,13 @@
     "format": "prettier --write .",
     "check:format": "prettier --check .",
     "lint:prune": "eslint . --prune-suppressions",
-    "check:dead-code": "knip"
+    "check:dead-code": "knip",
+    "check:markdown": "markdownlint-cli2",
+    "check:prose": "node scripts/ste-check.ts",
+    "prose:record": "node scripts/ste-check.ts --write"
   },
   "devDependencies": {
+    "@mark1russell7/ste-lint": "^0.8.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@vitest/coverage-v8": "^5.1.1",
     "@vitest/eslint-plugin": "^1.6.28",
@@ -39,6 +43,8 @@
     "eslint-plugin-unicorn": "^80.0.0",
     "jiti": "^2.7.0",
     "knip": "^6.49.0",
+    "markdownlint-cli2": "^0.24.2",
+    "markdownlint-sentences-per-line": "^0.1.7",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "secretlint": "^14.1.0",

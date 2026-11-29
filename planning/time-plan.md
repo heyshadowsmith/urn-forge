@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [callers](./callers-plan.md), the corpus is at 57 of 143 promises (39.9%). E2, "the current time", has 10 promises. They are one rule with different numbers: **a request is allowed only before or after a time that depends on now.**
+After [callers](./callers-plan.md), the corpus is at 57 of 143 promises (39.9%).
+E2, "the current time", has 10 promises.
+They are one rule with different numbers: **a request is allowed only before or after a time that depends on now.**
 
 | Example | Promise |
 | --- | --- |
@@ -17,7 +19,8 @@ After [callers](./callers-plan.md), the corpus is at 57 of 143 promises (39.9%).
 | "Only from 15 minutes after its start time onward" | bookings.P16 |
 | "The time of the change" in each event | payments.P20 |
 
-Today a pure core cannot know the time, so each contract either sends "today" in the request (subscriptions `requested_on`) or keeps the rule in the core with a fixed clock. The rule language has date arithmetic in days, but a `timestamp` has none.
+Today a pure core cannot know the time, so each contract either sends "today" in the request (subscriptions `requested_on`) or keeps the rule in the core with a fixed clock.
+The rule language has date arithmetic in days, but a `timestamp` has none.
 
 ## What changes for a user
 
@@ -86,11 +89,13 @@ Given the time is "2026-11-22T18:00:00Z"
 | bookings.P07, P14, P15, P16 | workaround | to check | the start is a local date and time in the restaurant's zone (D3). They move only if a stored UTC start is a faithful reading |
 | payments.P20 | workaround | workaround | `event.occurred_at = now` states the time, but some moves have no operation (E3) |
 
-If each one passes the strict test, these 4 to 9 promises take the score from 57 to 61–66 of 143 (42.7–46.2%). The contract builders apply the same strict test as before.
+If each one passes the strict test, these 4 to 9 promises take the score from 57 to 61–66 of 143 (42.7–46.2%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/time`: a payment refund with a 180-day window, a hold that expires, a pause with a resume date, and a capture whose event carries `now`. It also adds `tests/time.test.ts`, which runs the generated runtime at fixed times on each side of each rule.
+Step 0 adds `tests/fixtures/time`: a payment refund with a 180-day window, a hold that expires, a pause with a resume date, and a capture whose event carries `now`.
+It also adds `tests/time.test.ts`, which runs the generated runtime at fixed times on each side of each rule.
 
 ## Build order
 
@@ -121,6 +126,9 @@ Each must turn CI red:
 
 ## Risks
 
-- **A wrong clock in the shell.** urn-forge cannot know that `now` is the time. The docs put the clock in the shell, with its tests.
-- **The edge of a window.** "At most 180 days" is `<=`, and "until 48 hours before" is `<`. The scenarios at the edge are the writer's (decision 7): sabotage 1 checks that the corpus has them.
-- **Time zones.** Every time is UTC. A promise in a local zone stays a workaround until D3.
+- **A wrong clock in the shell.** urn-forge cannot know that `now` is the time.
+The docs put the clock in the shell, with its tests.
+- **The edge of a window.** "At most 180 days" is `<=`, and "until 48 hours before" is `<`.
+The scenarios at the edge are the writer's (decision 7): sabotage 1 checks that the corpus has them.
+- **Time zones.** Every time is UTC.
+A promise in a local zone stays a workaround until D3.

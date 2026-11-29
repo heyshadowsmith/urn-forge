@@ -1,6 +1,7 @@
 # The rule syntax
 
-The `rule` of each rule in the `rules` section of [the manifest](./manifest) is an expression in a small language with no loops and no side effects. It gives `true` when the value keeps the rule.
+The `rule` of each rule in the `rules` section of [the manifest](./manifest) is an expression in a small language with no loops and no side effects.
+It gives `true` when the value keeps the rule.
 
 If a form is not in the language, `compile` stops with `rule-syntax`.
 
@@ -15,20 +16,25 @@ If a form is not in the language, `compile` stops with `rule-syntax`.
 | An object | An `object` | none; read its properties with `.` |
 | `timestamp`, `duration` | `timestamp(s)`, `duration(s)` | |
 
-These are the operators, in the order in which they apply, the last first: `c ? a : b`; `||`; `&&`; `==` `!=` `<` `<=` `>` `>=` `in`; `+` `-`; `*` `/` `%`; `!` and unary `-`; `a.b` and `l[i]`. Parentheses change the sequence.
+These are the operators, in the order in which they apply, the last first: `c ? a : b`; `||`; `&&`; `==` `!=` `<` `<=` `>` `>=` `in`; `+` `-`; `*` `/` `%`; `!` and unary `-`; `a.b` and `l[i]`.
+Parentheses change the sequence.
 
 - `==` compares lists and objects by value. `in` tests an item of a list, or a property name of an object.
 - `<` and the other comparisons order numbers, strings, bools (`false < true`), timestamps and durations.
 - `+` joins strings and lists, and adds a duration to a timestamp.
-- `/` of two ints rounds toward 0. A division by 0 breaks the rule, and so does an int larger than 2^53 − 1.
-- `*` and `/` do not mix an int and a double. For a `number`, write `2.0`, or convert with `double()`.
+- `/` of two ints rounds toward 0.
+A division by 0 breaks the rule, and so does an int larger than 2^53 − 1.
+- `*` and `/` do not mix an int and a double.
+For a `number`, write `2.0`, or convert with `double()`.
 - `c ? a : b` is `a` when `c` is true, and `b` when it is false. `a` and `b` have one type.
-- `l[i]` is the item of the list `l` at the position `i`, from 0. An index out of the list breaks the rule.
+- `l[i]` is the item of the list `l` at the position `i`, from 0.
+An index out of the list breaks the rule.
 - `&&` is false when one side is false, even if the other side breaks. `||` is true when one side is true, even if the other side breaks. `all` and `exists` work the same way for each item.
 
-A position in a string counts characters, as `size()` does, from 0. A position out of the string breaks the rule.
+A position in a string counts characters, as `size()` does, from 0.
+A position out of the string breaks the rule.
 
-### Conversions
+## Conversions
 
 | Form | Gives |
 | --- | --- |
@@ -39,7 +45,7 @@ A position in a string counts characters, as `size()` does, from 0. A position o
 | `timestamp(s)` | A timestamp from a time string such as `'2026-11-24T19:00:00Z'`, or from an int of seconds since 1970 |
 | `duration(s)` | A duration such as `'2h'`, `'30m'`, `'-1h30m'` (units `h`, `m`, `s`, `ms`, `us`, `ns`) |
 
-### Strings
+## Strings
 
 | Form | Gives |
 | --- | --- |
@@ -54,7 +60,7 @@ A position in a string counts characters, as `size()` does, from 0. A position o
 | `l.join()`, `l.join(t)` | The strings of a list, joined, with `t` between them |
 | `s.lowerAscii()`, `s.upperAscii()` | The string with the letters A to Z in lower or upper case. Other letters do not change |
 
-### Numbers
+## Numbers
 
 | Form | Gives |
 | --- | --- |
@@ -63,9 +69,11 @@ A position in a string counts characters, as `size()` does, from 0. A position o
 | `math.ceil(x)`, `math.floor(x)`, `math.trunc(x)` | A double rounded up, down, or toward 0 |
 | `math.isNaN(x)`, `math.isInf(x)`, `math.isFinite(x)` | Whether a double is not a number, infinite, or finite |
 
-### Times
+## Times
 
-A time is a string. Each rule that compares a time calls `timestamp()`: `timestamp(self.ends_at) > timestamp(self.starts_at) + duration('30m')`. A string that is not a valid time breaks the rule.
+A time is a string.
+Each rule that compares a time calls `timestamp()`: `timestamp(self.ends_at) > timestamp(self.starts_at) + duration('30m')`.
+A string that is not a valid time breaks the rule.
 
 | Form | Gives |
 | --- | --- |
@@ -78,9 +86,11 @@ A time is a string. Each rule that compares a time calls `timestamp()`: `timesta
 | `t.getHours(zone)` and each other form above | The same, in a time zone: a name such as `'Europe/Paris'`, or an offset such as `'+02:00'` |
 | `d.getHours()`, `d.getMinutes()`, `d.getSeconds()`, `d.getMilliseconds()` | The whole hours, minutes or seconds of a duration, or its milliseconds after the whole seconds |
 
-A timestamp is from the year 1 to the year 9999, to the millisecond, and a duration is at most about 10000 years. A result out of these ranges breaks the rule. A `format: date` string compares as text, which is also the sequence of the dates.
+A timestamp is from the year 1 to the year 9999, to the millisecond, and a duration is at most about 10000 years.
+A result out of these ranges breaks the rule.
+A `format: date` string compares as text, which is also the sequence of the dates.
 
-### Lists
+## Lists
 
 | Form | Gives |
 | --- | --- |
@@ -92,7 +102,7 @@ A timestamp is from the year 1 to the year 9999, to the millisecond, and a durat
 | `l.sum()` | The total of a list of numbers |
 | `l.flatten()`, `l.flatten(n)` | The items of the lists inside the list, to the depth `n` (a number in the rule) |
 
-### Maps
+## Maps
 
 | Form | Gives |
 | --- | --- |
@@ -101,23 +111,29 @@ A timestamp is from the year 1 to the year 9999, to the millisecond, and a durat
 | `size(m)`, `m.size()` | The number of keys |
 | `m.all(k, p)`, `m.exists(k, p)`, `m.exists_one(k, p)` | Whether `p` is true for each key, for one or more keys, or for exactly one key |
 
-### Names
+## Names
 
 `cel.bind(name, value, rule)` gives a name to a value inside the rule: `cel.bind(parts, self.version.split('.'), size(parts) == 3 && int(parts[0]) >= 1)`.
 
 ## Optional properties
 
- If the object does not require a property, a rule must read it only after a guard. The guard is `has(self.deposit) && …` or `!has(self.deposit) || …`. If not, `compile` stops with `rule-guard`, before the rule can fail at run time.
+ If the object does not require a property, a rule must read it only after a guard.
+The guard is `has(self.deposit) && …` or `!has(self.deposit) || …`.
+If not, `compile` stops with `rule-guard`, before the rule can fail at run time.
 
 ## Unions
 
-A rule reads the tag of a union with a tag at any time. It reads another property of a variant only after a test of the tag shows that variant, as a guard does: `self.shape.kind == 'circle' && self.shape.radius > 0`, or `self.shape.kind != 'circle' || self.shape.radius > 0`. If not, `compile` stops with `rule-guard`.
+A rule reads the tag of a union with a tag at any time.
+It reads another property of a variant only after a test of the tag shows that variant, as a guard does: `self.shape.kind == 'circle' && self.shape.radius > 0`, or `self.shape.kind != 'circle' || self.shape.radius > 0`.
+If not, `compile` stops with `rule-guard`.
 
 ## Not in the language
 
-The language has no bytes, no unsigned numbers, no `null`, no optional values, no type values such as `type(x)`, and no list that holds items of more than one type. These are not types of a manifest.
+The language has no bytes, no unsigned numbers, no `null`, no optional values, no type values such as `type(x)`, and no list that holds items of more than one type.
+These are not types of a manifest.
 
-It also leaves out some forms that a rule is unlikely to need: `format()`, `strings.quote()`, `trim()`, `replace()`, `reverse()`, `sort()`, `sortBy()`, `distinct()`, `slice()`, `lists.range()`, `math.round()` and the `math.bit` functions. A form comes back when a rule of a real domain needs it.
+It also leaves out some forms that a rule is unlikely to need: `format()`, `strings.quote()`, `trim()`, `replace()`, `reverse()`, `sort()`, `sortBy()`, `distinct()`, `slice()`, `lists.range()`, `math.round()` and the `math.bit` functions.
+A form comes back when a rule of a real domain needs it.
 
 Each rule becomes plain TypeScript in the check of its definition, with no interpreter at run time.
 

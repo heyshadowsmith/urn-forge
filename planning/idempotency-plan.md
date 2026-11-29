@@ -2,7 +2,9 @@
 
 Nov 22, 2026 · @Shadow Smith
 
-After [changes on a clock](./clock-plan.md), the corpus is at 65 of 143 promises (45.5%). C2, "repeated calls", has 7 promises. Six are one promise in six contracts:
+After [changes on a clock](./clock-plan.md), the corpus is at 65 of 143 promises (45.5%).
+C2, "repeated calls", has 7 promises.
+Six are one promise in six contracts:
 
 | Promise | The key | Who owns it | Another body |
 | --- | --- | --- | --- |
@@ -13,9 +15,12 @@ After [changes on a clock](./clock-plan.md), the corpus is at 65 of 143 promises
 | subscriptions.P18 | each write, 1 to 255 characters | — | refused |
 | ticketing.P14 | create-hold, checkout and refund, 8 to 64 characters | — | — |
 
-Each says: **a repeat with the same key within 24 hours returns the original answer, with no second effect.** Most add: the same key with another body is refused. The seventh, bookings.P18, is the same idea with no key: cancelling a cancelled booking returns the same details and does not refund again.
+Each says: **a repeat with the same key within 24 hours returns the original answer, with no second effect.** Most add: the same key with another body is refused.
+The seventh, bookings.P18, is the same idea with no key: cancelling a cancelled booking returns the same details and does not refund again.
 
-Today each contract has a key field and, at most, a conflict error. The core cannot keep the answers: it is pure, and it sees one call. The shell must store each answer and look it up, and nothing states how.
+Today each contract has a key field and, at most, a conflict error.
+The core cannot keep the answers: it is pure, and it sees one call.
+The shell must store each answer and look it up, and nothing states how.
 
 ## What changes for a user
 
@@ -64,7 +69,8 @@ And the operation emits no event
 - **Out of scope:**
   - A store other than Postgres.
   - Idempotency of reads.
-  - Deleting old answers. The docs show a `DELETE` of rows older than the window.
+  - Deleting old answers.
+The docs show a `DELETE` of rows older than the window.
 
 ## The promises that this plan can move
 
@@ -73,11 +79,13 @@ And the operation emits no event
 | bookings.P17, claims.P16, inventory.P15, payments.P15, subscriptions.P18, ticketing.P14 | workaround | declared, if the contract uses the Postgres extra and states each key, owner and conflict |
 | bookings.P18 | workaround | to check: `changes` from `[CONFIRMED, CANCELLED]` and an `ensures` that a cancelled booking stays as it was |
 
-If each one passes the strict test, 6 or 7 promises take the score from 65 to 71–72 of 143 (49.7–50.3%). The contract builders apply the same strict test as before.
+If each one passes the strict test, 6 or 7 promises take the score from 65 to 71–72 of 143 (49.7–50.3%).
+The contract builders apply the same strict test as before.
 
 ## The target, written first
 
-Step 0 adds `tests/fixtures/idempotency`: a payment created with a key owned by the merchant, with a conflict error, and a refund with a key and no conflict. It also adds `tests/idempotency.test.ts`, which runs `runOnce` on PGlite: a repeat returns the first answer and emits nothing, another body is refused, a refusal is not stored, and a key is free after the window.
+Step 0 adds `tests/fixtures/idempotency`: a payment created with a key owned by the merchant, with a conflict error, and a refund with a key and no conflict.
+It also adds `tests/idempotency.test.ts`, which runs `runOnce` on PGlite: a repeat returns the first answer and emits nothing, another body is refused, a refusal is not stored, and a key is free after the window.
 
 ## Build order
 
@@ -109,6 +117,8 @@ Each must turn CI red:
 
 ## Risks
 
-- **A shell that does not call `runOnce`.** urn-forge cannot know. The docs put the call in the shell, next to `insertEvents`.
-- **A body that changes meaning with a new version of the contract.** The hash is of the parsed input of the current version: a repeat across a deploy that changed the input may be refused as another body. The docs say so.
+- **A shell that does not call `runOnce`.** urn-forge cannot know.
+The docs put the call in the shell, next to `insertEvents`.
+- **A body that changes meaning with a new version of the contract.** The hash is of the parsed input of the current version: a repeat across a deploy that changed the input may be refused as another body.
+The docs say so.
 - **A long first call.** A repeat that comes while the first is running waits on the primary key, then finds the answer.

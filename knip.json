@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend", "@vitest/coverage-v8", "secretlint"]
+      "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend", "secretlint", "@mark1russell7/ste-lint"]
     },
     "packages/urn-forge": {
       "entry": ["self/urn-forge.config.ts", "tests/fixtures/**/*.ts"],

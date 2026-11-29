@@ -33,6 +33,9 @@ const checks = [
   // until it is fixed; a new one fails. Run npm run lint:prune after a fix, so that the record only gets shorter.
   ['format', 'npx', ['prettier', '--check', '.'], root],
   ['lint', 'npm', ['run', '-s', 'lint'], root],
+  // The Markdown, and the ASD-STE100 of the docs of users and agents, against its record (scripts/ste-check.ts).
+  ['markdown', 'npx', ['markdownlint-cli2'], root],
+  ['prose', 'node', ['scripts/ste-check.ts'], root],
   // The tests, with the coverage of the pure modules at 100%; then no unused file, export or dependency.
   ['tests', 'npm', ['run', 'test:coverage', '--workspace', 'urn-forge'], root],
   ['dead code', 'npx', ['knip'], root],

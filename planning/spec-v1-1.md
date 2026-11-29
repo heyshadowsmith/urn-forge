@@ -29,29 +29,41 @@ v1.1 makes the build deterministic, adds invariants and a failure model, moves o
 
 urn-forge compiles one URN manifest into types, runtime parsers, handler contracts, DDL and test scaffolding, then gates CI on every declared URN being implemented, tested and unchanged by hand.
 
-Developers declare domain atoms once: fields, entities, invariants, operations and events. Each atom gets a stable URN. Every generated artifact and every acceptance test traces back to that URN. That traceability, from declaration to handler to scenario, is the product. Schema-to-type codegen is table stakes.
+Developers declare domain atoms once: fields, entities, invariants, operations and events.
+Each atom gets a stable URN.
+Every generated artifact and every acceptance test traces back to that URN.
+That traceability, from declaration to handler to scenario, is the product.
+Schema-to-type codegen is table stakes.
 
-**Audience.** v1 serves the author's own projects. Defaults favor simplicity over configurability, and there is no commitment to a public release. Existing Cucumber suites must be able to adopt the gates gradually.
+**Audience.** v1 serves the author's own projects.
+Defaults favor simplicity over configurability, and there is no commitment to a public release.
+Existing Cucumber suites must be able to adopt the gates gradually.
 
-**Design principles**
+### Design principles
 
-1. **One source of truth.** The manifest is authoritative. Generated files are build outputs that happen to be committed.
+1. **One source of truth.** The manifest is authoritative.
+Generated files are build outputs that happen to be committed.
 2. **Deterministic.** The same manifest, config and generator version produce byte-identical output and the same verdict, on any machine, on any date.
-3. **Parse at the edge, trust in the core.** Untrusted data is parsed and branded once, in the shell. Core handlers receive only branded values.
+3. **Parse at the edge, trust in the core.** Untrusted data is parsed and branded once, in the shell.
+Core handlers receive only branded values.
 4. **Fail with a URN.** Every error, warning and rejected payload names the URN it concerns.
 5. **Lean on existing tools.** Use `tsc`, typescript-eslint and `@cucumber/gherkin` where they already do the job; write custom checks only for what they cannot see.
 
-**What the gates do and do not show**
+### What the gates do and do not show
 
-The gates show *conformance*: every operation has a handler with the generated signature, every boundary crossing is parsed, every bounded field has boundary scenarios, and no generated file was edited by hand. They do not show that handler logic is *correct*. That remains the job of the tests the gates require to exist.
+The gates show *conformance*: every operation has a handler with the generated signature, every boundary crossing is parsed, every bounded field has boundary scenarios, and no generated file was edited by hand.
+They do not show that handler logic is *correct*.
+That remains the job of the tests the gates require to exist.
 
-**Non-goals for v1**
+### Non-goals for v1
 
 - Database migrations or schema diffing against a live database.
 - Runtimes other than Node.js / TypeScript.
 - Authorization, transport (HTTP, queues) or persistence adapters.
-- Async core handlers. All I/O stays in the shell.
-- Cross-manifest imports and multi-file manifests. One domain, one YAML file.
+- Async core handlers.
+All I/O stays in the shell.
+- Cross-manifest imports and multi-file manifests.
+One domain, one YAML file.
 - Authoring front ends other than YAML (no TypeScript DSL, no visual editor).
 - A public release or third-party support.
 
@@ -67,7 +79,7 @@ Solid boxes are urn-forge; dashed boxes are code your team writes. `verify` read
 
 Every atom has exactly one URN of six segments, and a URN, once published, never changes meaning.
 
-```
+```text
 urn:<namespace>:<domain>:<context>:<kind>:<identifier>
 ```
 
@@ -79,11 +91,15 @@ urn:<namespace>:<domain>:<context>:<kind>:<identifier>
 | `kind` | `field` \| `entity` \| `invariant` \| `operation` \| `event` \| `error` | `field` |
 | `identifier` | Unique within its context and kind | `deductible_amount` |
 
-Every non-kind segment matches `^[a-z][a-z0-9_]{0,62}$`: lowercase snake\_case, starting with a letter, at most 63 characters. The full URN is matched case-sensitively.
+Every non-kind segment matches `^[a-z][a-z0-9_]{0,62}$`: lowercase snake\_case, starting with a letter, at most 63 characters.
+The full URN is matched case-sensitively.
 
-**Manifest scope.** A manifest is one YAML file that declares one `namespace` and one `domain`, set once in its header. Entries are written with a short key (`policy.field.deductible_amount`) and the compiler expands them to full URNs. A manifest cannot reference another manifest in v1.
+**Manifest scope.** A manifest is one YAML file that declares one `namespace` and one `domain`, set once in its header.
+Entries are written with a short key (`policy.field.deductible_amount`) and the compiler expands them to full URNs.
+A manifest cannot reference another manifest in v1.
 
-**Brand identifiers.** `brandIdentifier` is the PascalCase of `context` + `identifier` (`PolicyDeductibleAmount`). A collision within a manifest is a compile error, not a silent suffix.
+**Brand identifiers.** `brandIdentifier` is the PascalCase of `context` + `identifier` (`PolicyDeductibleAmount`).
+A collision within a manifest is a compile error, not a silent suffix.
 
 ### Compatibility classes
 
@@ -97,7 +113,9 @@ A change to an existing URN is classified by `urn-forge diff <old> <new>`:
 
 The CI gate runs `urn-forge diff` against the manifest at the merge base and fails on any breaking change to a URN whose status is `active` or `deprecated`.
 
-**Experimental stability.** A manifest header may set `stability: experimental`. While it is set, breaking changes are reported as warnings, not failures. Removing the flag is itself a one-way, compatible change: from then on, Gate 5 is strict.
+**Experimental stability.** A manifest header may set `stability: experimental`.
+While it is set, breaking changes are reported as warnings, not failures.
+Removing the flag is itself a one-way, compatible change: from then on, Gate 5 is strict.
 
 ### Lifecycle metadata
 
@@ -107,7 +125,9 @@ supersededBy: urn:acme:insurance:policy:field:collision_deductible
 sunsetDate: 2027-01-01       # compared against referenceDate, never the clock
 ```
 
-Referencing a `deprecated` URN is a warning. Referencing a URN whose `sunsetDate <= referenceDate`, or whose status is `sunset`, is an error. Section 6 defines `referenceDate`.
+Referencing a `deprecated` URN is a warning.
+Referencing a URN whose `sunsetDate <= referenceDate`, or whose status is `sunset`, is an error.
+Section 6 defines `referenceDate`.
 
 ## 4. Manifest model
 
@@ -153,7 +173,8 @@ policy.entity.policy:
     - policy.invariant.term_is_positive
 ```
 
-`required: false` means the key may be absent. `nullable: true` means the key may be present with `null`. Both default to `required: true`, `nullable: false`.
+`required: false` means the key may be absent. `nullable: true` means the key may be present with `null`.
+Both default to `required: true`, `nullable: false`.
 
 ### 4.3 Invariants
 
@@ -166,7 +187,9 @@ policy.invariant.term_is_positive:
   message: Expiry must be after the effective date
 ```
 
-The rule language is deliberately small: field names of the owning entity, literals, comparison (`< <= = != >= >`), `and`, `or`, `not`, `is present`, and `+ -` on `integer` and `decimal`. No function calls, no cross-entity references. Each plugin translates rules it supports (Valibot `v.check`, SQL `CHECK`) and must report any rule it cannot translate as a compile error, never skip it silently.
+The rule language is deliberately small: field names of the owning entity, literals, comparison (`< <= = != >= >`), `and`, `or`, `not`, `is present`, and `+ -` on `integer` and `decimal`.
+No function calls, no cross-entity references.
+Each plugin translates rules it supports (Valibot `v.check`, SQL `CHECK`) and must report any rule it cannot translate as a compile error, never skip it silently.
 
 ### 4.4 Operations
 
@@ -182,11 +205,15 @@ policy.operation.cancel_policy:
     - policy.event.policy_cancelled
 ```
 
-`errors` are the expected domain rejections, each an `error` URN (4.6). `emits` are the events produced on success (4.5). Handlers are synchronous; anything that needs I/O happens in the shell before or after the call. Unexpected failures (bugs, I/O faults) are not declared and are not part of the contract.
+`errors` are the expected domain rejections, each an `error` URN (4.6). `emits` are the events produced on success (4.5).
+Handlers are synchronous; anything that needs I/O happens in the shell before or after the call.
+Unexpected failures (bugs, I/O faults) are not declared and are not part of the contract.
 
 ### 4.5 Events
 
-An event is a named payload, declared like an entity, that records a fact which happened. Operations list events under `emits` and return them only on success. Events never describe a rejection, so anything that consumes an event stream can trust every item in it.
+An event is a named payload, declared like an entity, that records a fact which happened.
+Operations list events under `emits` and return them only on success.
+Events never describe a rejection, so anything that consumes an event stream can trust every item in it.
 
 ### 4.6 Errors
 
@@ -204,11 +231,16 @@ policy.error.already_cancelled:
 ```
 
 - `fields` is an entity-shaped payload, optional; an error with no fields is valid.
-- `message` is a template whose `{placeholders}` must name fields of the error. The compiler checks this.
-- `category` and `retryable` are metadata for the shell, for example to map an error to an HTTP status. The core never reads them.
-- `recordAs` names an event that the shell may record when this error is returned, for an audit trail. The event's fields must be a superset of the error's. The core never emits it; the event stays separate from the operation's `emits`.
+- `message` is a template whose `{placeholders}` must name fields of the error.
+The compiler checks this.
+- `category` and `retryable` are metadata for the shell, for example to map an error to an HTTP status.
+The core never reads them.
+- `recordAs` names an event that the shell may record when this error is returned, for an audit trail.
+The event's fields must be a superset of the error's.
+The core never emits it; the event stays separate from the operation's `emits`.
 
-The five categories are fixed for v1. `validation` covers domain rules the core checks, such as a coverage limit. Malformed input never reaches the core; the shell reports it as `InputRejected`.
+The five categories are fixed for v1. `validation` covers domain rules the core checks, such as a coverage limit.
+Malformed input never reaches the core; the shell reports it as `InputRejected`.
 
 ## 5. Universal IR
 
@@ -302,14 +334,16 @@ export interface IRError {
 
 ### Compilation passes
 
-Passes run in this order. Every diagnostic carries the URN, the manifest file, line and column.
+Passes run in this order.
+Every diagnostic carries the URN, the manifest file, line and column.
 
 1. **Meta-schema.** Valibot validates manifest structure, URN grammar and constraint types per primitive.
 2. **Expansion.** Short keys become full URNs.
 3. **Uniqueness.** No two atoms share a URN; no two share a `brandIdentifier`.
 4. **Referential integrity.** Every `ref`, `of`, `to`, `key`, `input`, `output`, `errors`, `emits`, `recordAs`, `on` and `supersededBy` resolves to an atom of the right kind.
 5. **Cycle check.** Entity containment through `list` and embedded entities must be acyclic. `ref` edges may form cycles, since they compile to foreign keys, not nesting.
-6. **Rule and template typing.** Each invariant rule parses, names only fields of its `on` entity, and type-checks (no `timestamp + integer`). Each error `message` placeholder names a field of that error, and each `recordAs` event's fields are a superset of the error's.
+6. **Rule and template typing.** Each invariant rule parses, names only fields of its `on` entity, and type-checks (no `timestamp + integer`).
+Each error `message` placeholder names a field of that error, and each `recordAs` event's fields are a superset of the error's.
 7. **Constraint coherence.** `min <= max`, `minLength <= maxLength`, `oneOf` non-empty, `precision` scale <= precision.
 8. **Lifecycle.** Warn on references to `deprecated` atoms; error on references to `sunset` atoms or atoms past `sunsetDate` per `referenceDate`.
 
@@ -317,13 +351,14 @@ Passes run in this order. Every diagnostic carries the URN, the manifest file, l
 
 Given the same manifest, config and urn-forge version, `compile` emits byte-identical files and `verify` returns the same verdict, regardless of machine, locale, time zone or date.
 
-**Rules for the compiler and every plugin**
+### Rules for the compiler and every plugin
 
 - No wall-clock reads. `compiledAt` is removed from the IR and from file headers.
 - No randomness, no environment-dependent paths, no `process.env` reads inside plugins.
 - Output is sorted: object keys, URN lists and emitted declarations follow a defined order (manifest order for entity fields, URN order everywhere else).
 - Line endings are `\n`; files end with one newline; encoding is UTF-8 without BOM.
-- Plugins are pure functions of `(ir, pluginConfig)`. The engine, not the plugin, writes files.
+- Plugins are pure functions of `(ir, pluginConfig)`.
+The engine, not the plugin, writes files.
 
 **Reference date.** Sunset checks compare against `referenceDate`, resolved in this order:
 
@@ -340,7 +375,8 @@ CI pins the date explicitly, for example to the commit date, so a build result c
 // fingerprint: sha256:<hex>
 ```
 
-The fingerprint is SHA-256 over the canonical IR JSON, the resolved config, the urn-forge version and the enabled plugin names and versions. A changed generator or config therefore changes the fingerprint, even when the manifest has not changed.
+The fingerprint is SHA-256 over the canonical IR JSON, the resolved config, the urn-forge version and the enabled plugin names and versions.
+A changed generator or config therefore changes the fingerprint, even when the manifest has not changed.
 
 ## 7. Codegen plugins
 
@@ -369,13 +405,16 @@ export interface CodegenPlugin<C = unknown> {
 }
 ```
 
-Plugins run in config order. They do not see each other's output; shared naming comes from the IR (`brandIdentifier`), so the Valibot and FCIS plugins agree on type names without coupling.
+Plugins run in config order.
+They do not see each other's output; shared naming comes from the IR (`brandIdentifier`), so the Valibot and FCIS plugins agree on type names without coupling.
 
 ### 7.1 Valibot plugin → `domain.schemas.generated.ts`
 
 - One `v.pipe()` schema per field, translating constraints (`v.minLength`, `v.maxValue`, `v.notValue`, `v.regex`, `v.uuid`, `v.email`, `v.isoDate`, `v.picklist` for `oneOf`) and ending in `v.brand('<full URN>')`.
-- `decimal` is a string schema with a canonical-decimal regex plus `v.check` for range and precision. Values stay strings all the way into the core.
-- One `v.object()` per entity, event and error. `required: false` wraps the field in `v.optional`; `nullable: true` in `v.nullable`. Error schemas add a literal `kind` discriminant set to the error URN.
+- `decimal` is a string schema with a canonical-decimal regex plus `v.check` for range and precision.
+Values stay strings all the way into the core.
+- One `v.object()` per entity, event and error. `required: false` wraps the field in `v.optional`; `nullable: true` in `v.nullable`.
+Error schemas add a literal `kind` discriminant set to the error URN.
 - Invariants attach to the entity schema with `v.check` + `v.forward`, so an issue points at a field path and carries the invariant URN.
 - Exports `v.InferInput` and `v.InferOutput` types under each `brandIdentifier`.
 
@@ -397,16 +436,19 @@ export type CancelPolicyHandler = (
 ) => Result<PolicyPolicy, PolicyAlreadyCancelled | PolicyCancellationAfterExpiry>;
 ```
 
-Handlers are always synchronous. `EmittedEvent` is a union of the operation's `emits`. Each error type carries `kind: '<error URN>'`, so handlers and callers can switch on it exhaustively.
+Handlers are always synchronous. `EmittedEvent` is a union of the operation's `emits`.
+Each error type carries `kind: '<error URN>'`, so handlers and callers can switch on it exhaustively.
 
-**Registry.** `DomainCoreImplementation` maps each operation URN to its handler type. Applications declare `export const core = { … } satisfies DomainCoreImplementation;` and `tsc` rejects missing or mistyped handlers.
+**Registry.** `DomainCoreImplementation` maps each operation URN to its handler type.
+Applications declare `export const core = { … } satisfies DomainCoreImplementation;` and `tsc` rejects missing or mistyped handlers.
 
 **Shell gatekeeper.** `executeOperation(urn, rawPayload, core)`:
 
 1. Looks up the URN in the generated `DispatchMap`; unknown URN → `UnknownOperation` issue.
 2. Runs `v.safeParse` on the input schema; failure → `InputRejected` with Valibot issues tagged by field URN.
 3. Calls the handler with the branded input.
-4. On `ok: false`, parses the error against the operation's declared error schemas; an undeclared error → `ContractViolation`. A valid error is returned with its `category`, `retryable` flag and rendered `message`, plus its `recordAs` event when one is declared.
+4. On `ok: false`, parses the error against the operation's declared error schemas; an undeclared error → `ContractViolation`.
+A valid error is returned with its `category`, `retryable` flag and rendered `message`, plus its `recordAs` event when one is declared.
 5. On `ok: true`, parses output and each emitted event; failure → `ContractViolation`.
 
 A `ContractViolation` is a bug in the core, not a user error, and is reported separately so callers can map it to a 500-class failure.
@@ -414,14 +456,16 @@ A `ContractViolation` is a bug in the core, not a user error, and is reported se
 ### 7.3 Gherkin plugin → `domain.cucumber.generated.ts`, `urn-forge.lint.json`
 
 - `defineParameterType` per field, named by `brandIdentifier`, parsing step arguments through the field's Valibot schema.
-- `urn-forge.lint.json`: every live URN, entity field keys, and for each field the required boundary values (section 8, Gate 3). Consumed by `urn-forge verify`, and stable enough for third-party linters.
+- `urn-forge.lint.json`: every live URN, entity field keys, and for each field the required boundary values (section 8, Gate 3).
+Consumed by `urn-forge verify`, and stable enough for third-party linters.
 
 ### 7.4 Postgres plugin → `schema.generated.sql` (optional)
 
 - `CREATE TABLE` per entity with a `key`; entities without one are a compile error when this plugin is enabled.
 - Column types per section 4.1; `required` + `nullable` map to `NOT NULL`; `ref` maps to a foreign key.
 - Field constraints and translatable invariants become named `CHECK` constraints (`ck_<brandIdentifier>`).
-- Emits create statements only. Migrations are out of scope; teams feed this file to their migration tool of choice.
+- Emits create statements only.
+Migrations are out of scope; teams feed this file to their migration tool of choice.
 
 ### 7.5 Config
 
@@ -464,14 +508,17 @@ The config is validated by a Valibot schema composed from each plugin's `configS
 - `@typescript-eslint/ban-ts-comment` for `ts-ignore`, `ts-nocheck` and `ts-expect-error`.
 - A small custom rule, `urn-forge/no-brand-construction`, that flags any import of Valibot's `brand` or of generated schemas from inside the core directory, so the core cannot mint its own branded values.
 
-This replaces v1.0's AST scan for `as unknown as`. It catches more patterns, and teams can see and audit the rules.
+This replaces v1.0's AST scan for `as unknown as`.
+It catches more patterns, and teams can see and audit the rules.
 
 ### Gate 3 Gherkin traceability
 
 For every `.feature` file under `--features`:
 
-1. **Tags.** Each `@urn:…` tag resolves to a live URN in the IR or its imports. Every operation URN has at least one feature tagged with it; an untagged operation is a failure.
-2. **Headers.** Each DataTable and Scenario Outline `Examples` header in a scenario tagged with an entity or operation URN must be a field key of that entity (or of the operation's input entity). Unknown headers fail; missing required fields fail.
+1. **Tags.** Each `@urn:…` tag resolves to a live URN in the IR or its imports.
+Every operation URN has at least one feature tagged with it; an untagged operation is a failure.
+2. **Headers.** Each DataTable and Scenario Outline `Examples` header in a scenario tagged with an entity or operation URN must be a field key of that entity (or of the operation's input entity).
+Unknown headers fail; missing required fields fail.
 3. **Boundary coverage.** For each tagged operation, across all its scenarios' example values:
    - `min` / `max` fields: values at min−1, min, max and max+1 (integer); at min, max and one step outside each for `decimal` at the declared scale.
    - `minLength` / `maxLength`: lengths at each bound and one outside.
@@ -479,13 +526,18 @@ For every `.feature` file under `--features`:
    - `format` / `regex`: at least one valid and one invalid value.
    - Each declared `error` of the operation: at least one scenario that expects it, by URN.
 
-Coverage is checked by reading example values, not by running the tests. Gate 3 shows that the boundary cases are present; the test run shows whether they pass.
+Coverage is checked by reading example values, not by running the tests.
+Gate 3 shows that the boundary cases are present; the test run shows whether they pass.
 
-**Adoption mode (warn, then ratchet).** Gate 3 checks 1 and 2 (tags and headers) always fail the build. Check 3 (boundary coverage) follows `boundaryCoverage` in config, `warn` by default. A feature can opt in early with the tag `@urn-forge:strict`, which makes its coverage gaps fail even in `warn` mode. Once every feature is strict, switch the config to `error`. `verify` prints the strict and non-strict feature counts so progress is visible.
+**Adoption mode (warn, then ratchet).** Gate 3 checks 1 and 2 (tags and headers) always fail the build.
+Check 3 (boundary coverage) follows `boundaryCoverage` in config, `warn` by default.
+A feature can opt in early with the tag `@urn-forge:strict`, which makes its coverage gaps fail even in `warn` mode.
+Once every feature is strict, switch the config to `error`. `verify` prints the strict and non-strict feature counts so progress is visible.
 
 **Ratchet trigger.** Switch `boundaryCoverage` to `error` as soon as every feature is strict, and no later than the M3 exit gate, whichever comes first.
 
-**Escape hatch.** A boundary can be waived per field with `@urn-forge:waive(<field URN>, <reason>)` on the feature. Waivers are listed in `verify` output so they stay visible in review.
+**Escape hatch.** A boundary can be waived per field with `@urn-forge:waive(<field URN>, <reason>)` on the feature.
+Waivers are listed in `verify` output so they stay visible in review.
 
 ## 9. CLI and repository layout
 
@@ -502,7 +554,7 @@ Six commands read their defaults from `urn-forge.config.ts`; flags override conf
 
 Diagnostics print as `file:line:col  severity  <URN>  message`; `--format json` emits the same as JSON lines for CI annotations.
 
-```
+```text
 urn-forge/
 ├── package.json
 ├── tsconfig.json
@@ -536,7 +588,8 @@ urn-forge/
     └── *.test.ts
 ```
 
-Golden-file tests compile each fixture and compare against `tests/golden/`. A second run on a different time zone and locale in CI checks the determinism contract.
+Golden-file tests compile each fixture and compare against `tests/golden/`.
+A second run on a different time zone and locale in CI checks the determinism contract.
 
 ## 10. Roadmap
 
@@ -544,7 +597,8 @@ Milestone 2 now ships a thin end-to-end slice, from manifest to passing feature 
 
 &#91;embedded content: roadmap · 4 milestones, each with an exit gate\]
 
-The milestones are not to scale and have no dates yet. M2's exit includes an explicit go / no-go: if traceability does not pay off on the math fixture, M3 and M4 should be re-scoped before more is built.
+The milestones are not to scale and have no dates yet.
+M2's exit includes an explicit go / no-go: if traceability does not pay off on the math fixture, M3 and M4 should be re-scoped before more is built.
 
 ## 11. Decisions and open questions
 

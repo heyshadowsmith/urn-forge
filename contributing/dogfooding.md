@@ -1,15 +1,21 @@
 # Dogfooding
 
-urn-forge uses itself. Some of its own functions are a urn-forge domain. Each large change starts from a target that is written before the code. This page tells how these parts work, and what they found in the redesign of 0.2.
+urn-forge uses itself.
+Some of its own functions are a urn-forge domain.
+Each large change starts from a target that is written before the code.
+This page tells how these parts work, and what they found in the redesign of 0.2.
 
 ## `self/`: urn-forge's own domain
 
-The folder [`packages/urn-forge/self/`](../packages/urn-forge/self) holds a manifest with the namespace `urn-forge` and the domain `toolchain`. It declares thirteen operations of the toolchain:
+The folder [`packages/urn-forge/self/`](../packages/urn-forge/self) holds a manifest with the namespace `urn-forge` and the domain `toolchain`.
+It declares thirteen operations of the toolchain:
 
-- `to_type_name` gives the TypeScript type name of a definition, as the generated file does: `seat_booking` → `SeatBooking`. A name that the generated file declares itself, such as `failure`, gets `Value` after it.
+- `to_type_name` gives the TypeScript type name of a definition, as the generated file does: `seat_booking` → `SeatBooking`.
+A name that the generated file declares itself, such as `failure`, gets `Value` after it.
 - `name_part` gives the URN of a part: `urn:demo:booking:definition:party_size`.
 - `check_namespace` tells if a text is a URN namespace, as the manifest reader takes it.
-- `judge_version_change` tells if two versions of a manifest allow a breaking change, as `diff` judges it by semver. It answers `breaking_allowed` or `breaking_refused`, each with the reason.
+- `judge_version_change` tells if two versions of a manifest allow a breaking change, as `diff` judges it by semver.
+It answers `breaking_allowed` or `breaking_refused`, each with the reason.
 - `judge_weaker_contract` tells if two versions allow a weaker contract, as gate 5 judges it: only with a new version, and only to one that `diff` would allow.
 - `judge_bound_change` tells if a new bound of a standard rule, such as `minimum: 1` to `minimum: 2`, accepts fewer values, more, or the same, as `diff` and gate 5 judge it.
 - `fix_of` gives the fix of a code, the sentence that each report of the code shows.
@@ -22,13 +28,24 @@ The folder [`packages/urn-forge/self/`](../packages/urn-forge/self) holds a mani
 
 Its definitions are also the vocabulary of urn-forge: each code, each standard rule, each function of the rule language, each step and each gate, as an enum. [`tests/self.test.ts`](../packages/urn-forge/tests/self.test.ts) keeps each list equal to its source in the package, and to the pages that name it: `AGENTS.md`, the skill and the reference.
 
-`self/` also gives four of these items their meaning: the meaning, the severity and the fix of each code, the parameters and texts of each standard rule, the signatures of each function, and what makes each gate fail with the codes that it reports. Each meaning is the argument of a rule of an output, a YAML map, such as `is_the_code` of `fix_of`. The text is in two places: `self/` states it, and `src/` implements it. The harness keeps them equal. For example, each report of a code runs `fix_of`, so a fix in `src/codes.ts` that differs from `self/` stops the command with `internal-contract`. Each report also sends the severity of its problem, so a problem of another severity than its code stops the command too. The test also checks that each map has each item of its enum. When you change a fix, a standard rule or a function, change `self/` too.
+`self/` also gives four of these items their meaning: the meaning, the severity and the fix of each code, the parameters and texts of each standard rule, the signatures of each function, and what makes each gate fail with the codes that it reports.
+Each meaning is the argument of a rule of an output, a YAML map, such as `is_the_code` of `fix_of`.
+The text is in two places: `self/` states it, and `src/` implements it.
+The harness keeps them equal.
+For example, each report of a code runs `fix_of`, so a fix in `src/codes.ts` that differs from `self/` stops the command with `internal-contract`.
+Each report also sends the severity of its problem, so a problem of another severity than its code stops the command too.
+The test also checks that each map has each item of its enum.
+When you change a fix, a standard rule or a function, change `self/` too.
 
-`self/` goes through the same chain as any other domain. It has a manifest, a generated file, a core and features. A gap in its scenarios is an error, as in each domain. CI runs `verify` and Cucumber on it, and diffs its manifest against the base branch.
+`self/` goes through the same chain as any other domain.
+It has a manifest, a generated file, a core and features.
+A gap in its scenarios is an error, as in each domain.
+CI runs `verify` and Cucumber on it, and diffs its manifest against the base branch.
 
 ### The core calls the real functions
 
-Each function of the core in [`self/core.ts`](../packages/urn-forge/self/core.ts) calls the function that urn-forge itself uses. It does not have a copy:
+Each function of the core in [`self/core.ts`](../packages/urn-forge/self/core.ts) calls the function that urn-forge itself uses.
+It does not have a copy:
 
 - `to_type_name` calls `typeName` from `src/generate/code.ts`.
 - `name_part` calls `partUrn` from `src/urn.ts`.
@@ -44,53 +61,84 @@ Each function of the core in [`self/core.ts`](../packages/urn-forge/self/core.ts
 - `fill_message` calls `fillMessage` from `src/generate/code.ts`.
 - `find_uncovered_rules` calls `uncoveredRules` from `src/verify/gate-rules.ts`, which gate 3 uses.
 
-Thus the scenarios of `self/` test the toolchain. If a change to `typeName` or `allowsBreaking` changes a result, a scenario of `self/` fails. The rules of the outputs also hold the functions to the contract. For example, `stable_and_final` makes sure that `breaking_refused` never comes back for a `0.x` version or a pre-release.
+Thus the scenarios of `self/` test the toolchain.
+If a change to `typeName` or `allowsBreaking` changes a result, a scenario of `self/` fails.
+The rules of the outputs also hold the functions to the contract.
+For example, `stable_and_final` makes sure that `breaking_refused` never comes back for a `0.x` version or a pre-release.
 
 ### What `self/` declares, and what it does not
 
 `self/` declares pure decisions of the toolchain, and two sets of definitions with no operation:
 
-- **The language of a manifest**: the definition `manifest` gives each key of a manifest and its rules. It replaces the JSON Schema of the manifest. The reader of `compile` has its own code, so that its messages can tell what to change. A test of `tests/agents.test.ts` keeps the two equal: `self/` accepts each manifest of the repository, and refuses each value that the reader refuses.
-- **The results**: a failure, the result of `check` and of `runOperation`, a problem, and the report of each command with `--format json`. The CLI checks each report against `self/` before it writes it, and a report that breaks it gives `internal-contract`.
+- **The language of a manifest**: the definition `manifest` gives each key of a manifest and its rules.
+It replaces the JSON Schema of the manifest.
+The reader of `compile` has its own code, so that its messages can tell what to change.
+A test of `tests/agents.test.ts` keeps the two equal: `self/` accepts each manifest of the repository, and refuses each value that the reader refuses.
+- **The results**: a failure, the result of `check` and of `runOperation`, a problem, and the report of each command with `--format json`.
+The CLI checks each report against `self/` before it writes it, and a report that breaks it gives `internal-contract`.
 
-`self/` does not declare the model, the rule uses or the generated code. If it did, the compiler would depend on its own output for its core logic.
+`self/` does not declare the model, the rule uses or the generated code.
+If it did, the compiler would depend on its own output for its core logic.
 
-Some pure functions of urn-forge give a result that a user can see, such as a name in the generated file or a verdict of `diff`. If you add one, think about an operation for it in `self/`. To add one:
+Some pure functions of urn-forge give a result that a user can see, such as a name in the generated file or a verdict of `diff`.
+If you add one, think about an operation for it in `self/`.
+To add one:
 
 1. Add the definitions, the rules and the operation to `self/domain.manifest.yaml`.
 2. Compile `self/` with `npm run compile:self`.
-3. Add the function to `self/core.ts`. It must call the real function of `src/`.
-4. Add scenarios to `self/features/`. Coverage is `error`, so each output and each rule of a definition needs one.
+3. Add the function to `self/core.ts`.
+It must call the real function of `src/`.
+4. Add scenarios to `self/features/`.
+Coverage is `error`, so each output and each rule of a definition needs one.
 5. Run `npm run verify:self` and `npm run test:features` from the root folder.
 
 ### The limit of `self/`
 
-`self/` declares the decisions of urn-forge, not a business domain. It cannot show how urn-forge serves one.
+`self/` declares the decisions of urn-forge, not a business domain.
+It cannot show how urn-forge serves one.
 
-The rule language states each rule of `self/` exactly. `is_the_type_name` builds the PascalCase name with `split`, `filter`, `substring`, `upperAscii` and `join`, and names it with `cel.bind`. Its list of the names that get `Value` must be the list of `src/generate/code.ts`: if one changes and the other does not, a scenario fails. `at_most_the_name_and_value` stays, because gate 5 refuses to remove a rule without a new version.
+The rule language states each rule of `self/` exactly. `is_the_type_name` builds the PascalCase name with `split`, `filter`, `substring`, `upperAscii` and `join`, and names it with `cel.bind`.
+Its list of the names that get `Value` must be the list of `src/generate/code.ts`: if one changes and the other does not, a scenario fails. `at_most_the_name_and_value` stays, because gate 5 refuses to remove a rule without a new version.
 
 The verdicts on a version change are complete: `allows_a_breaking_change` reads the major version with `int(…split('.')[0])`, and `keeps_the_major` and `keeps_the_version_or_the_major` hold each refusal.
 
-`self/` does not declare the direction of a new argument of `enum` and `required` yet. The [plan of urn-forge's own contract](../planning/self-as-documentation-plan.md) adds the rest.
+`self/` does not declare the direction of a new argument of `enum` and `required` yet.
+The [plan of urn-forge's own contract](../planning/self-as-documentation-plan.md) adds the rest.
 
 ## The target, written first
 
-Each large change starts with step 0: write the expected result before the code. Then each later step changes that result, in a diff that a reviewer can read.
+Each large change starts with step 0: write the expected result before the code.
+Then each later step changes that result, in a diff that a reviewer can read.
 
-For the redesign, step 0 was the booking fixture, [`tests/fixtures/booking/`](../packages/urn-forge/tests/fixtures/booking). It is a manifest that uses each construct of the [redesign notes](../planning/manifest-redesign-notes.md). `tests/target.test.ts` expected it to load with no diagnostic, and each kind of mistake to stop it with its code at its place. At step 0, each test was `it.fails`, and `loadManifest` was a stub. Each step of phase 1 turned its tests to `it`. Phases 2 and 3 then added the generated file, the core, the features and the Postgres schema of the same fixture.
+For the redesign, step 0 was the booking fixture, [`tests/fixtures/booking/`](../packages/urn-forge/tests/fixtures/booking).
+It is a manifest that uses each construct of the [redesign notes](../planning/manifest-redesign-notes.md). `tests/target.test.ts` expected it to load with no diagnostic, and each kind of mistake to stop it with its code at its place.
+At step 0, each test was `it.fails`, and `loadManifest` was a stub.
+Each step of phase 1 turned its tests to `it`.
+Phases 2 and 3 then added the generated file, the core, the features and the Postgres schema of the same fixture.
 
-Then step 10 wrote `example`, `self`, `insurance` and the tutorials again in the new manifest, next to the old ones, before the switch. Each had to compile, verify with no warning and pass its scenarios with the new compiler.
+Then step 10 wrote `example`, `self`, `insurance` and the tutorials again in the new manifest, next to the old ones, before the switch.
+Each had to compile, verify with no warning and pass its scenarios with the new compiler.
 
 ### What the targets found
 
-A target that is written first meets the real code early. These are some of the problems that the redesign targets found:
+A target that is written first meets the real code early.
+These are some of the problems that the redesign targets found:
 
-- **The standard set needs more of CEL.** The notes gave the CEL core and the list macros. When the standard set was written as rules, `uniqueItems` needed `exists_one`, `pattern` and `format` needed `matches()`, and `minLength` and `maxLength` needed `size()` of a string. CEL has `%` only for integers, so `multipleOf` applies to integers only. The notes changed to match.
-- **A step with no table.** `Then the output is "<output>"` with no table failed. Cucumber gave its callback as the table. It is now two steps, one with a colon and a table, and one without.
-- **`+` of two strings in SQL.** A rule such as `timestamp(self.day + 'T00:00:00Z')` gave `+` in SQL, which does not join text. It is now `||`.
-- **The line of a YAML error.** A YAML error was reported at the line of the root of the manifest. It is now at its own line.
-- **The order of keys.** `Then the output is "<output>":` compared an embedded object as JSON, so the order of its keys mattered. It now compares the keys in order.
-- **The rules of a JSONB column.** The schema comment named only the rules of the column's own definition. It now names the rules of each value inside it, such as `minimum` of a table number in a list of tables.
+- **The standard set needs more of CEL.** The notes gave the CEL core and the list macros.
+When the standard set was written as rules, `uniqueItems` needed `exists_one`, `pattern` and `format` needed `matches()`, and `minLength` and `maxLength` needed `size()` of a string.
+CEL has `%` only for integers, so `multipleOf` applies to integers only.
+The notes changed to match.
+- **A step with no table.** `Then the output is "<output>"` with no table failed.
+Cucumber gave its callback as the table.
+It is now two steps, one with a colon and a table, and one without.
+- **`+` of two strings in SQL.** A rule such as `timestamp(self.day + 'T00:00:00Z')` gave `+` in SQL, which does not join text.
+It is now `||`.
+- **The line of a YAML error.** A YAML error was reported at the line of the root of the manifest.
+It is now at its own line.
+- **The order of keys.** `Then the output is "<output>":` compared an embedded object as JSON, so the order of its keys mattered.
+It now compares the keys in order.
+- **The rules of a JSONB column.** The schema comment named only the rules of the column's own definition.
+It now names the rules of each value inside it, such as `minimum` of a table number in a list of tables.
 
 ## Related pages
 

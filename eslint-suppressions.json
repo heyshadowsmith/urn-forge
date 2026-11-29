@@ -3,22 +3,19 @@
     "@typescript-eslint/no-deprecated": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
     "sonarjs/deprecation": {
       "count": 1
     }
   },
   "packages/urn-forge/bin/urn-forge.js": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-call": {
-      "count": 9
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 18
+      "count": 5
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 3
@@ -31,23 +28,8 @@
     }
   },
   "packages/urn-forge/scripts/diff-base.mjs": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 2
-    },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 23
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 16
-    },
-    "@typescript-eslint/no-unsafe-return": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
     },
     "sonarjs/no-os-command-from-path": {
       "count": 2
@@ -64,19 +46,16 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
+      "count": 2
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 31
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 9
+      "count": 1
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 7
+      "count": 3
     },
     "sonarjs/no-incomplete-assertions": {
       "count": 11
@@ -1646,20 +1625,8 @@
     }
   },
   "scripts/check.mjs": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 9
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 9
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 12
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
+      "count": 4
     },
     "unicorn/consistent-existence-index-check": {
       "count": 2

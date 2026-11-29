@@ -29,7 +29,7 @@ const unicornProblems = Object.fromEntries(
   ),
 );
 
-const code = ['packages/urn-forge/{src,self,tests,bin,scripts}/**/*.{ts,mts,js,mjs}', 'scripts/**/*.mjs', '*.ts'];
+const code = ['packages/urn-forge/{src,self,tests,bin,scripts}/**/*.{ts,mts,js,mjs}', 'scripts/**/*.{mjs,ts}', '*.ts'];
 const tests = ['packages/urn-forge/tests/**/*.ts'];
 
 /** The pure modules of the architecture plan: decisions that read no file and print nothing. */
@@ -62,6 +62,7 @@ const impure = [
 
 export default tseslint.config(
   globalIgnores([
+    '**/coverage/**',
     '**/node_modules/**',
     '**/generated/**',
     'docs/**',
@@ -76,13 +77,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: [
-            '*.ts',
-            'scripts/*.mjs',
-            'packages/urn-forge/scripts/*.mjs',
-            'packages/urn-forge/bin/*.js',
-            'packages/urn-forge/src/gherkin/*.mjs',
-          ],
+          allowDefaultProject: ['scripts/*.mjs', 'packages/urn-forge/scripts/*.mjs', 'packages/urn-forge/bin/*.js', 'packages/urn-forge/src/gherkin/*.mjs'],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -133,6 +128,7 @@ export default tseslint.config(
     },
   },
   ...oxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
-  actionlint.configs.actionlintOnly,
+  // One config or several, as the plugin gives it: a plain list for tseslint.config.
+  ...[actionlint.configs.actionlintOnly].flat(),
   prettier,
 );

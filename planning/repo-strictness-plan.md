@@ -1,6 +1,7 @@
 # urn-forge plan: the strict settings of the starter
 
-This plan applies to urn-forge's repository the strict settings of [agentic-dev-vue-starter](https://github.com/heyshadowsmith/agentic-dev-vue-starter), item by item, in one pull request with the implementation. The rows are the ones of the review in the session of 2026-11-29.
+This plan applies to urn-forge's repository the strict settings of [agentic-dev-vue-starter](https://github.com/heyshadowsmith/agentic-dev-vue-starter), item by item, in one pull request with the implementation.
+The rows are the ones of the review in the session of 2026-11-29.
 
 ## What is in
 

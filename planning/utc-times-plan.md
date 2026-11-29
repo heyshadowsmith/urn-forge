@@ -2,7 +2,8 @@
 
 Nov 23, 2026 · @Shadow Smith
 
-After [refusals](./refusals-plan.md), the corpus is at 74 of 143 promises (51.7%). D3, "time zones and calendar time", has 8 promises:
+After [refusals](./refusals-plan.md), the corpus is at 74 of 143 promises (51.7%).
+D3, "time zones and calendar time", has 8 promises:
 
 | Promise | What it needs | Zone data? |
 | --- | --- | --- |
@@ -17,11 +18,16 @@ After [refusals](./refusals-plan.md), the corpus is at 74 of 143 promises (51.7%
 
 ## The choice: UTC, and no zone data
 
-The rules of a zone change by law, and Node and Postgres each carry their own copy of the zone data. A rule that converted a local time with either could give two verdicts for one commit; urn-forge gives one. Thus the contract keeps every instant in UTC, as today, and adds no zone data:
+The rules of a zone change by law, and Node and Postgres each carry their own copy of the zone data.
+A rule that converted a local time with either could give two verdicts for one commit; urn-forge gives one.
+Thus the contract keeps every instant in UTC, as today, and adds no zone data:
 
-- A start is an instant, however a person writes it. Bookings states its start as `starts_at`, a UTC timestamp, and the four windows become rules over `now` that work today.
+- A start is an instant, however a person writes it.
+Bookings states its start as `starts_at`, a UTC timestamp, and the four windows become rules over `now` that work today.
 - The conversion from a local time to UTC is the client's, outside the contract.
-- Bookings P03 and ticketing P22 promise local times in a zone. They stay workarounds. A later plan can add zones with Node's zone data and a check of its version, if these promises matter.
+- Bookings P03 and ticketing P22 promise local times in a zone.
+They stay workarounds.
+A later plan can add zones with Node's zone data and a check of its version, if these promises matter.
 
 ## What changes for a user
 
@@ -54,7 +60,8 @@ billing.operation.renew:
   - `months` on a `timestamp` and a `date`: the rule language, the runtime, SQL.
   - The corpus promises below, and the docs.
 - **Out of scope:**
-  - Time zones, local times, and zone data. A later plan, if needed.
+  - Time zones, local times, and zone data.
+A later plan, if needed.
   - Leap seconds.
 
 ## The promises that this plan can move
@@ -105,5 +112,7 @@ Each must turn CI red:
 
 ## Risks
 
-- **A client converts a local time wrongly.** The windows then hold on the wrong instant. The contract cannot see it, as it has no zone data. The docs say so.
+- **A client converts a local time wrongly.** The windows then hold on the wrong instant.
+The contract cannot see it, as it has no zone data.
+The docs say so.
 - **The two zone promises stay open.** If they matter, a later plan adds zones with Node's zone data, and a check that refuses to run on another version.

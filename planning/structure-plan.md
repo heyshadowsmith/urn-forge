@@ -2,7 +2,10 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-Today a property of an entity holds one value of a field, or a list of them. A real domain also needs a property that holds another entity (an order holds its lines) and a property that points at another entity (an order names its customer). This plan adds both, on the axis that the [primitives plan](./primitives-plan.md) set for structure: the field reference. A primitive still says what one value is; a reference says what a property holds and how many.
+Today a property of an entity holds one value of a field, or a list of them.
+A real domain also needs a property that holds another entity (an order holds its lines) and a property that points at another entity (an order names its customer).
+This plan adds both, on the axis that the [primitives plan](./primitives-plan.md) set for structure: the field reference.
+A primitive still says what one value is; a reference says what a property holds and how many.
 
 ## What changes for a user
 
@@ -55,7 +58,10 @@ When I run the operation with:
 | `ref: <entity>` (new) | An object of that entity, embedded | The entity's parsed type |
 | `link: <entity>` (new) | The value of that entity's `key` | The key field's branded type |
 
-`required`, `many` and the new `as` apply to each form. An embedded entity keeps its own invariants: they run inside it. A link is a value, so a rule can compare it, and it may form cycles (a customer can link to a policy that links to the customer). An embedding cannot form a cycle, because the type would never end.
+`required`, `many` and the new `as` apply to each form.
+An embedded entity keeps its own invariants: they run inside it.
+A link is a value, so a rule can compare it, and it may form cycles (a customer can link to a policy that links to the customer).
+An embedding cannot form a cycle, because the type would never end.
 
 ## Decisions to confirm
 
@@ -84,21 +90,47 @@ When I run the operation with:
 
 ## The target, written first
 
-Step 0 extends `insurance/`: a `customer` entity with `key: customer.field.customer_id`; `issue_policy`'s policy gains `holder` (a link to a customer) and `coverages` (a list of 1 to 5 `coverage` entities, unique by `peril`); `coverage` has the invariant `limit_is_positive`. The features add scenarios for each new rule. Until the steps exist, `compile` refuses the manifest at pass 1 for `link`, `as` and `key`, and for `ref` to an entity at pass 4 (`wrong-ref-kind`); that is the check of step 0.
+Step 0 extends `insurance/`: a `customer` entity with `key: customer.field.customer_id`; `issue_policy`'s policy gains `holder` (a link to a customer) and `coverages` (a list of 1 to 5 `coverage` entities, unique by `peril`); `coverage` has the invariant `limit_is_positive`.
+The features add scenarios for each new rule.
+Until the steps exist, `compile` refuses the manifest at pass 1 for `link`, `as` and `key`, and for `ref` to an entity at pass 4 (`wrong-ref-kind`); that is the check of step 0.
 
 ## Build order
 
-One PR (decision 13), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 13), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* `compile` refuses exactly the new keys and references.
-  - *Done*, with two changes to the target. A list holds 1 to 3 coverages, not 1 to 5, so the outline that breaks the count stays short. The perils are an `enum` (fire, flood, theft), and a coverage has an optional `note`, so a scenario can show a quoted value with a comma and braces. A second commit split the identifier check into two scenarios, `policy_id` and `holder`, because gate 3 refuses an `Examples` column that is not a field.
-- [x] **1. The manifest and the IR.** `key` on entities; `ref` to a field or an entity; `link`; `as`. The IR's field reference becomes one of three forms. Pass 3 checks names and keys; pass 4 resolves the targets; pass 5 finds embedding cycles. *Check:* insurance builds an IR; a fixture for each new diagnostic.
-- [x] **2. Valibot.** An embedded entity uses its schema (with its invariants); a link uses the key field's schema; a list of entities with `unique` compares keys. Schemas emit in dependency order. *Check:* the fixture's schemas parse nested values and refuse each broken rule at its nested path.
-- [x] **3. The runtime and the steps.** `FieldInfo` describes nested entities, so the steps read `{ … }` cells and compare nested output; issues keep nested paths and their field URNs. One cell reader for lists and objects reads bare and quoted values (decision 7a); a malformed cell (an open quote, a missing brace) is a step error with the column. *Check:* the insurance scenarios with nested values pass, one of them with a value that holds a comma and a brace.
-- [x] **4. Gate 3.** Headers of a nested entity's cells are checked; nested values count for coverage; list-of-entity cases. *Check:* a scenario removed gives the expected `uncovered-boundary` at a nested field.
-  - *Done* (steps 1 to 4 are one commit). The IR's field reference became one of three forms, and every consumer reads it: the kinds, the rules, both plugins, the steps and gate 3. No step was green alone. The IR keeps `{ field }` in its old shape, so code that reads only fields did not change; `valueField(ir, ref)` gives the field that a field reference or a link holds. A link to an entity without a key, and a unique list of an entity without a key, are found in pass 5 (`missing-key`), after every atom is built, not in pass 3: the target entity can come later in the manifest. Gate 3 got a fourth new code, `invalid-cell`, so a malformed cell fails `verify`, not only Cucumber. A list cell that does not start with `[` stays text, and the schema refuses it, as before. Two old wrong-kind tests used `ref` to an entity as their example of a wrong kind. That is now an embedding, so they use `ref` to an operation and `link` to a field.
-- [x] **5. Ship.** Insurance strict in CI with the new parts; the docs gain the reference forms, `key`, `as`, the cell syntax and the cycle rule; an explanation of structure in the MECE model. *Check:* CI green; every sabotage below fails.
-  - *Done.* `urn-forge` exports `valueField` and the types `IRPropertyRef`, `IREmbedRef` and `IRLinkRef`. Insurance verifies strict with 13 scenarios in 2 features (27 with the outline rows), and every invariant broken. Each sabotage below was run on a fresh copy of insurance, with the result in the table.
+- [x] **0.
+The target.** As above. *Check:* `compile` refuses exactly the new keys and references.
+  - *Done*, with two changes to the target.
+A list holds 1 to 3 coverages, not 1 to 5, so the outline that breaks the count stays short.
+The perils are an `enum` (fire, flood, theft), and a coverage has an optional `note`, so a scenario can show a quoted value with a comma and braces.
+A second commit split the identifier check into two scenarios, `policy_id` and `holder`, because gate 3 refuses an `Examples` column that is not a field.
+- [x] **1.
+The manifest and the IR.** `key` on entities; `ref` to a field or an entity; `link`; `as`.
+The IR's field reference becomes one of three forms.
+Pass 3 checks names and keys; pass 4 resolves the targets; pass 5 finds embedding cycles. *Check:* insurance builds an IR; a fixture for each new diagnostic.
+- [x] **2.
+Valibot.** An embedded entity uses its schema (with its invariants); a link uses the key field's schema; a list of entities with `unique` compares keys.
+Schemas emit in dependency order. *Check:* the fixture's schemas parse nested values and refuse each broken rule at its nested path.
+- [x] **3.
+The runtime and the steps.** `FieldInfo` describes nested entities, so the steps read `{ … }` cells and compare nested output; issues keep nested paths and their field URNs.
+One cell reader for lists and objects reads bare and quoted values (decision 7a); a malformed cell (an open quote, a missing brace) is a step error with the column. *Check:* the insurance scenarios with nested values pass, one of them with a value that holds a comma and a brace.
+- [x] **4.
+Gate 3.** Headers of a nested entity's cells are checked; nested values count for coverage; list-of-entity cases. *Check:* a scenario removed gives the expected `uncovered-boundary` at a nested field.
+  - *Done* (steps 1 to 4 are one commit).
+The IR's field reference became one of three forms, and every consumer reads it: the kinds, the rules, both plugins, the steps and gate 3.
+No step was green alone.
+The IR keeps `{ field }` in its old shape, so code that reads only fields did not change; `valueField(ir, ref)` gives the field that a field reference or a link holds.
+A link to an entity without a key, and a unique list of an entity without a key, are found in pass 5 (`missing-key`), after every atom is built, not in pass 3: the target entity can come later in the manifest.
+Gate 3 got a fourth new code, `invalid-cell`, so a malformed cell fails `verify`, not only Cucumber.
+A list cell that does not start with `[` stays text, and the schema refuses it, as before.
+Two old wrong-kind tests used `ref` to an entity as their example of a wrong kind.
+That is now an embedding, so they use `ref` to an operation and `link` to a field.
+- [x] **5.
+Ship.** Insurance strict in CI with the new parts; the docs gain the reference forms, `key`, `as`, the cell syntax and the cycle rule; an explanation of structure in the MECE model. *Check:* CI green; every sabotage below fails.
+  - *Done.* `urn-forge` exports `valueField` and the types `IRPropertyRef`, `IREmbedRef` and `IRLinkRef`.
+Insurance verifies strict with 13 scenarios in 2 features (27 with the outline rows), and every invariant broken.
+Each sabotage below was run on a fresh copy of insurance, with the result in the table.
 
 ## Done
 
@@ -117,7 +149,13 @@ One PR (decision 13), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **Cell syntax.** `{ … }` inside a table cell is dense. A value that holds a comma, a brace, a bracket or a quote must be quoted (decision 7a), and a `|` must be escaped as Gherkin requires (`\|`). A long nested value may need a scenario of its own. If cells get too dense in real use, a payload step with a DocString can come later as an addition.
-- **Generated order.** An entity's schema must come after the schemas it embeds; today schemas emit in URN order. Emitting in dependency order changes the order of existing files only where an entity embeds another.
-- **Link semantics.** A link holds the key's value; urn-forge does not make sure that the target exists. That is the shell's job, with its store; the docs must say so.
-- **Size.** This plan touches every layer. Each step stays small by keeping the three reference forms in one place in the IR.
+- **Cell syntax.** `{ … }` inside a table cell is dense.
+A value that holds a comma, a brace, a bracket or a quote must be quoted (decision 7a), and a `|` must be escaped as Gherkin requires (`\|`).
+A long nested value may need a scenario of its own.
+If cells get too dense in real use, a payload step with a DocString can come later as an addition.
+- **Generated order.** An entity's schema must come after the schemas it embeds; today schemas emit in URN order.
+Emitting in dependency order changes the order of existing files only where an entity embeds another.
+- **Link semantics.** A link holds the key's value; urn-forge does not make sure that the target exists.
+That is the shell's job, with its store; the docs must say so.
+- **Size.** This plan touches every layer.
+Each step stays small by keeping the three reference forms in one place in the IR.

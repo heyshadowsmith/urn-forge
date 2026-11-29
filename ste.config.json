@@ -1,0 +1,4 @@
+{
+  "include": ["docs/**/*.md", "README.md", "packages/urn-forge/README.md", "packages/urn-forge/AGENTS.md"],
+  "ignore": ["**/node_modules/**"]
+}

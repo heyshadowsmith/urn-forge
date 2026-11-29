@@ -16,7 +16,7 @@ hero:
 
 ## How it works
 
-### 1. The config says where each part is.
+### 1. The config says where each part is
 
 <div class="uf-pairs">
 <div class="uf-pair">
@@ -24,7 +24,8 @@ hero:
 
 #### Where the files are
 
-`urn-forge init` writes `urn-forge.config.ts`. It says where the contract, the generated file, the code, the tests and the tsconfig are.
+`urn-forge init` writes `urn-forge.config.ts`.
+It says where the contract, the generated file, the code, the tests and the tsconfig are.
 
 These are the defaults, so the file can leave them out.
 
@@ -50,7 +51,8 @@ export default defineConfig({
 
 #### The shell
 
-The files of your application that call the code, such as HTTP handlers. Gate 2 checks that they call it only through the harness.
+The files of your application that call the code, such as HTTP handlers.
+Gate 2 checks that they call it only through the harness.
 
 </div>
 <div class="uf-pair-code">
@@ -63,9 +65,12 @@ The files of your application that call the code, such as HTTP handlers. Gate 2 
 </div>
 </div>
 
-### 2. The agent writes the contract. You review it.
+### 2. The agent writes the contract. You review it
 
-The contract is one file, `domain.manifest.yaml`. Each part of it says in YAML what you would say in plain English. You review this file, not the code. This is a complete one:
+The contract is one file, `domain.manifest.yaml`.
+Each part of it says in YAML what you would say in plain English.
+You review this file, not the code.
+This is a complete one:
 
 <div class="uf-pairs">
 <div class="uf-pair">
@@ -184,9 +189,10 @@ operations:
 </div>
 </div>
 
-### 3. urn-forge generates the types and a harness.
+### 3. urn-forge generates the types and a harness
 
-`urn-forge compile` writes one file, `src/generated/domain.generated.ts`, which no one edits. From the contract above, it gives:
+`urn-forge compile` writes one file, `src/generated/domain.generated.ts`, which no one edits.
+From the contract above, it gives:
 
 <div class="uf-pairs">
 <div class="uf-pair">
@@ -218,7 +224,8 @@ export interface Refusal {
 
 #### The operation
 
-The operation becomes the type of a function. It takes a booking, and it answers with a booking or a refusal.
+The operation becomes the type of a function.
+It takes a booking, and it answers with a booking or a refusal.
 
 </div>
 <div class="uf-pair-code">
@@ -240,7 +247,8 @@ export interface DomainCore {
 
 #### The code
 
-The agent writes that function in `src/core.ts`. If the function is missing, or has the wrong type, gate 1 fails.
+The agent writes that function in `src/core.ts`.
+If the function is missing, or has the wrong type, gate 1 fails.
 
 </div>
 <div class="uf-pair-code">
@@ -263,7 +271,9 @@ export const core = {
 
 #### The harness
 
-Your application calls the function through the harness. The harness checks the input before the code runs, and the answer after it. An input that breaks a rule never reaches the code.
+Your application calls the function through the harness.
+The harness checks the input before the code runs, and the answer after it.
+An input that breaks a rule never reaches the code.
 
 </div>
 <div class="uf-pair-code">
@@ -283,9 +293,11 @@ runOperation(core, 'seat_booking', { state: 'lost' });
 </div>
 </div>
 
-### 4. Five gates check each change in CI.
+### 4. Five gates check each change in CI
 
-`urn-forge verify` runs five gates. Each one fails CI with a stable code, and one sentence that tells the agent what to do. This is what each gate prints when the agent breaks it:
+`urn-forge verify` runs five gates.
+Each one fails CI with a stable code, and one sentence that tells the agent what to do.
+This is what each gate prints when the agent breaks it:
 
 <div class="uf-pairs">
 <div class="uf-pair">
@@ -300,7 +312,7 @@ The agent's code has no `seat_booking`:
 </div>
 <div class="uf-pair-code">
 
-```
+```text
 gate 1  completeness  FAIL  tsc: 1 error(s) over src/core.ts; core satisfies DomainCore
     src/core.ts:3  error  type-error  TS1360: Type '{}' does not satisfy the expected type 'DomainCore'.
   Property 'seat_booking' is missing in type '{}' but required in type 'DomainCore'.
@@ -322,7 +334,7 @@ A file in `src/shell`, which the config names, calls `core.seat_booking` directl
 </div>
 <div class="uf-pair-code">
 
-```
+```text
 gate 2  boundary      FAIL  1 core file(s), 1 shell file(s): 1 problem(s)
     src/shell/seat.ts:3  error  direct-call  core.seat_booking runs the core without the harness; call runOperation(core, …), which checks the input and the answer
       fix: Call the core through runOperation(core, operation, input), which checks the input and the answer.
@@ -343,7 +355,7 @@ The agent adds a `cancel_booking` operation and its code, but no test:
 </div>
 <div class="uf-pair-code">
 
-```
+```text
 gate 3  gherkin       FAIL  1 feature(s), 6 scenario(s), 1/2 operation(s) run, 3 rule(s) broken
     features  error  uncovered-operation  no scenario runs cancel_booking; add one with When I run "cancel_booking" with:
       fix: Add a scenario with When I run "<operation>" with:.
@@ -364,7 +376,7 @@ The agent adds a state to `domain.generated.ts` by hand:
 </div>
 <div class="uf-pair-code">
 
-```
+```text
 gate 4  drift         FAIL  1 generated file(s) compared byte for byte against src/generated
     src/generated/domain.generated.ts:148  error  drift  the generated file is not current; run urn-forge compile
       fix: Run urn-forge compile, and do not edit a generated file by hand.
@@ -385,7 +397,7 @@ The agent removes `was_confirmed` from the booking answer, and `verify --base ma
 </div>
 <div class="uf-pair-code">
 
-```
+```text
 gate 5  contract      FAIL  1 change(s) make the contract weaker than main, and the version 0.1.0 → 0.1.0 does not allow it
     domain.manifest.yaml:48  error  removed-rule  the rule was_confirmed is removed from operations.seat_booking.booking
       fix: Put the rule back. If the change is on purpose, stop and ask a person: only a person decides a new manifest.version.
@@ -398,7 +410,8 @@ verify failed: gate 5
 
 ## Try it in your project
 
-You must have Node 22 or newer. In your project, run:
+You must have Node 22 or newer.
+In your project, run:
 
 ```bash
 npm install https://github.com/heyshadowsmith/urn-forge/releases/download/v0.2.8/urn-forge-0.2.8.tgz
@@ -408,7 +421,9 @@ npx urn-forge verify
 npx cucumber-js
 ```
 
-`init` writes a starter domain with scenarios that cover it. It also writes `AGENTS.md`, which tells your coding agent the loop of the project and when to stop and ask you. Then ask your agent to change the domain.
+`init` writes a starter domain with scenarios that cover it.
+It also writes `AGENTS.md`, which tells your coding agent the loop of the project and when to stop and ask you.
+Then ask your agent to change the domain.
 
 ## Where next
 

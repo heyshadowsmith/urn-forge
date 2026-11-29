@@ -2,7 +2,9 @@
 
 Nov 21, 2026 · @Shadow Smith
 
-A rule over two dates can compare them, `expiry_date > effective_date`, but it cannot count the days between them. "A loan lasts 28 days at most" or "a policy lasts one year at most" cannot be an invariant. The blind trial hit this: half of the rule lived in the core, where the schemas, the generated SQL and the scenarios of the invariant could not see it. This plan adds days to the rule language: `date + integer`, `date - integer` and `date - date`.
+A rule over two dates can compare them, `expiry_date > effective_date`, but it cannot count the days between them. "A loan lasts 28 days at most" or "a policy lasts one year at most" cannot be an invariant.
+The blind trial hit this: half of the rule lived in the core, where the schemas, the generated SQL and the scenarios of the invariant could not see it.
+This plan adds days to the rule language: `date + integer`, `date - integer` and `date - date`.
 
 ## What changes for a user
 
@@ -39,7 +41,8 @@ CONSTRAINT "term_at_most_a_year" CHECK ("expiry_date" - "effective_date" <= 366)
 | `d - n` | `date` | `integer` | `date` | The day `n` days before `d` |
 | `d1 - d2` | `date` | `date` | `integer` | The number of days from `d2` to `d1`. Negative if `d1` is before `d2` |
 
-A day is a calendar day, with no time and no time zone. This is the meaning that the `date` primitive already has, so the arithmetic is exact: `'2028-02-28' + 1` is `'2028-02-29'`, and `'2026-03-01' - '2026-02-28'` is `1`.
+A day is a calendar day, with no time and no time zone.
+This is the meaning that the `date` primitive already has, so the arithmetic is exact: `'2028-02-28' + 1` is `'2028-02-29'`, and `'2026-03-01' - '2026-02-28'` is `1`.
 
 ## Decisions to confirm
 
@@ -68,7 +71,8 @@ A day is a calendar day, with no time and no time zone. This is the meaning that
 
 ## The target, written first
 
-Step 0 adds the target. In the rules fixture, one invariant for each operation:
+Step 0 adds the target.
+In the rules fixture, one invariant for each operation:
 
 | Invariant | Rule |
 | --- | --- |
@@ -80,22 +84,39 @@ Step 0 adds the target. In the rules fixture, one invariant for each operation:
 
 In insurance, `term_at_most_a_year`, its `message`, and a scenario of `issue_policy` with `expiry_date` 367 days after `effective_date` and `Then the input is rejected by "urn:acme:insurance:policy:invariant:term_at_most_a_year"`.
 
-Until step 1, `compile` refuses each new rule with `rule-type` (`"+" works on integer and decimal only, not on date`); that is the check of step 0. As in the earlier plans, the insurance part goes in with the step that makes it pass, because CI compiles insurance.
+Until step 1, `compile` refuses each new rule with `rule-type` (`"+" works on integer and decimal only, not on date`); that is the check of step 0.
+As in the earlier plans, the insurance part goes in with the step that makes it pass, because CI compiles insurance.
 
 ## Build order
 
-One PR (decision 14), one commit per step. Each step leaves the repository green and ends with a check.
+One PR (decision 14), one commit per step.
+Each step leaves the repository green and ends with a check.
 
-- [x] **0. The target.** As above. *Check:* `compile` gives exactly one `rule-type` for each new invariant, with the message of today.
-  - *Done.* The check was met: five `rule-type` problems, one for each rule, with three different messages of today (`28 is not a date …`, `"-" works on integer and decimal only …`, and `"+" has a date on the left and an integer on the right …`). The fixture uses its own fields: `dt1`, `dt2`, and `i1` as the days. As planned, the fixture rules went in with step 2, and insurance with step 3.
-- [x] **1. The type checker.** The three operations, the literal typing of decision 3, the `rule-type` messages for the refused forms (`"+" needs the date on the left and an integer of days on the right`, `"-" of two dates gives days; it cannot be part of a date`), and the guards. *Check:* the fixture compiles; a case for each refused form gives its message; the IRs of the other domains and their fingerprints do not change.
-  - *Done.* The check was met: gate 4 passes for every domain with no compile, so no fingerprint changed. The message for an arithmetic on a primitive with none (`"+" works on integer, decimal and date only, not on timestamp`) now comes before the message for a literal that does not fit it. `valueType` gives the primitive of each value to both translations, so the two cannot disagree about a type.
-- [x] **2. Valibot.** `epochDay` in the generated schemas when a rule needs it; the translation of decision 7. *Check:* the expected schemas of the fixture; a test for each rule at its edge (`28` days passes, `29` fails), across a month end, a year end and 29 February; the insurance scenario passes.
-  - *Done*, in one commit with step 3, because the Postgres tests run the same edge cases (`tests/rule-cases.ts`) as the Valibot tests. A date with no days in its comparison still compares as text, so no generated file of the other domains changed. A test runs `epochDay` one day at a time from the year 1 to the year 9999, in both copies (the generated helper and `src/primitives/exact.ts`).
-- [x] **3. Postgres.** The native translation. *Check:* the expected SQL of the fixture; on PGlite, the insurance CHECK accepts 366 days and refuses 367, with the URN of the invariant in the mapped error.
-  - *Done.* The check was met. One finding: Postgres has `date + integer` but not `date + bigint`, and an `integer` column can be `BIGINT`. A field or a sum used as days is cast to `INTEGER`; a number stays a number. Every edge case agrees with the Valibot rule, also the year 1 minus 7 days (a day BC in Postgres) and `9999-12-31` plus 28 days. The insurance invariant and its two scenarios are at the end of their files, so the line numbers that the docs quote did not move.
-- [x] **4. Ship.** The docs and the notes of this plan. *Check:* CI green; every sabotage below fails.
-  - *Done.* New section [Days](../docs/reference/rule-language.md#days) in the rule language reference, and updates in the Postgres schema reference, Add an invariant, the primitives model, and the departures from the spec. Each quoted output of the insurance domain changed by the new invariant and its two scenarios was run again.
+- [x] **0.
+The target.** As above. *Check:* `compile` gives exactly one `rule-type` for each new invariant, with the message of today.
+  - *Done.* The check was met: five `rule-type` problems, one for each rule, with three different messages of today (`28 is not a date …`, `"-" works on integer and decimal only …`, and `"+" has a date on the left and an integer on the right …`).
+The fixture uses its own fields: `dt1`, `dt2`, and `i1` as the days.
+As planned, the fixture rules went in with step 2, and insurance with step 3.
+- [x] **1.
+The type checker.** The three operations, the literal typing of decision 3, the `rule-type` messages for the refused forms (`"+" needs the date on the left and an integer of days on the right`, `"-" of two dates gives days; it cannot be part of a date`), and the guards. *Check:* the fixture compiles; a case for each refused form gives its message; the IRs of the other domains and their fingerprints do not change.
+  - *Done.* The check was met: gate 4 passes for every domain with no compile, so no fingerprint changed.
+The message for an arithmetic on a primitive with none (`"+" works on integer, decimal and date only, not on timestamp`) now comes before the message for a literal that does not fit it. `valueType` gives the primitive of each value to both translations, so the two cannot disagree about a type.
+- [x] **2.
+Valibot.** `epochDay` in the generated schemas when a rule needs it; the translation of decision 7. *Check:* the expected schemas of the fixture; a test for each rule at its edge (`28` days passes, `29` fails), across a month end, a year end and 29 February; the insurance scenario passes.
+  - *Done*, in one commit with step 3, because the Postgres tests run the same edge cases (`tests/rule-cases.ts`) as the Valibot tests.
+A date with no days in its comparison still compares as text, so no generated file of the other domains changed.
+A test runs `epochDay` one day at a time from the year 1 to the year 9999, in both copies (the generated helper and `src/primitives/exact.ts`).
+- [x] **3.
+Postgres.** The native translation. *Check:* the expected SQL of the fixture; on PGlite, the insurance CHECK accepts 366 days and refuses 367, with the URN of the invariant in the mapped error.
+  - *Done.* The check was met.
+One finding: Postgres has `date + integer` but not `date + bigint`, and an `integer` column can be `BIGINT`.
+A field or a sum used as days is cast to `INTEGER`; a number stays a number.
+Every edge case agrees with the Valibot rule, also the year 1 minus 7 days (a day BC in Postgres) and `9999-12-31` plus 28 days.
+The insurance invariant and its two scenarios are at the end of their files, so the line numbers that the docs quote did not move.
+- [x] **4.
+Ship.** The docs and the notes of this plan. *Check:* CI green; every sabotage below fails.
+  - *Done.* New section [Days](../docs/reference/rule-language.md#days) in the rule language reference, and updates in the Postgres schema reference, Add an invariant, the primitives model, and the departures from the spec.
+Each quoted output of the insurance domain changed by the new invariant and its two scenarios was run again.
 
 ## Done
 
@@ -113,6 +134,11 @@ One PR (decision 14), one commit per step. Each step leaves the repository green
 
 ## Risks
 
-- **Two translations of one rule.** TypeScript counts days with `Date.UTC`; Postgres counts them itself. Both use the proleptic Gregorian calendar, so they agree for every date the `date` primitive accepts. The step 3 test compares them at the edges.
-- **"One year" is not a number of days.** A rule that writes `366` lets a 366-day term in a year with no 29 February. The docs say this, and tell the author to choose the number in the description. Month and year arithmetic can be a later plan, with a stated rule for the end of a month.
-- **The days as data.** An `integer` field used as days with no `max` can make a date past the range of Postgres. Decision 9 accepts this, and the docs recommend a `max`.
+- **Two translations of one rule.** TypeScript counts days with `Date.UTC`; Postgres counts them itself.
+Both use the proleptic Gregorian calendar, so they agree for every date the `date` primitive accepts.
+The step 3 test compares them at the edges.
+- **"One year" is not a number of days.** A rule that writes `366` lets a 366-day term in a year with no 29 February.
+The docs say this, and tell the author to choose the number in the description.
+Month and year arithmetic can be a later plan, with a stated rule for the end of a month.
+- **The days as data.** An `integer` field used as days with no `max` can make a date past the range of Postgres.
+Decision 9 accepts this, and the docs recommend a `max`.

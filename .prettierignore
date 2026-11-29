@@ -11,3 +11,4 @@ package-lock.json
 *.md
 # A manifest keeps its own style: the example that users read, with short lists on one line.
 *.manifest.yaml
+**/coverage/

@@ -2,28 +2,42 @@
 
 Nov 27, 2026 · @Shadow Smith
 
-Until now, the rule language grew one form at a time, and only for a real need (decision 23 of the [redesign notes](./manifest-redesign-notes.md)). Each plan found the next gap: a count, then an index, then a part of a text, then a position. This plan changes the principle. The goal is to declare any rule about the primitive types of a manifest: string, integer, number, boolean, and the time strings.
+Until now, the rule language grew one form at a time, and only for a real need (decision 23 of the [redesign notes](./manifest-redesign-notes.md)).
+Each plan found the next gap: a count, then an index, then a part of a text, then a position.
+This plan changes the principle.
+The goal is to declare any rule about the primitive types of a manifest: string, integer, number, boolean, and the time strings.
 
-**The new principle:** the rule language is CEL and its standard extensions, in full, for the types that a manifest has. It is proven by CEL's own conformance tests, not by our judgement.
+**The new principle:** the rule language is CEL and its standard extensions, in full, for the types that a manifest has.
+It is proven by CEL's own conformance tests, not by our judgement.
 
-The rule language has no loops, on purpose, so a rule always ends. "Any rule" means any rule that CEL can state. That covers the gaps that the corpus found in the rule language, the time zones of D3, and check digits such as Luhn (E1).
+The rule language has no loops, on purpose, so a rule always ends. "Any rule" means any rule that CEL can state.
+That covers the gaps that the corpus found in the rule language, the time zones of D3, and check digits such as Luhn (E1).
 
-This plan replaces the plan of names and positions (#113, closed). Its two rules, `to_type_name` and inventory P22, are part of step 9.
+This plan replaces the plan of names and positions (#113, closed).
+Its two rules, `to_type_name` and inventory P22, are part of step 9.
 
 ## The proof: CEL's conformance tests
 
-`cel-spec` has a test suite, `tests/simple/testdata/*.textproto`, under the Apache License 2.0. Each test is an expression and its value, or an error. Step 0 copies the files into `packages/urn-forge/tests/conformance/`, with their license and the commit that they come from. A test runner then does these things:
+`cel-spec` has a test suite, `tests/simple/testdata/*.textproto`, under the Apache License 2.0.
+Each test is an expression and its value, or an error.
+Step 0 copies the files into `packages/urn-forge/tests/conformance/`, with their license and the commit that they come from.
+A test runner then does these things:
 
 1. It reads each test.
 2. It decides whether the test is **in scope**, or **out of scope** with a reason from a fixed list (decision 3).
-3. It compiles each test in scope as a rule, with the parser, the type checker and the generated code that a manifest uses. It does not use a separate interpreter.
+3. It compiles each test in scope as a rule, with the parser, the type checker and the generated code that a manifest uses.
+It does not use a separate interpreter.
 4. It compares the result with the test.
 
-**The ratchet:** `tests/conformance/known-gaps.txt` lists each test in scope that does not pass yet. CI fails if:
+**The ratchet:** `tests/conformance/known-gaps.txt` lists each test in scope that does not pass yet.
+CI fails if:
 - a test fails that the list does not name;
-- a test passes that the list names. Remove it from the list.
+- a test passes that the list names.
+Remove it from the list.
 
-Each step makes the list shorter. When the list is empty, the language is complete for the files in scope. The count of the tests in scope, the tests that pass, and the tests out of scope by reason are printed and recorded in this plan.
+Each step makes the list shorter.
+When the list is empty, the language is complete for the files in scope.
+The count of the tests in scope, the tests that pass, and the tests out of scope by reason are printed and recorded in this plan.
 
 ## Decisions to confirm
 
@@ -62,17 +76,25 @@ Each must turn CI red:
 
 1. Make `substring` count the units of a JavaScript string, not characters → a test of `string_ext`.
 2. Make `getHours('Europe/Paris')` give the hour in UTC → a test of `timestamps`.
-3. Make `math.round(-2.5)` give `-2`. CEL rounds half away from 0 → a test of `math_ext`.
+3. Make `math.round(-2.5)` give `-2`.
+CEL rounds half away from 0 → a test of `math_ext`.
 4. Add a test of `known-gaps.txt` that passes → the runner fails, and asks to remove it from the list.
 5. Remove a helper that a rule uses from the file of a domain → the drift gate, and the scenarios of the domain.
 
 ## Risks
 
-- **A large language to document.** The reference of the rule syntax becomes a table for each type. The package's `AGENTS.md` stays short: it names the extensions and links to the reference, because agents already know CEL.
-- **Long rules.** More forms make dense rules possible. The `description` and the `failure_message` of each rule still say what it means. A reviewer can ask for a rule to be split.
-- **The source moves.** The test files are a copy of one commit of `cel-spec`. A newer version can change a test. A later plan updates the copy, and the list of gaps shows each change.
-- **Rules that the database does not check.** Many new forms will not become SQL. Such a rule is checked by the harness, as `all` is today.
-- **A reason that hides a gap.** Each reason of decision 3 must be about a type or a feature that a manifest does not have. A test that fails for another reason goes in `known-gaps.txt`, not out of scope.
+- **A large language to document.** The reference of the rule syntax becomes a table for each type.
+The package's `AGENTS.md` stays short: it names the extensions and links to the reference, because agents already know CEL.
+- **Long rules.** More forms make dense rules possible.
+The `description` and the `failure_message` of each rule still say what it means.
+A reviewer can ask for a rule to be split.
+- **The source moves.** The test files are a copy of one commit of `cel-spec`.
+A newer version can change a test.
+A later plan updates the copy, and the list of gaps shows each change.
+- **Rules that the database does not check.** Many new forms will not become SQL.
+Such a rule is checked by the harness, as `all` is today.
+- **A reason that hides a gap.** Each reason of decision 3 must be about a type or a feature that a manifest does not have.
+A test that fails for another reason goes in `known-gaps.txt`, not out of scope.
 
 ## What was built
 
@@ -97,7 +119,8 @@ The conformance tests now:
 
 ### The proof
 
-- **`self/`.** `is_the_type_name` states `to_type_name` exactly, with `split`, `filter`, `substring`, `upperAscii`, `join` and `cel.bind`. A `pascal()` that changes a part, or a reserved name that loses `Value`, is a `ContractViolation` in a scenario.
+- **`self/`.** `is_the_type_name` states `to_type_name` exactly, with `split`, `filter`, `substring`, `upperAscii`, `join` and `cel.bind`.
+A `pascal()` that changes a part, or a reserved name that loses `Value`, is a `ContractViolation` in a scenario.
 - **The corpus** went from 65 to 69 of 143 promises declared (45.5% to 48.3%), and the minimum is 48.3:
 
 | Promise | Before | Now | How |
@@ -112,10 +135,13 @@ The conformance tests now:
 ### Changes from the plan
 
 - **Two forms need a literal.** The depth of `flatten(n)` is a literal, because the type of the result depends on it, as the text of `duration()` already was.
-- **`double()` of a string is not SQL.** CEL's `double()` takes `'NaN'` and `'Infinity'`, which the last plan refused. Postgres orders NaN above each number, and CEL does not.
-- **A fix that the proof found.** `math.least(x, l[i])` failed gate 1: the item of a list had the type `unknown` in the generated code. It is `any` now, and a test type-checks such a rule.
+- **`double()` of a string is not SQL.** CEL's `double()` takes `'NaN'` and `'Infinity'`, which the last plan refused.
+Postgres orders NaN above each number, and CEL does not.
+- **A fix that the proof found.** `math.least(x, l[i])` failed gate 1: the item of a list had the type `unknown` in the generated code.
+It is `any` now, and a test type-checks such a rule.
 - **The completeness test of `AGENTS.md` reads the table of functions**, so a function that the page does not name fails it.
-- **New input rules at version 1.0.0.** The rules that the proof added to bookings, subscriptions and ticketing accept fewer inputs. `diff` reports them as breaking. On the corpus, `diff` is a report, not a failure; for a real caller, they need a new major version.
+- **New input rules at version 1.0.0.** The rules that the proof added to bookings, subscriptions and ticketing accept fewer inputs. `diff` reports them as breaking.
+On the corpus, `diff` is a report, not a failure; for a real caller, they need a new major version.
 
 ### The sabotages
 
@@ -127,9 +153,13 @@ The conformance tests now:
 
 ## Changes after review
 
-The forms that no rule of the corpus or of `self/` used are out of the language again: `format`, `strings.quote`, `trim`, `replace`, `reverse` (of a string and of a list), `sort`, `sortBy`, `distinct`, `slice`, `lists.range`, `math.round`, and the six `math.bit` functions. Each had no use, and a contract rarely checks how a text is printed or in which order a list is.
+The forms that no rule of the corpus or of `self/` used are out of the language again: `format`, `strings.quote`, `trim`, `replace`, `reverse` (of a string and of a list), `sort`, `sortBy`, `distinct`, `slice`, `lists.range`, `math.round`, and the six `math.bit` functions.
+Each had no use, and a contract rarely checks how a text is printed or in which order a list is.
 
-This changes decision 1. A form can now be out for a second kind of reason: it is unlikely to be used. The runner names it `unused`, and `UNUSED` lists its forms. A form comes back when a rule of a real domain needs it.
+This changes decision 1.
+A form can now be out for a second kind of reason: it is unlikely to be used.
+The runner names it `unused`, and `UNUSED` lists its forms.
+A form comes back when a rule of a real domain needs it.
 
 | | Tests |
 | --- | --- |
