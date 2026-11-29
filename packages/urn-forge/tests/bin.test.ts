@@ -3,7 +3,7 @@
  * checked apart. The in-process tests call main() with a fake output; these tests also cover the bin
  * itself (tsx, the exit code, the handling of a closed or full stdout), which is where a crash shows.
  *
- * The findings of the plan "output that an agent can trust" (planning/cli-trust-plan.md) are it.fails
+ * The findings of the plan "output that an agent can trust" are it.fails
  * until their step. The copies sit next to the fixture, so that their relative imports of src resolve.
  */
 import { spawnSync } from 'node:child_process';
@@ -206,7 +206,7 @@ describe('the findings of the plan', () => {
   });
 });
 
-/** The findings of the plan of ergonomics (planning/cli-ergonomics-plan.md): it.fails until their step. */
+/** The findings of the plan of ergonomics: it.fails until their step. */
 const ergonomics = { A3: it, A9: it, A5: it, D8: it, A6: it, A4: it, A7: it, A10: it, D10: it };
 
 describe('the findings of the plan of ergonomics', () => {

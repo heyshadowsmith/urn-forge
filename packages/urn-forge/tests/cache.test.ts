@@ -1,5 +1,5 @@
 /**
- * The cache of gate 1 (planning/gate-1-cache-plan.md): TypeScript's incremental cache, in
+ * The cache of gate 1: TypeScript's incremental cache, in
  * node_modules/.cache/urn-forge of the folder of the config, only where that node_modules exists. A warm
  * run gives the output of a cold run; a change of a file or of the tsconfig is checked again; a cache that
  * cannot be read or written is ignored. A test of the target is it.fails until its step.

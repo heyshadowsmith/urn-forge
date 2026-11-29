@@ -1,5 +1,5 @@
 /**
- * The findings of planning/cli-portability-plan.md: a config that is not a plain object, the YAML that a
+ * The findings of the portability work: a config that is not a plain object, the YAML that a
  * manifest does not allow, and the count of gate 2 after a shared problem. Each test is it.fails until its step.
  */
 import { spawnSync } from 'node:child_process';

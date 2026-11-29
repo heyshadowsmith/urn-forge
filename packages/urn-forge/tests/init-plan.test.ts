@@ -1,4 +1,4 @@
-/** planInit: what init writes, from what is in the folder, with no file read (planning/cli-architecture-plan.md, step 8). */
+/** planInit: what init writes, from what is in the folder, with no file read. */
 import { describe, expect, it } from 'vitest';
 import { planInit, type InitInput } from '../src/init.js';
 
