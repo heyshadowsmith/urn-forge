@@ -195,12 +195,12 @@ describe('the findings of the plan', () => {
     writeFileSync(join(dir, 'package.json'), '[1, 2]');
     const r = bin(dir, ['init']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/^init writes no file: package\.json must be a JSON object/);
+    expect(r.out).toMatch(/^package\.json {2}error {2}package-json-invalid {2}init writes no file: package\.json must be a JSON object/);
     expect(existsSync(join(dir, 'domain.manifest.yaml'))).toBe(false);
     writeFileSync(join(dir, 'package.json'), '{ "name": "x", }');
     const invalid = bin(dir, ['init']);
     expect(invalid.code).toBe(1);
-    expect(invalid.out).toMatch(/^init writes no file: package\.json is not valid JSON: /);
+    expect(invalid.out).toMatch(/^package\.json {2}error {2}package-json-invalid {2}init writes no file: package\.json is not valid JSON: /);
     noStack(invalid.err);
     expect(existsSync(join(dir, 'domain.manifest.yaml'))).toBe(false);
   });
@@ -230,8 +230,10 @@ describe('the findings of the plan of ergonomics', () => {
 
   ergonomics.A5('reads --format as an option of its command, and stops at --', () => {
     const before = bin(copy(), ['--format', 'json', 'verify']);
-    expect([before.code, before.out]).toEqual([2, '']);
+    expect(before.code).toBe(2);
     expect(before.err).toMatch(/put --format after the command/);
+    // With --format json, also the one object, as no command is known.
+    expect(JSON.parse(before.out)).toMatchObject({ ok: false, problems: [{ code: 'usage', message: 'put --format after the command' }] });
     // After --, --format is a manifest name: three manifests for diff.
     const after = bin(copy(), ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml', '--', '--format']);
     expect(after.code).toBe(2);

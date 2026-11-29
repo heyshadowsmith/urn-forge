@@ -14,7 +14,7 @@ Feature: The fix of a code
     Examples:
       | code           | severity | command | meaning                                                                                                     | is         | commands                | fix                                                                                                                          |
       | drift          | error    | verify  | Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it | error      | [verify]                | Run urn-forge compile, and do not edit a generated file by hand.                                                             |
-      | usage          |          |         | The command line is wrong                                                                                   | error      | [compile, verify, diff] | Run urn-forge --help, and call the command with the arguments and options that it shows.                                    |
+      | usage          |          |         | The command line is wrong                                                                                   | error      | [init, compile, verify, diff] | Run urn-forge --help, and call the command with the arguments and options that it shows.                                    |
       | deprecated-use | warning  | compile | A live part uses a deprecated part                                                                          | warning    | [compile, verify]       | Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.                 |
       | rule-guard     | error    | diff    | The rule reads an optional property without `has()`                                                         | error      | [compile, verify, diff] | Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) \|\| self.x > 0.                      |
       | removed-rule   | warning  | verify  | Gate 5: a rule of the base is gone                                                                          | by-version | [verify]                | Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
@@ -51,7 +51,7 @@ Feature: The fix of a code
       | rule        | definition    | meaning                   | severity | commands          | fix                    |
       | pattern     | code_meaning  | " "                       | error    | [compile]         | Run urn-forge compile. |
       | enum        | code_severity | The command line is wrong | fatal    | [compile]         | Run urn-forge compile. |
-      | enum        | command_name  | The command line is wrong | error    | [init]            | Run urn-forge compile. |
+      | enum        | command_name  | The command line is wrong | error    | [build]           | Run urn-forge compile. |
       | minItems    | command_names | The command line is wrong | error    | []                | Run urn-forge compile. |
       | uniqueItems | command_names | The command line is wrong | error    | [compile, compile] | Run urn-forge compile. |
       | required    | code_entry    | The command line is wrong | error    | [compile]         |                        |

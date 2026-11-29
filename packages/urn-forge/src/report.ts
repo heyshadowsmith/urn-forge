@@ -33,6 +33,7 @@ export type Format = 'text' | 'json';
 
 /** The keys of the report of each command, empty: the report of a failure has them too. */
 const EMPTY_REPORT: Readonly<Record<Command, Record<string, unknown>>> = {
+  init: { files: [] },
   compile: { files: [] },
   verify: { gates: [], domains: [], warnings: 0 },
   diff: { changes: [] },
@@ -52,7 +53,7 @@ export class Report {
     private readonly command?: Command,
   ) {}
 
-  private get definition(): 'compile_report' | 'verify_report' | 'diff_report' | undefined {
+  private get definition(): 'init_report' | 'compile_report' | 'verify_report' | 'diff_report' | undefined {
     return this.command && `${this.command}_report`;
   }
 

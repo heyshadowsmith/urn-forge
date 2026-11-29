@@ -71,7 +71,7 @@ function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject):
     return undefined;
   }
   const compiled = compileManifest(text);
-  showDiagnostics(report, display(io, d.manifestPath), text, compiled.diagnostics, compiled.model ? domainUrn(compiled.model.header) : undefined);
+  showDiagnostics(report, display(io, d.manifestPath), text, compiled.diagnostics, compiled.header ? domainUrn(compiled.header) : undefined);
   if (!compiled.model) return undefined;
   // The header names the manifest relative to the config, so that it does not depend on the working directory.
   const source = relative(p.base, d.manifestPath).split('\\').join('/');
@@ -95,4 +95,11 @@ export function compileProject(io: CliIo, report: Report, p: Project): CompiledD
     seen.add(c.urn);
   }
   return clash ? undefined : compiled;
+}
+
+/** Why a project stopped before its gates or its files, from the codes of its problems: for the verdict line. */
+export function stopped(report: Report, stage: 'config' | 'manifest'): string {
+  const unreadable = report.problems.some((x) => x.code === `${stage}-unreadable`);
+  if (stage === 'config') return unreadable ? 'the config cannot be read' : 'the config is not valid';
+  return unreadable ? 'the manifest cannot be read' : 'the manifest does not compile';
 }

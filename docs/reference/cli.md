@@ -3,12 +3,12 @@
 Run `npx urn-forge <command>` in a project where urn-forge is installed. This is the output of `npx urn-forge --help`:
 
 ```
-urn-forge 0.2.7: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.2.8: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
-  urn-forge init    [--namespace <name>] [--domain <name>]
+  urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
   urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format text|json]
-  urn-forge verify  [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <dir>] [--tsconfig <file>] [--base <ref>] [--format text|json]
+  urn-forge verify  [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--tsconfig <file>] [--base <ref>] [--format text|json]
   urn-forge diff    <old manifest> <new manifest> [--report] [--format text|json]
   urn-forge --help | -h | help [<command>]
   urn-forge --version | -V | version
@@ -23,7 +23,7 @@ Exit codes: 0 pass, 1 failure, 2 wrong command line, 3 urn-forge itself failed (
 | Command | What it does |
 | --- | --- |
 | `init` | Writes a starter project that splits a bill. This project passes `verify`. `init` sets `"type": "module"` in `package.json`, and adds the scripts `compile`, `verify` and `test:features`. It also writes `AGENTS.md`, the instructions for coding agents, and the Claude Code skill `.claude/skills/urn-forge/SKILL.md`; it keeps each of these two that is already there. If one of its other files is already there, it writes nothing. The default values of `--namespace` and `--domain` are `app` and `starter` |
-| `compile` | Writes the generated files, and shows one line for each file: `wrote`, `unchanged`, or `removed`. If the manifest has an error, it writes nothing |
+| `compile` | Writes the generated files, and shows one line for each file: `wrote`, `unchanged`, or `removed`, then its verdict: `compile passed: …` or `compile failed: …`. If the manifest has an error, it writes nothing |
 | `verify` | Compiles in memory and runs the [gates](#the-gates). It writes no file of the project, and it does not run the scenarios. `cucumber-js` runs them. `--base <ref>` also runs gate 5 against a git ref |
 | `diff` | Compares two manifests, the old one first. Refer to [diff](#diff). It does not read the config |
 
@@ -36,14 +36,17 @@ urn-forge compile: unknown option --manfest; did you mean --manifest?
 Run urn-forge compile --help for its options.
 ```
 
+With `--format json`, a wrong command line is also the one JSON object on stdout, with the code `usage`, also when no command is known yet. The help is always text.
+
 ## JSON output
 
-With `--format json`, `compile`, `verify` and `diff` write one JSON object to stdout, and nothing else. The exit code does not change. Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails. Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile. The definitions `compile_report`, `verify_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key, and urn-forge checks each object against them before it writes it.
+With `--format json`, `init`, `compile`, `verify` and `diff` write one JSON object to stdout, and nothing else. The exit code does not change. Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails. Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile. The definitions `init_report`, `compile_report`, `verify_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key, and urn-forge checks each object against them before it writes it.
 
 | Key | In | Value |
 | --- | --- | --- |
 | `ok` | All | `true` when the exit code is `0` |
 | `problems` | All | Each problem: `code`, `severity`, `file`, `line`, `path` (the keys in the manifest or the config), `domain` (the URN of its domain), `message` and `fix`. A key that does not apply is absent |
+| `files` | `init` | Each file of the starter: `status` (`wrote`, `kept` or `updated`) and `path` |
 | `files` | `compile` | Each generated file: `domain`, `status` and `path` |
 | `domains` | `verify` | Each domain: `urn`, and each gate that ran for it: `gate`, `name`, `pass` and `summary` |
 | `gates`, `warnings` | `verify` | Each gate of each domain, with its `domain`; the number of warnings |
@@ -78,7 +81,7 @@ Your core and your shell import only the generated file. The project also uses `
 
 ## diff
 
-`urn-forge diff <old manifest> <new manifest>` lists each change as `breaking` or `compatible`, at the URN of its part. It fails on a breaking change, unless the new version is a new major version, a `0.x` version or a pre-release such as `2.0.0-alpha.1`. `--report` lists the changes and always exits with `0`.
+`urn-forge diff <old manifest> <new manifest>` lists each change as `breaking` or `compatible`, at the URN of its part. It fails on a breaking change, unless the new version is a new major version, a `0.x` version or a pre-release such as `2.0.0-alpha.1`. `--report` lists the changes and exits with `0` on a breaking change; a manifest that cannot be read or does not compile still exits with `1`.
 
 The direction of a value decides the class. Callers **send** the input and each definition in it. Callers **receive** the outputs and each definition in them. A definition on the two sides gets the stricter class.
 
@@ -143,10 +146,12 @@ Each code has one fix, which the output shows on the line below the problem. `no
 
 | Code | Severity | Commands | Cause |
 | --- | --- | --- | --- |
-| `usage` | error | compile, verify, diff | The command line is wrong |
+| `usage` | error | init, compile, verify, diff | The command line is wrong |
 | `config-unreadable` | error | compile, verify | The config file that `--config` names does not exist, or cannot be read |
 | `config-invalid` | error | compile, verify | The config does not load, or an option is unknown or of the wrong type |
 | `manifest-unreadable` | error | compile, verify, diff | The manifest file does not exist, or cannot be read |
+| `init-conflict` | error | init | init writes no file: a file of the starter is there already, or a folder of the starter is a file |
+| `package-json-invalid` | error | init | init writes no file: package.json is not valid JSON, or is not a JSON object |
 | `yaml-syntax` | error | compile, verify, diff | The file is not valid YAML, or a map has one key two times |
 | `manifest-shape` | error | compile, verify, diff | A key that is not allowed, a key that is not there, or a value of the wrong shape |
 | `unknown-definition`, `unknown-property`, `unknown-rule` | error | compile, verify, diff | A name that the manifest does not have |
@@ -181,8 +186,8 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `wider-rule` | by-version | verify | Gate 5: a rule accepts more than at the base |
 | `removed-output` | by-version | verify | Gate 5: an output of the base is gone |
 | `removed-scenario` | by-version | verify | Gate 5: a scenario of the base is gone |
-| `io-error` | error | compile, verify, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
-| `internal-error` | error | compile, verify, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
-| `internal-contract` | error | compile, verify, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
+| `io-error` | error | init, compile, verify, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
+| `internal-error` | error | init, compile, verify, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
+| `internal-contract` | error | init, compile, verify, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
 
 A severity of `by-version` is a warning when the new version allows the change, and an error when it does not. `usage` comes as a problem only with `--format json`; as text, the usage shows. urn-forge gives `rule-syntax` at the line of `rule:`, with the column, and the other rule errors at the line where you apply the rule; [the rule language](./manifest#the-rule-language) lists each form. For `base-unreadable` in CI, fetch the base branch.

@@ -9,13 +9,15 @@ import type { DomainConfig } from './config.js';
 import { Diagnostics, type Diagnostic } from './diagnostics.js';
 import { checksModule, generatedFile, header, type GeneratedFile } from './generate/code.js';
 import type { Failure } from './generate/runtime.js';
-import { propertyType, readManifest } from './manifest.js';
+import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
 import { checkRules, standard, standardApplications, type Application } from './rules.js';
 
 export interface Compiled {
   /** The model, when the manifest has no error. */
   readonly model: Model | undefined;
+  /** The header, when it is valid: also when the rest of the manifest has an error, for the domain of its problems. */
+  readonly header?: ManifestHeader;
   readonly applications: readonly Application[];
   readonly diagnostics: readonly Diagnostic[];
 }
@@ -85,7 +87,7 @@ export function compileManifest(text: string): Compiled {
     if (!diagnostics.hasErrors) checkArguments(model, applications, diagnostics);
     checkDeprecated(model, diagnostics);
   }
-  return { model: diagnostics.hasErrors ? undefined : model, applications, diagnostics: diagnostics.list };
+  return { model: diagnostics.hasErrors ? undefined : model, ...(decl ? { header: decl.header } : {}), applications, diagnostics: diagnostics.list };
 }
 
 /** The name of the generated file. */

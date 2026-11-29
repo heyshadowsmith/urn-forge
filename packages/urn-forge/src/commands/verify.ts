@@ -5,7 +5,7 @@ import { GENERATED_FILE } from '../compile.js';
 import { gitTree } from '../git.js';
 import { filesUnder } from '../files.js';
 import { parseOptions, UsageError } from '../options.js';
-import { compileProject, project } from '../project.js';
+import { compileProject, project, stopped } from '../project.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
 import { completenessGate, coreProgram } from '../verify/completeness.js';
@@ -29,12 +29,12 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
   if (positionals.length > 0) throw new UsageError(`takes no argument: ${positionals.join(' ')}`);
   const p = await project(io, report, values);
   if (!p) {
-    report.out(`verify failed: ${report.problems.some((x) => x.code === 'config-unreadable') ? 'the config cannot be read' : 'the config is not valid'}`);
+    report.out(`verify failed: ${stopped(report, 'config')}`);
     return report.end(1, { gates: [], domains: [] });
   }
   const results = compileProject(io, report, p);
   if (!results) {
-    report.out(`verify failed: ${report.problems.some((x) => x.code === 'manifest-unreadable') ? 'the manifest cannot be read' : 'the manifest does not compile'}`);
+    report.out(`verify failed: ${stopped(report, 'manifest')}`);
     return report.end(1, { gates: [], domains: [] });
   }
   const show = (path: string): string => display(io, path);

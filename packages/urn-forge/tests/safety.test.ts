@@ -82,7 +82,7 @@ describe('init writes all of its files or none', () => {
     const dir = empty();
     writeFileSync(join(dir, 'features'), 'x');
     const r = await run(dir, ['init']);
-    expect([r.code, r.out]).toEqual([1, 'init writes no file: features is a file, not a folder']);
+    expect([r.code, r.out.split('\n')[0]]).toEqual([1, 'error  init-conflict  init writes no file: features is a file, not a folder']);
     expect(readdirSync(dir)).toEqual(['features']);
     rmSync(join(dir, 'features'));
     expect((await run(dir, ['init'])).code).toBe(0);
@@ -92,7 +92,7 @@ describe('init writes all of its files or none', () => {
     const dir = empty();
     mkdirSync(join(dir, 'domain.manifest.yaml'));
     const r = await run(dir, ['init']);
-    expect([r.code, r.out]).toEqual([1, 'init writes no file: these exist already: domain.manifest.yaml']);
+    expect([r.code, r.out.split('\n')[0]]).toEqual([1, 'error  init-conflict  init writes no file: these exist already: domain.manifest.yaml']);
     expect(readdirSync(dir)).toEqual(['domain.manifest.yaml']);
   });
 });

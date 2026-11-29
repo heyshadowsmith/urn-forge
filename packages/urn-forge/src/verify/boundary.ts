@@ -16,9 +16,12 @@ import { gateOutcome, type GateOutcome, type GateProblem } from './types.js';
 
 const SOURCE = /\.(?:ts|tsx|mts|cts)$/u;
 
+/** The real path of a file, or its resolved path when it does not exist. */
+const real = (path: string): string => (existsSync(path) ? realpathSync.native(path) : resolve(path));
+
 /** The source files under a path, by their real paths, as TypeScript gives the files of a program. */
 function sourcesUnder(path: string): string[] {
-  return filesUnder(path, (name) => SOURCE.test(name) && !name.endsWith('.d.ts')).map((file) => realpathSync(file));
+  return filesUnder(path, (name) => SOURCE.test(name) && !name.endsWith('.d.ts')).map(real);
 }
 
 /**
@@ -49,13 +52,15 @@ export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program |
   if (typeof coreProgram === 'string') {
     return result(false, 'the tsconfig cannot be read', [{ code: 'tsconfig-unreadable', severity: 'error', file: options.show(options.tsconfigPath), message: coreProgram }]);
   }
-  const coreDir = dirname(resolve(options.corePath)) + sep;
-  const generated = resolve(options.generatedPath);
+  // Each path is compared by its real path: a project reached through a symlink has one file under two names.
+  const coreDir = dirname(real(options.corePath)) + sep;
+  const generated = real(options.generatedPath);
   const coreFiles = coreProgram
     .getSourceFiles()
     .map((s) => resolve(s.fileName))
-    .filter((f) => f.startsWith(coreDir) && f !== generated && !f.includes(`${sep}node_modules${sep}`));
-  const shellFiles = options.shell.flatMap(sourcesUnder).filter((f) => f !== generated && !coreFiles.includes(f));
+    .filter((f) => real(f).startsWith(coreDir) && real(f) !== generated && !f.includes(`${sep}node_modules${sep}`));
+  const coreKeys = new Set(coreFiles.map(real));
+  const shellFiles = options.shell.flatMap(sourcesUnder).filter((f) => f !== generated && !coreKeys.has(f));
   const program = shellFiles.length === 0 ? coreProgram : withShell(coreProgram, [...coreFiles, ...shellFiles]);
   const checker = program.getTypeChecker();
   // A shell path that does not exist would check no file and pass: it is a problem of the gate.

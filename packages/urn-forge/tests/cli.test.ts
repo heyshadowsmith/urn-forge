@@ -36,7 +36,7 @@ describe('compile', () => {
     const { code, out, err } = await run(dir, ['compile']);
     expect(code).toBe(0);
     // The report is on stdout: the warning of the deprecated note, with its fix, then the files.
-    expect(out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual(['unchanged  generated/domain.generated.ts']);
+    expect(out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual(['unchanged  generated/domain.generated.ts', 'compile passed: 0 written, 1 unchanged, 0 removed']);
     expect(err).toEqual([]);
   });
 
@@ -63,6 +63,7 @@ describe('compile', () => {
     expect((await run(dir, ['compile'])).out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
       'unchanged  generated/domain.generated.ts',
       'removed    generated/old.generated.ts',
+      'compile passed: 0 written, 1 unchanged, 1 removed',
     ]);
   });
 });
@@ -158,6 +159,7 @@ describe('the command line', () => {
     expect((await run(dir, ['compile'])).out).toEqual([
       'urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains',
       '  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
+      'compile failed: the config is not valid',
     ]);
   });
 

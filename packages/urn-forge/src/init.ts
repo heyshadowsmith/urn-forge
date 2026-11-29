@@ -46,14 +46,27 @@ export interface InitInput {
   readonly domain: string;
 }
 
-export type InitPlan = { readonly ok: true; readonly writes: readonly { readonly path: string; readonly text: string }[]; readonly lines: readonly string[] } | { readonly ok: false; readonly message: string };
+/** A file of the starter, and what init does with it. */
+export interface InitFile {
+  readonly status: 'wrote' | 'kept' | 'updated';
+  readonly path: string;
+}
+
+/** Why init writes no file: a file of the starter is there, or package.json cannot be read as an object. */
+export interface InitRefusal {
+  readonly ok: false;
+  readonly code: 'init-conflict' | 'package-json-invalid';
+  readonly message: string;
+}
+
+export type InitPlan = { readonly ok: true; readonly writes: readonly { readonly path: string; readonly text: string }[]; readonly files: readonly InitFile[]; readonly lines: readonly string[] } | InitRefusal;
 
 export function planInit(input: InitInput): InitPlan {
   const present = [...input.templates.keys()].filter((file) => !INSTRUCTIONS.has(file) && input.present.has(file));
-  if (present.length > 0) return { ok: false, message: `init writes no file: these exist already: ${present.join(', ')}` };
+  if (present.length > 0) return { ok: false, code: 'init-conflict', message: `init writes no file: these exist already: ${present.join(', ')}` };
   // A folder of the starter that is a file stops a write half way: it is found before any write.
   const blocked = [...(input.notFolders ?? [])].sort();
-  if (blocked.length > 0) return { ok: false, message: `init writes no file: ${blocked.map((path) => `${path} is a file, not a folder`).join('; ')}` };
+  if (blocked.length > 0) return { ok: false, code: 'init-conflict', message: `init writes no file: ${blocked.map((path) => `${path} is a file, not a folder`).join('; ')}` };
   // package.json is checked before any write, so that init writes all of its files or none.
   let existing: Record<string, unknown> | undefined;
   if (input.packageJson !== undefined) {
@@ -61,27 +74,31 @@ export function planInit(input: InitInput): InitPlan {
     try {
       parsed = JSON.parse(input.packageJson);
     } catch (error) {
-      return { ok: false, message: `init writes no file: package.json is not valid JSON: ${(error as Error).message}` };
+      return { ok: false, code: 'package-json-invalid', message: `init writes no file: package.json is not valid JSON: ${(error as Error).message}` };
     }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return { ok: false, message: 'init writes no file: package.json must be a JSON object' };
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return { ok: false, code: 'package-json-invalid', message: 'init writes no file: package.json must be a JSON object' };
     existing = parsed as Record<string, unknown>;
   }
   const writes: { path: string; text: string }[] = [];
   const lines: string[] = [];
+  const files: InitFile[] = [];
   for (const [file, template] of input.templates) {
     if (INSTRUCTIONS.has(file) && input.present.has(file)) {
       lines.push(`kept       ${file} (it exists: ${INSTRUCTIONS.get(file)})`);
+      files.push({ status: 'kept', path: file });
       continue;
     }
     writes.push({ path: file, text: template.replaceAll('{{namespace}}', input.namespace).replaceAll('{{domain}}', input.domain) });
     lines.push(`wrote      ${file}`);
+    files.push({ status: 'wrote', path: file });
   }
   const pkg: Record<string, unknown> = existing ?? { name: input.folder.toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'app', private: true };
   pkg['type'] = 'module';
   pkg['scripts'] = { ...((pkg['scripts'] as Record<string, string> | undefined) ?? {}), ...STARTER_SCRIPTS };
   writes.push({ path: 'package.json', text: `${JSON.stringify(pkg, null, 2)}\n` });
   lines.push(`${existing ? 'updated   ' : 'wrote     '} package.json`);
-  return { ok: true, writes, lines };
+  files.push({ status: existing ? 'updated' : 'wrote', path: 'package.json' });
+  return { ok: true, writes, files, lines };
 }
 
 /** Whether a path exists, as a file or as anything else: a folder at the path of a file is there too. */
@@ -89,7 +106,7 @@ const exists = (path: string): Promise<boolean> => stat(path).then(() => true, (
 const isFolder = (path: string): Promise<boolean> => stat(path).then((s) => s.isDirectory(), () => true);
 
 /** Gathers what is in the folder, plans, and writes the plan. */
-export async function initProject(options: { readonly cwd: string; readonly namespace: string; readonly domain: string }): Promise<{ ok: true; lines: readonly string[] } | { ok: false; message: string }> {
+export async function initProject(options: { readonly cwd: string; readonly namespace: string; readonly domain: string }): Promise<{ ok: true; files: readonly InitFile[]; lines: readonly string[] } | InitRefusal> {
   const templates = starterFiles();
   const at = (path: string): string => join(options.cwd, ...path.split('/'));
   const present = new Set<string>();
@@ -117,5 +134,5 @@ export async function initProject(options: { readonly cwd: string; readonly name
     for (const path of written) await rm(path, { force: true });
     throw error;
   }
-  return { ok: true, lines: plan.lines };
+  return { ok: true, files: plan.files, lines: plan.lines };
 }

@@ -12,16 +12,20 @@
  * AGENTS.md lists each code with its meaning, severity, commands and fix, and the CLI reference lists each
  * code with its meaning, severity and commands. Tests keep them the same, and self/ states each one.
  */
-/** The commands that report problems with a code. init gives a wrong command line as text, with no code. */
-export const COMMANDS = ['compile', 'verify', 'diff'] as const;
+/** The commands that report problems with a code. */
+export const COMMANDS = ['init', 'compile', 'verify', 'diff'] as const;
 export type Command = (typeof COMMANDS)[number];
 
 export const CODES = {
   // The command line.
-  usage: { meaning: 'The command line is wrong', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Run urn-forge --help, and call the command with the arguments and options that it shows.' },
+  usage: { meaning: 'The command line is wrong', severity: 'error', commands: ['init', 'compile', 'verify', 'diff'], fix: 'Run urn-forge --help, and call the command with the arguments and options that it shows.' },
   'config-unreadable': { meaning: 'The config file that `--config` names does not exist, or cannot be read', severity: 'error', commands: ['compile', 'verify'], fix: 'Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts.' },
   'config-invalid': { meaning: 'The config does not load, or an option is unknown or of the wrong type', severity: 'error', commands: ['compile', 'verify'], fix: 'Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.' },
   'manifest-unreadable': { meaning: 'The manifest file does not exist, or cannot be read', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.' },
+
+  // init.
+  'init-conflict': { meaning: 'init writes no file: a file of the starter is there already, or a folder of the starter is a file', severity: 'error', commands: ['init'], fix: 'Run init in a folder with none of the files that the message lists, or move them away first.' },
+  'package-json-invalid': { meaning: 'init writes no file: package.json is not valid JSON, or is not a JSON object', severity: 'error', commands: ['init'], fix: 'Correct package.json to a JSON object, as the message says, or remove it to let init write one.' },
 
   // The manifest.
   'yaml-syntax': { meaning: 'The file is not valid YAML, or a map has one key two times', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Correct the YAML at the line that the problem gives.' },
@@ -76,11 +80,11 @@ export const CODES = {
   'removed-scenario': { meaning: 'Gate 5: a scenario of the base is gone', severity: 'by-version', commands: ['verify'], fix: 'Put the scenario back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version.' },
 
   // The files: a file or a folder that the command cannot read or write.
-  'io-error': { meaning: 'A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Correct the path or the permissions that the message names, and run the command again.' },
+  'io-error': { meaning: 'A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it', severity: 'error', commands: ['init', 'compile', 'verify', 'diff'], fix: 'Correct the path or the permissions that the message names, and run the command again.' },
 
   // urn-forge itself: it checks its own decisions against its contract, self/, and exits with 3 on a failure of its own.
-  'internal-error': { meaning: 'urn-forge failed in a way that it does not expect, which is a bug of urn-forge', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.' },
-  'internal-contract': { meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge', severity: 'error', commands: ['compile', 'verify', 'diff'], fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.' },
+  'internal-error': { meaning: 'urn-forge failed in a way that it does not expect, which is a bug of urn-forge', severity: 'error', commands: ['init', 'compile', 'verify', 'diff'], fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.' },
+  'internal-contract': { meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge', severity: 'error', commands: ['init', 'compile', 'verify', 'diff'], fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.' },
 } as const satisfies Record<string, { readonly meaning: string; readonly severity: 'error' | 'warning' | 'by-version'; readonly commands: readonly Command[]; readonly fix: string }>;
 
 export type Code = keyof typeof CODES;

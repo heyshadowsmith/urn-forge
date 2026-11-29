@@ -1,9 +1,9 @@
 /** `urn-forge init`: writes a starter project. */
-import type { CliIo } from '../report.js';
 import { initProject, nameProblem } from '../init.js';
 import { parseOptions, UsageError } from '../options.js';
+import type { CliIo, Report } from '../report.js';
 
-export async function initCommand(io: CliIo, argv: readonly string[]): Promise<number> {
+export async function initCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { values, positionals } = parseOptions('init', argv);
   if (positionals.length > 0) throw new UsageError(`takes no argument: ${positionals.join(' ')}`);
   const namespace = values['namespace'] ?? 'app';
@@ -12,10 +12,10 @@ export async function initCommand(io: CliIo, argv: readonly string[]): Promise<n
   if (problem) throw new UsageError(problem);
   const result = await initProject({ cwd: io.cwd, namespace, domain });
   if (!result.ok) {
-    io.stdout(result.message);
-    return 1;
+    report.problem({ code: result.code, severity: 'error', ...(result.code === 'package-json-invalid' ? { file: 'package.json' } : {}), message: result.message });
+    return report.end(1);
   }
-  for (const line of result.lines) io.stdout(line);
-  io.stdout('next: npm install, then npx urn-forge compile, then npx urn-forge verify');
-  return 0;
+  for (const line of result.lines) report.out(line);
+  report.out('next: npm install, then npx urn-forge compile, then npx urn-forge verify');
+  return report.end(0, { files: result.files });
 }

@@ -9,7 +9,7 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
-  version: 0.2.7
+  version: 0.2.8
 
 definitions:
   # 1. The vocabulary
@@ -21,7 +21,7 @@ definitions:
     description: A code of a problem that urn-forge reports. A tool or an agent acts on the code, not on the message. The meaning, the severity, the commands and the fix of each code are the argument of is_the_code, in the operation fix_of; the codes of each gate are the argument of reports_its_codes, in the operation judge_gate.
     type: string
     rules:
-      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, removed-rule, wider-rule, removed-output, removed-scenario, io-error, internal-error, internal-contract]
+      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, removed-rule, wider-rule, removed-output, removed-scenario, io-error, internal-error, internal-contract]
 
   fix:
     description: What to do about each case of a code, in one sentence
@@ -30,10 +30,10 @@ definitions:
       - minLength: 1
 
   command_name:
-    description: A command of urn-forge that reports problems with a code. init gives a wrong command line as text, with no code. diff gives the changes between two manifests in its changes, not as problems, so it reports no code of gate 5
+    description: A command of urn-forge that reports problems with a code. diff gives the changes between two manifests in its changes, not as problems, so it reports no code of gate 5
     type: string
     rules:
-      - enum: [compile, verify, diff]
+      - enum: [init, compile, verify, diff]
 
   command_names:
     description: The commands that report problems with a code. verify and diff compile the manifest too, so an error of the manifest comes from each of them; diff reports no warning, and reads no config
@@ -990,6 +990,37 @@ definitions:
     description: "True when the command passed: its exit code is 0"
     type: boolean
 
+  init_report:
+    description: "The report of init --format json: each file of the starter, and what init did with it, and the problems"
+    type: object
+    properties:
+      - ok: passed
+      - files: init_files
+      - problems
+    rules:
+      - required: [ok, files, problems]
+      - an_error_fails
+
+  init_files:
+    description: The files of the starter that init wrote, kept or updated
+    type: array
+    items: init_file
+
+  init_file:
+    description: A file of the starter, and what init did with it
+    type: object
+    properties:
+      - status: init_status
+      - path: file_path
+    rules:
+      - required: [status, path]
+
+  init_status:
+    description: "What init did with a file of the starter: wrote it, kept it as it was there (the instructions for agents), or updated it (package.json)"
+    type: string
+    rules:
+      - enum: [wrote, kept, updated]
+
   compile_report:
     description: "The report of compile --format json: the files that it wrote or removed, and its problems"
     type: object
@@ -1431,7 +1462,7 @@ operations:
               usage:
                 meaning: The command line is wrong
                 severity: error
-                commands: [compile, verify, diff]
+                commands: [init, compile, verify, diff]
                 fix: Run urn-forge --help, and call the command with the arguments and options that it shows.
               config-unreadable:
                 meaning: The config file that `--config` names does not exist, or cannot be read
@@ -1448,6 +1479,16 @@ operations:
                 severity: error
                 commands: [compile, verify, diff]
                 fix: "Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff."
+              init-conflict:
+                meaning: "init writes no file: a file of the starter is there already, or a folder of the starter is a file"
+                severity: error
+                commands: [init]
+                fix: Run init in a folder with none of the files that the message lists, or move them away first.
+              package-json-invalid:
+                meaning: "init writes no file: package.json is not valid JSON, or is not a JSON object"
+                severity: error
+                commands: [init]
+                fix: Correct package.json to a JSON object, as the message says, or remove it to let init write one.
               yaml-syntax:
                 meaning: The file is not valid YAML, or a map has one key two times
                 severity: error
@@ -1636,17 +1677,17 @@ operations:
               io-error:
                 meaning: "A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it"
                 severity: error
-                commands: [compile, verify, diff]
+                commands: [init, compile, verify, diff]
                 fix: Correct the path or the permissions that the message names, and run the command again.
               internal-error:
                 meaning: urn-forge failed in a way that it does not expect, which is a bug of urn-forge
                 severity: error
-                commands: [compile, verify, diff]
+                commands: [init, compile, verify, diff]
                 fix: Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.
               internal-contract:
                 meaning: "urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge"
                 severity: error
-                commands: [compile, verify, diff]
+                commands: [init, compile, verify, diff]
                 fix: "Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it."
 
   describe_standard_rule:
