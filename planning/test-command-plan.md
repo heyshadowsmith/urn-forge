@@ -249,3 +249,43 @@ One pull request, with one commit for each step, each with its tests.
   The functional core of the methodology has no such effects.
 - **A `ContractViolation` that a scenario expects.**
   No step can expect one today, so this does not change.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | The spike, above: one process, with a support library for each domain |
+| 2, 3 | `urn-forge test`: `src/commands/test.ts`, `src/gherkin/run.ts` and the pure `src/gherkin/outcome.ts`. The six codes, `test_report` and the rule `a_failed_scenario_fails` in `self/`, the golden case of each code in text and JSON, and 0.3.0 |
+| 4 | Two domains with other operations: each runs with its own core, and a scenario of one fails in the other |
+| 5 | `--name`, also on the rows of an outline; a pattern that matches none is `no-scenarios`, and one that does not parse is `usage` |
+| 6 | The starter has no `cucumber.json`, `register-tsx.mjs` or `features/support/`, and `test:features` is `urn-forge test`. The package runs `self/` with `urn-forge test` in `npm run check`. The tarball test runs `test` with npm and with pnpm |
+| 7 | The pages, the reference with real output, the skill, `AGENTS.md`, the architecture page, and the startup test |
+
+`test` runs the 225 scenarios of `self/` in 1.0 to 1.15 s here, from the start of the process to its end.
+
+Changes from the plan:
+
+- **`unknown-name` is not a code of `test`.** A step that names an operation that the manifest does not have fails in the step itself, so it is `scenario-failed`, with the message of the step.
+Gate 3 of `verify` gives `unknown-name` for it.
+- **The rule of an operation names the operation as its definition.** So the message of a contract violation is `seat_booking broke is_seated of seat_booking: …`, not `… of the output booking`.
+- **The core is the export `core`, or else the one export with a function for each operation.** The plan did not say how `test` finds it.
+- **The fixes of the new codes are one sentence each.** The fixes of the plan were two or three sentences, and the rule `fix_is_a_sentence` of `self/` refused them when `test` first ran on `self/`.
+- **An import of the core names the version of the file.** A second run of `main` in one process loaded the old core, as Node keeps a module after its first import.
+A run of the bin is one process, so this mattered only to the tests, and to a tool that calls `main` more than one time.
+- **The message of a failed step has no `Error:`.** Cucumber puts the name of the error first.
+- **pnpm 10 and newer stop an install when a dependency has a build script that the project did not allow.** esbuild, which tsx uses, has one, and works without it.
+The tarball test gives `--config.strict-dep-builds=false`; a project with pnpm allows esbuild or turns off the check.
+- **The codes of a manifest moved to `src/manifest-codes.ts`,** as `codes.ts` was over the limit of 300 lines.
+- **ESLint reads `.oxlintrc.json` from the folder of its config,** so that it runs from the folder of the package too, and Prettier no longer formats `eslint-suppressions.json`, which ESLint writes.
+
+The sabotages, each caught:
+
+1. The outcome reads no record of the core → the test of a contract violation, and the unit test of the codes.
+2. The run records no error that the core throws → the test of `core-threw`.
+3. No drift check → the test of a manifest that changed after `compile`.
+4. An import of the core without the version of the file → the test of two domains, whose second core changes.
+5. One support library for each domain of a process → the test of the booking fixture.
+6. No reset of the record of the core between scenarios → at first not caught.
+A scenario that fails before it calls the core, after a scenario that broke a rule, was a contract violation.
+A test of it now catches it.
+7. `--name` not given to the runner → the test of `--name`.

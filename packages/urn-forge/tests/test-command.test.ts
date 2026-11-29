@@ -103,6 +103,22 @@ describe('urn-forge test', () => {
     expect(r.out.split('\n').at(-1)).toBe('test failed: 1 of 29 scenario(s) failed');
   });
 
+  it('gives a scenario that fails before it calls the core its own code, after a scenario that broke a rule', async () => {
+    const dir = copy();
+    change(dir, 'core.ts', "state: 'seated'", "state: 'confirmed'");
+    // A scenario after the first one, which fails at its first step: it names an operation that is not there.
+    change(
+      dir,
+      'features/seat.feature',
+      '  Scenario Outline: A booking that is not confirmed is refused',
+      '  Scenario: An unknown operation\n    When I run "unseat_booking" with:\n      | reference |\n      | ABCDEFGH  |\n    Then the output is "booking"\n\n  Scenario Outline: A booking that is not confirmed is refused',
+    );
+    expect(problems((await test(dir)).json).map((p) => [p.code, p.line])).toEqual([
+      ['contract-violation', 3],
+      ['scenario-failed', 11],
+    ]);
+  });
+
   it('gives core-threw, not internal-error, when the core throws', async () => {
     const dir = copy();
     change(dir, 'core.ts', 'stored_booking.state ===', "(() => { throw new Error('no table'); })() ||");
