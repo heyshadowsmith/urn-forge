@@ -1,6 +1,7 @@
 # urn-forge CLI improvement spec
 
 - **Scope:** `packages/urn-forge` (bin, src, tests, scripts), the root `scripts/`, and `.github/workflows`.
+- **Date:** 2026-11-29.
 - **Baseline:** urn-forge 0.2.7, Node 22.23.5, Linux. Vitest: 30 files, 327 tests passing.
 - **Method:** four read-only research agents, one per domain (A to D). Each ran the real CLI in scratch folders to reproduce its findings. No source file was changed.
 - **Lead verification:** the lead re-ran the four highest-priority claims (D1, D2, A1, D3) in a separate scratch folder, and each one reproduced.
@@ -132,7 +133,7 @@ The backlog has atomic tasks, each sized for one PR of under 250 lines including
 
 ## 3. Detailed findings by agent
 
-Each subsection below is that agent's full report. It covers, for each finding: evidence (file and line, plus a code excerpt or a reproduced command), the proposed fix, risk, and PR size. Each report also lists what the agent checked and found sound.
+Each subsection below is that agent's full report. The `scratchpad/...` paths it names were temporary folders of the audit session and are not kept; the evidence is quoted inline. It covers, for each finding: evidence (file and line, plus a code excerpt or a reproduced command), the proposed fix, risk, and PR size. Each report also lists what the agent checked and found sound.
 
 ### Agent A: CLI UX, ergonomics and POSIX/standard compliance for `urn-forge`
 
@@ -528,7 +529,7 @@ All findings are Low risk and fit in PRs under 250 lines.
 
 ### Agent C: startup latency, I/O and resource use in `urn-forge`
 
-Scope: startup latency, I/O streaming, resource efficiency, signals, child processes, temp files and atomic writes. The audit was read-only: no repo file was changed. All experiments ran from scratch copies under `/tmp/claude-0/-home-user-urn-forge/566ba107-fce2-57f2-a62e-4a63a7ca3893/scratchpad/agentC`.
+Scope: startup latency, I/O streaming, resource efficiency, signals, child processes, temp files and atomic writes. The audit was read-only: no repo file was changed. All experiments ran from scratch copies under a temporary scratch folder (not kept).
 
 Environment: Node v22.23.5, tsx 4.23.15 (esbuild 0.28.2), typescript 5.9.3, Linux. Timings are wall-clock from bash `date +%s%N` over 5–8 runs, warm OS cache. Profiles come from `node --cpu-prof`. Module graphs come from a `registerHooks` resolve tracer, the same technique `tests/startup.test.ts` uses.
 
@@ -720,7 +721,7 @@ Each fix stays under 250 lines and keeps today's behaviour.
 ### Agent D report: input validation, cross-platform resilience, testability
 
 Scope: `packages/urn-forge` (src, bin, scripts, tests), `scripts/check.mjs`, `.github/workflows/*.yml`.
-I made no changes to the repo. All probes ran in `/tmp/claude-0/-home-user-urn-forge/566ba107-fce2-57f2-a62e-4a63a7ca3893/scratchpad/agentD`, using a project made with `urn-forge init`, with `node_modules/urn-forge` symlinked to the package.
+I made no changes to the repo. All probes ran in a temporary scratch folder (not kept), using a project made with `urn-forge init`, with `node_modules/urn-forge` symlinked to the package.
 Baseline: `npx vitest run` gives 30 files and 327 tests passed. `git status` was clean after the run.
 
 #### Domain health score: 7 / 10
