@@ -20,7 +20,7 @@ const INSTRUCTIONS = new Map([
   [SKILL_FILE, 'compare it with node_modules/urn-forge/skills/urn-forge/SKILL.md'],
 ]);
 
-const STARTER_SCRIPTS = { compile: 'urn-forge compile', verify: 'urn-forge verify', 'test:features': 'cucumber-js' } as const;
+const STARTER_SCRIPTS = { compile: 'urn-forge compile', verify: 'urn-forge verify', 'test:features': 'urn-forge test' } as const;
 
 export function nameProblem(flag: string, value: string): string | undefined {
   if (flag === '--namespace') {

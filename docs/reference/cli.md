@@ -4,12 +4,13 @@ Run `npx urn-forge <command>` in a project where urn-forge is installed.
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.2.8: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.3.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
   urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format text|json]
   urn-forge verify  [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--tsconfig <file>] [--base <ref>] [--format text|json]
+  urn-forge test    [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--name <pattern>] [--format text|json]
   urn-forge diff    <old manifest> <new manifest> [--report] [--format text|json]
   urn-forge --help | -h | help [<command>]
   urn-forge --version | -V | version
@@ -27,7 +28,8 @@ Each option is given one time; `--` ends the options.
 | --- | --- |
 | `init` | Writes a starter project that splits a bill. This project passes `verify`. `init` sets `"type": "module"` in `package.json`, and adds the scripts `compile`, `verify` and `test:features`. It also writes `AGENTS.md`, the instructions for coding agents, and the Claude Code skill `.claude/skills/urn-forge/SKILL.md`; it keeps each of these two that is already there. If one of its other files is already there, it writes nothing. The default values of `--namespace` and `--domain` are `app` and `starter` |
 | `compile` | Writes the generated files, and shows one line for each file: `wrote`, `unchanged`, or `removed`, then its verdict: `compile passed: …` or `compile failed: …`. If the manifest has an error, it writes nothing |
-| `verify` | Compiles in memory and runs the [gates](#the-gates). It writes no file of the project, and it does not run the scenarios. `cucumber-js` runs them. `--base <ref>` also runs gate 5 against a git ref |
+| `verify` | Compiles in memory and runs the [gates](#the-gates). It writes no file of the project, and it does not run the scenarios. `test` runs them. `--base <ref>` also runs gate 5 against a git ref |
+| `test` | Starts the scenarios of each domain with its core and the steps of urn-forge. Refer to [test](#test) |
 | `diff` | Compares two manifests, the old one first. Refer to [diff](#diff). It does not read the config |
 
 Each command exits with `0` on a pass (also with warnings), `1` on a failure, `2` on a wrong command line, and `3` when urn-forge itself fails (`internal-error` or `internal-contract`).
@@ -48,11 +50,12 @@ The help is always text.
 
 ## JSON output
 
-With `--format json`, `init`, `compile`, `verify` and `diff` write one JSON object to stdout, and nothing else.
+With `--format json`, `init`, `compile`, `verify`, `test` and `diff` write one JSON object to stdout, and nothing else.
 The exit code does not change.
 Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails.
 Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile.
-The definitions `init_report`, `compile_report`, `verify_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key, and urn-forge checks each object against them before it writes it.
+The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key.
+urn-forge checks each object against them before it writes it.
 
 | Key | In | Value |
 | --- | --- | --- |
@@ -61,6 +64,7 @@ The definitions `init_report`, `compile_report`, `verify_report` and `diff_repor
 | `files` | `init` | Each file of the starter: `status` (`wrote`, `kept` or `updated`) and `path` |
 | `files` | `compile` | Each generated file: `domain`, `status` and `path` |
 | `domains` | `verify` | Each domain: `urn`, and each gate that ran for it: `gate`, `name`, `pass` and `summary` |
+| `domains` | `test` | Each domain: `domain` (its URN), and the number of its `scenarios`, of those that `passed` and `failed`, and of their `steps`. All are `0` when a problem stopped the domain before its scenarios |
 | `gates`, `warnings` | `verify` | Each gate of each domain, with its `domain`; the number of warnings |
 | `from`, `to`, `breaking`, `changes`, `allowed`, `why` | `diff` | The versions, the number of breaking changes, each change (`class`, `place`, `message`), and the verdict of the versions |
 
@@ -95,7 +99,8 @@ A gap in the scenarios is always an error, so there is no option for it. `--mani
 Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
 
 Your core and your shell import only the generated file.
-The project also uses `urn-forge/config`, `urn-forge/cucumber` (`registerSteps`) and `urn-forge/register-tsx`. `urn-forge/register-tsx` lets `npx cucumber-js` load TypeScript.
+The config imports `urn-forge/config`.
+A project that keeps its own `npx cucumber-js` in place of `urn-forge test` uses `urn-forge/cucumber` (`registerSteps`) and `urn-forge/register-tsx`, which lets Cucumber load TypeScript.
 For your own tools, `urn-forge` exports `loadManifest`, `compileManifest`, `generate` and the rule parser.
 Because the entry points are TypeScript source, run code that imports them through a loader such as `tsx`.
 
@@ -137,6 +142,42 @@ An example is two regular expressions.
 A change to the text of a rule is breaking at each location that uses the rule.
 All changes to a definition that no input or output uses are compatible.
 The exception is an argument that is neither narrower nor wider.
+
+## test
+
+`test` starts the scenarios of each domain, in the order of the config.
+For each domain, it does these steps:
+
+1. It compiles the manifest in memory, as `verify` does.
+A manifest with an error stops the command.
+2. It compares the generated file with the result of step 1.
+If the generated file is not current, the domain stops with `drift`, and no scenario runs.
+3. It loads the generated file and the core.
+The core is the export `core`, or the one export with a function for each operation.
+4. It starts each scenario of the features path with the steps of urn-forge.
+5. It gives each scenario that fails as one problem at the line of the scenario.
+The message starts with the name of the scenario.
+
+`test` starts the core of your project, and writes no file of the project.
+It uses its own copy of the test runner, so the project does not need one.
+It knows only the steps of urn-forge: another step is `undefined-step`.
+`--name <pattern>` starts only the scenarios whose name matches the regular expression.
+
+This is the output of `npx urn-forge test` in the starter of `init`:
+
+```text
+urn:acme:billing  PASS  11 scenario(s), 22 step(s)
+test passed
+```
+
+This is the output after a change to the core that adds 1 to each share:
+
+```text
+urn:acme:billing  FAIL  11 scenario(s): 10 passed, 1 failed
+    features/split.feature:3  error  contract-violation  A bill is split into equal shares: split broke shares_add_up of split: The shares do not add up to the total
+      fix: Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule.
+test failed: 1 of 11 scenario(s) failed
+```
 
 ## The gates
 
@@ -189,49 +230,55 @@ Each code has one fix, which the output shows on the line below the problem. `no
 
 | Code | Severity | Commands | Cause |
 | --- | --- | --- | --- |
-| `usage` | error | init, compile, verify, diff | The command line is wrong |
-| `config-unreadable` | error | compile, verify | The config file that `--config` names does not exist, or cannot be read |
-| `config-invalid` | error | compile, verify | The config does not load, or an option is unknown or of the wrong type |
-| `manifest-unreadable` | error | compile, verify, diff | The manifest file does not exist, or cannot be read |
+| `usage` | error | init, compile, verify, test, diff | The command line is wrong |
+| `config-unreadable` | error | compile, verify, test | The config file that `--config` names does not exist, or cannot be read |
+| `config-invalid` | error | compile, verify, test | The config does not load, or an option is unknown or of the wrong type |
+| `manifest-unreadable` | error | compile, verify, test, diff | The manifest file does not exist, or cannot be read |
 | `init-conflict` | error | init | init writes no file: a file of the starter is there already, or a folder of the starter is a file |
 | `package-json-invalid` | error | init | init writes no file: package.json is not valid JSON, or is not a JSON object |
-| `yaml-syntax` | error | compile, verify, diff | The file is not valid YAML, or a map has one key two times |
-| `manifest-shape` | error | compile, verify, diff | A key that is not allowed, a key that is not there, or a value of the wrong shape |
-| `unknown-definition`, `unknown-property`, `unknown-rule` | error | compile, verify, diff | A name that the manifest does not have |
-| `type-cycle` | error | compile, verify, diff | A chain of `type` names goes back to its start |
-| `duplicate-property`, `duplicate-output` | error | compile, verify, diff | A list names a property or an output two times |
-| `not-an-object` | error | compile, verify, diff | The input or an output is not an object |
-| `invalid-identifier` | error | compile, verify, diff | The identifier is not a required property with one value |
-| `deprecated-use` | warning | compile, verify | A live part uses a deprecated part |
-| `standard-name` | error | compile, verify, diff | A rule of the manifest has the name of a standard rule |
-| `rule-argument` | error | compile, verify, diff | An argument does not agree with the parameters of the rule |
-| `rule-syntax` | error | compile, verify, diff | The rule does not parse, or uses a form that is not in the rule language |
-| `rule-type` | error | compile, verify, diff | A type in the rule is wrong, the rule does not give a `bool`, or `has()` reads a required property |
-| `rule-guard` | error | compile, verify, diff | The rule reads an optional property without `has()` |
-| `rule-scope` | error | compile, verify, diff | The rule reads a name that is not available where you apply the rule, such as `output` in a rule of a definition |
-| `invalid-message` | error | compile, verify, diff | A message names `{x}`, but `x` is not a parameter |
+| `yaml-syntax` | error | compile, verify, test, diff | The file is not valid YAML, or a map has one key two times |
+| `manifest-shape` | error | compile, verify, test, diff | A key that is not allowed, a key that is not there, or a value of the wrong shape |
+| `unknown-definition`, `unknown-property`, `unknown-rule` | error | compile, verify, test, diff | A name that the manifest does not have |
+| `type-cycle` | error | compile, verify, test, diff | A chain of `type` names goes back to its start |
+| `duplicate-property`, `duplicate-output` | error | compile, verify, test, diff | A list names a property or an output two times |
+| `not-an-object` | error | compile, verify, test, diff | The input or an output is not an object |
+| `invalid-identifier` | error | compile, verify, test, diff | The identifier is not a required property with one value |
+| `deprecated-use` | warning | compile, verify, test | A live part uses a deprecated part |
+| `standard-name` | error | compile, verify, test, diff | A rule of the manifest has the name of a standard rule |
+| `rule-argument` | error | compile, verify, test, diff | An argument does not agree with the parameters of the rule |
+| `rule-syntax` | error | compile, verify, test, diff | The rule does not parse, or uses a form that is not in the rule language |
+| `rule-type` | error | compile, verify, test, diff | A type in the rule is wrong, the rule does not give a `bool`, or `has()` reads a required property |
+| `rule-guard` | error | compile, verify, test, diff | The rule reads an optional property without `has()` |
+| `rule-scope` | error | compile, verify, test, diff | The rule reads a name that is not available where you apply the rule, such as `output` in a rule of a definition |
+| `invalid-message` | error | compile, verify, test, diff | A message names `{x}`, but `x` is not a parameter |
 | `tsconfig-unreadable` | error | verify | Gate 1 or gate 2: the tsconfig does not exist, or does not parse |
-| `core-not-found` | error | verify | Gate 1: the file of the core does not exist |
+| `core-not-found` | error | verify, test | Gate 1, or test: the file of the core does not exist |
 | `type-error` | error | verify | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project |
 | `core-not-satisfying` | error | verify | Gate 1: no export of the core `satisfies DomainCore` |
 | `direct-call` | error | verify | Gate 2: a shell file calls a function of the core directly, without `runOperation` |
 | `suppressed-check` | error | verify | Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
-| `missing-input` | error | verify | Gate 2 or gate 3: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the gate would check nothing of it |
-| `feature-syntax` | error | verify | Gate 3: a `.feature` file does not parse |
+| `missing-input` | error | verify, test | Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it |
+| `feature-syntax` | error | verify, test | Gate 3, or test: a `.feature` file does not parse |
 | `unknown-name` | error | verify | Gate 3: a step names a part that the manifest does not have |
 | `uncovered-operation` | error | verify | Gate 3: no scenario runs an operation |
 | `uncovered-output` | error | verify | Gate 3: no scenario of an operation ends with one of its outputs |
 | `uncovered-variant` | error | verify | Gate 3: no scenario reaches a variant of a union |
 | `uncovered-rule` | error | verify | Gate 3: no scenario breaks a rule of a definition |
-| `drift` | error | verify | Gate 4: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it |
+| `drift` | error | verify, test | Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it |
 | `base-unreadable` | error | verify | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref |
 | `removed-rule` | by-version | verify | Gate 5: a rule of the base is gone |
 | `wider-rule` | by-version | verify | Gate 5: a rule accepts more than at the base |
 | `removed-output` | by-version | verify | Gate 5: an output of the base is gone |
 | `removed-scenario` | by-version | verify | Gate 5: a scenario of the base is gone |
-| `io-error` | error | init, compile, verify, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
-| `internal-error` | error | init, compile, verify, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
-| `internal-contract` | error | init, compile, verify, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
+| `scenario-failed` | error | test | test: a step of a scenario failed: the operation gave another output or value, or a check accepted or rejected another value |
+| `contract-violation` | error | test | test: in a scenario, an answer of the core broke a rule of the contract: `runOperation` gave `ContractViolation` |
+| `core-threw` | error | test | test: in a scenario, the core threw an error in place of an answer |
+| `core-load-failed` | error | test | test: the core or the generated file threw an error when it loaded, or no export of the core has a function for each operation |
+| `undefined-step` | error | test | test: a step is not one of the steps of urn-forge |
+| `no-scenarios` | error | test | test: the features of a domain have no scenario, or `--name` matches none |
+| `io-error` | error | init, compile, verify, test, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
+| `internal-error` | error | init, compile, verify, test, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
+| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
 
 A severity of `by-version` is a warning when the new version allows the change, and an error when it does not. `usage` comes as a problem only with `--format json`; as text, the usage shows. urn-forge gives `rule-syntax` at the line of `rule:`, with the column, and the other rule errors at the line where you apply the rule; [the rule language](./manifest#the-rule-language) lists each form.
 For `base-unreadable` in CI, fetch the base branch.

@@ -200,7 +200,15 @@ Thus the gate and the steps cannot disagree.
 
 `registerSteps` in `gherkin/steps.ts` registers the steps of urn-forge with Cucumber.
 It gets the generated `Definitions`, `Operations` and `check`, and a `run` function that calls `runOperation` with the core.
-Thus one set of steps works for each manifest. `gherkin/cells.ts` reads the cells of a table by the type of each definition. `register-tsx.mjs` lets Cucumber load TypeScript support files.
+Thus one set of steps works for each manifest. `gherkin/cells.ts` reads the cells of a table by the type of each definition. `register-tsx.mjs` lets Cucumber load TypeScript support files, for a project that keeps `cucumber-js`.
+
+## test: `commands/test.ts` and `gherkin/run.ts`
+
+`urn-forge test` compiles each domain in memory, stops it with `drift` when its generated file is not current, and loads the generated file and the core.
+`gherkin/run.ts` registers the steps into a support library of the domain alone (`supportCodeLibraryBuilder.reset` and `finalize`), and runs the features with `runCucumber` of `@cucumber/cucumber/api`.
+Thus the steps and the runner are one copy of Cucumber, and the steps of one domain do not match in another, in one process.
+The run wraps `run` and `check` of the steps, so it knows the last result of the core in each scenario as data. `gherkin/outcome.ts`, a pure module, turns the results into problems: `contract-violation` and `core-threw` come from that record, not from the text of an error.
+An import of the core or the generated file names the version of the file, so that a second run in one process, as in a test, loads a file that changed.
 
 ## diff: `diff/`
 

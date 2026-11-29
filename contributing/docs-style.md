@@ -54,7 +54,7 @@ Snippet imports work only in `docs/`.
 In `contributing/`, link to the file instead.
 - **Real output only.** Copy command output from a real run in this repository.
 Shorten a long line with `…` only where it is too long, and keep one full example on the page.
-- **Commands** are the commands of a user: `npx urn-forge compile`, `npx urn-forge verify` and `npx cucumber-js`, in the root of the project.
+- **Commands** are the commands of a user: `npx urn-forge compile`, `npx urn-forge verify` and `npx urn-forge test`, in the root of the project.
 Show them in `bash` blocks.
 A page that runs a command in another folder says so.
 - **Links** in `docs/` go to the other page with a path and no extension, for example `[The methodology](/methodology)`.
@@ -70,7 +70,7 @@ Do not write *error* for it.
   - *The core* is the functions of the operations. *The shell* is the code that calls `runOperation`. *The harness* is `runOperation`.
   - *Standard rules* are the common checks that urn-forge ships, such as `minimum`.
 The site does not name the technologies under urn-forge.
-- **Versions:** urn-forge 0.2.8.
+- **Versions:** urn-forge 0.3.0.
 Do not promise future work.
 To say that a part is not built, write "urn-forge does not have … at this time". [The methodology](../docs/methodology.md) tells why some promises stay outside the manifest.
 - **The navigation** is in `docs/.vitepress/config.mts`.

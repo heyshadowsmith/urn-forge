@@ -11,7 +11,7 @@ import { VERSION } from './version.js';
 export { VERSION } from './version.js';
 
 /** The commands of urn-forge; each one loads its own modules when it runs. */
-export const COMMANDS = ['init', 'compile', 'verify', 'diff'] as const;
+export const COMMANDS = ['init', 'compile', 'verify', 'test', 'diff'] as const;
 
 /** The help of each command: its line, what it does, its options, and its exit codes. */
 export const HELP: Readonly<Record<(typeof COMMANDS)[number], string>> = {
@@ -53,6 +53,21 @@ Options:
   --format <format>  text (default), or json: one JSON object on stdout, and nothing else
 
 Exit codes: 0 pass (also with warnings), 1 a gate or a problem failed, 2 wrong command line, 3 urn-forge itself failed (report it)`,
+  test: `urn-forge test [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--name <pattern>] [--format text|json]
+
+Runs the scenarios of each domain of the config, or of the one manifest, with the steps of urn-forge.
+It runs the core of the project, and writes no file of the project. The generated file must be current.
+
+Options:
+  --config <file>    The config (default: ${CONFIG_FILE}, when it exists). The flags below override it
+  --manifest <file>  The manifest (default: domain.manifest.yaml)
+  --out <dir>        The directory of the generated files (default: src/generated)
+  --core <file>      The core, which exports … satisfies DomainCore (default: src/core.ts)
+  --features <path>  A .feature file, or a directory of them (default: features)
+  --name <pattern>   Run only the scenarios whose name matches this regular expression
+  --format <format>  text (default), or json: one JSON object on stdout, and nothing else
+
+Exit codes: 0 each scenario passed, 1 a scenario or a problem failed, 2 wrong command line, 3 urn-forge itself failed (report it)`,
   diff: `urn-forge diff <old manifest> <new manifest> [--report] [--format text|json]
 
 Classifies each change between two manifests as breaking or compatible, and judges whether the new
@@ -71,6 +86,7 @@ Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
   urn-forge compile [--config <file>] [--manifest <file>] [--out <dir>] [--format text|json]
   urn-forge verify  [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--tsconfig <file>] [--base <ref>] [--format text|json]
+  urn-forge test    [--config <file>] [--manifest <file>] [--out <dir>] [--core <file>] [--features <path>] [--name <pattern>] [--format text|json]
   urn-forge diff    <old manifest> <new manifest> [--report] [--format text|json]
   urn-forge --help | -h | help [<command>]
   urn-forge --version | -V | version

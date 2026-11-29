@@ -41,7 +41,7 @@ It also fails when a change makes the contract weaker.
 - Each problem has a stable code and a fix, as text or JSON.
 - `urn-forge init` writes an `AGENTS.md` for the agent, and a skill for Claude Code.
 
-The version is 0.2.8.
+The version is 0.3.0.
 This version is not on npm yet.
 Read the [documentation](docs/index.md) and [the methodology](docs/methodology.md).
 The reference is [`AGENTS.md` of the package](packages/urn-forge/AGENTS.md).
@@ -50,14 +50,14 @@ The reference is [`AGENTS.md` of the package](packages/urn-forge/AGENTS.md).
 
 ```bash
 npm ci
-npm run pack:tarball                      # makes urn-forge-0.2.8.tgz
+npm run pack:tarball                      # makes urn-forge-0.3.0.tgz
 # then, in a new folder:
 npm init -y
-npm install /path/to/urn-forge-0.2.8.tgz
+npm install /path/to/urn-forge-0.3.0.tgz
 npx urn-forge init                        # a starter domain whose scenarios cover it
 npx urn-forge compile
 npx urn-forge verify
-npx cucumber-js
+npx urn-forge test
 ```
 
 ## Repository layout
@@ -66,7 +66,7 @@ An npm-workspaces monorepo:
 
 | Path | What it is |
 | --- | --- |
-| [`packages/urn-forge`](packages/urn-forge) | The CLI (`init`, `compile`, `verify`, `diff`), the steps of the scenarios, the skill, the tests, and the projects in the rows below |
+| [`packages/urn-forge`](packages/urn-forge) | The CLI (`init`, `compile`, `verify`, `test`, `diff`), the steps of the scenarios, the skill, the tests, and the projects in the rows below |
 | [`packages/urn-forge/tests/fixtures/booking`](packages/urn-forge/tests/fixtures/booking) | The reference example: a restaurant booking that uses all constructs |
 | [`packages/urn-forge/templates/starter`](packages/urn-forge/templates/starter) | The project that `urn-forge init` writes |
 | [`packages/urn-forge/self`](packages/urn-forge/self) | urn-forge's own domain: functions of the compiler, which its scenarios test |
@@ -84,7 +84,7 @@ npm run check                    # every check that CI runs, in one command
 npm test                         # the Vitest suite
 npm run typecheck                # tsc over the package
 npm run verify:self              # urn-forge verify on urn-forge's own domain
-npm run test:features            # cucumber-js on urn-forge's own domain
+npm run test:features            # urn-forge test on urn-forge's own domain
 npm run diff:base --workspace urn-forge -- origin/main  # urn-forge diff of each domain against origin/main
 npm run docs:dev                 # the docs site with live reload, on http://localhost:5173
 npm run docs:build               # a static build of the docs site

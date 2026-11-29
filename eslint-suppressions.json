@@ -57,9 +57,6 @@
     "@typescript-eslint/restrict-template-expressions": {
       "count": 3
     },
-    "sonarjs/no-incomplete-assertions": {
-      "count": 11
-    },
     "unicorn/import-style": {
       "count": 1
     },

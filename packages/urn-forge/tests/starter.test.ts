@@ -3,8 +3,7 @@
  * pass. The directory is inside the package, so that it finds the dependencies of the workspace;
  * `urn-forge` resolves to this package through a link.
  */
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, it } from 'vitest';
@@ -20,7 +19,7 @@ function run(argv: string[]): Promise<{ code: number; out: string[]; err: string
   return main(argv, { cwd: dir, stdout: (t) => out.push(t), stderr: (t) => err.push(t) }).then((code) => ({ code, out, err }));
 }
 
-it('init writes a project that compiles, verifies with no warning, and passes its scenarios', async () => {
+it('init writes a project that compiles, verifies with no warning, and passes its scenarios with test', async () => {
   const init = await run(['init', '--namespace', 'acme', '--domain', 'bills']);
   expect(init.err).toEqual([]);
   expect(init.code).toBe(0);
@@ -38,11 +37,11 @@ it('init writes a project that compiles, verifies with no warning, and passes it
   expect(verify.err).toEqual([]);
   expect(verify.out.at(-1)).toBe('verify passed (gates 1, 2, 3, 4)');
 
-  const cucumber = execFileSync(process.execPath, [join(PACKAGE, '../../node_modules/@cucumber/cucumber/bin/cucumber.js'), '--format', 'summary'], {
-    cwd: dir,
-    encoding: 'utf8',
-  });
-  expect(cucumber).toMatch(/^11 scenarios \(11 passed\)$/m);
+  // The starter has no glue for the test runner: test runs its scenarios with the steps of urn-forge.
+  expect(existsSync(join(dir, 'cucumber.json'))).toBe(false);
+  const test = await run(['test']);
+  expect(test.err).toEqual([]);
+  expect(test.out).toEqual(['urn:acme:bills  PASS  11 scenario(s), 22 step(s)', 'test passed']);
 
   expect((await run(['init'])).out[0]).toMatch(/^error {2}init-conflict {2}init writes no file: these exist already: /);
 }, 60_000);

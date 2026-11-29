@@ -11,6 +11,7 @@ export const COMMAND_OPTIONS = {
   init: { namespace: STRING, domain: STRING, format: STRING },
   compile: { ...PROJECT, format: STRING },
   verify: { ...PROJECT, core: STRING, features: STRING, tsconfig: STRING, base: STRING, format: STRING },
+  test: { ...PROJECT, core: STRING, features: STRING, name: STRING, format: STRING },
   diff: { report: { type: 'boolean' }, format: STRING },
 } as const;
 

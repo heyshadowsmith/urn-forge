@@ -41,6 +41,7 @@ const EMPTY_REPORT: Readonly<Record<Command, Record<string, unknown>>> = {
   init: { files: [] },
   compile: { files: [] },
   verify: { gates: [], domains: [], warnings: 0 },
+  test: { domains: [] },
   diff: { changes: [] },
 };
 
@@ -61,7 +62,7 @@ export class Report {
     this.command = command;
   }
 
-  private get definition(): 'init_report' | 'compile_report' | 'verify_report' | 'diff_report' | undefined {
+  private get definition(): `${Command}_report` | undefined {
     return this.command && `${this.command}_report`;
   }
 

@@ -12,3 +12,5 @@ package-lock.json
 # A manifest keeps its own style: the example that users read, with short lists on one line.
 *.manifest.yaml
 **/coverage/
+# ESLint writes its record of suppressions itself, with npm run lint:prune.
+eslint-suppressions.json

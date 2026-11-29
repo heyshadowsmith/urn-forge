@@ -43,10 +43,14 @@ const heavy = (urls: readonly string[]): string[] => [
 
 describe('what a command loads', () => {
   it('records the modules that a command loads', () => {
-    expect(heavy(loaded(['verify', '--config', join(PACKAGE, 'self/urn-forge.config.ts')]))).toContain('typescript');
+    const verify = heavy(loaded(['verify', '--config', join(PACKAGE, 'self/urn-forge.config.ts')]));
+    expect(verify).toContain('typescript');
+    // verify runs no scenario: only test loads the test runner.
+    expect(verify).not.toContain('@cucumber/cucumber');
+    expect(heavy(loaded(['test', '--config', join(PACKAGE, 'self/urn-forge.config.ts')]))).toContain('@cucumber/cucumber');
   });
 
-  for (const args of [['--help'], ['--version'], [], ['build'], ['compile', '--help'], ['help', 'verify']]) {
+  for (const args of [['--help'], ['--version'], [], ['build'], ['compile', '--help'], ['help', 'verify'], ['test', '--help'], ['help', 'test']]) {
     target.lazy(`loads no command, no compiler and no test runner for ${args.join(' ') || 'no command'}`, () => {
       const urls = loaded(args);
       expect(heavy(urls)).toEqual([]);

@@ -1,8 +1,8 @@
 Feature: The report of a command
 
-  With --format json, init, compile, verify and diff write one object: ok, the problems, and what the
-  command found. A key that does not apply is absent. A command with an error does not pass, and
-  verify does not pass when a gate fails. urn-forge checks each report against this contract before
+  With --format json, init, compile, verify, test and diff write one object: ok, the problems, and what
+  the command found. A key that does not apply is absent. A command with an error does not pass,
+  verify does not pass when a gate fails, and test does not pass when a scenario fails. urn-forge checks each report against this contract before
   it writes it.
 
   Scenario: A report of init gives each file of the starter
@@ -61,3 +61,24 @@ Feature: The report of a command
       | minimum             | breaking_count | diff_report    | false |                                                           |                                                                  |                                        |          | -1       |                                                 | []                                                                                                |
       | required            | change         | diff_report    | false |                                                           |                                                                  |                                        |          |          | [{"class": "breaking", "place": "urn:a:b"}]     | []                                                                                                |
       | enum                | change_class   | diff_report    | false |                                                           |                                                                  |                                        |          |          | [{"class": "minor", "place": "urn:a:b", "message": "M"}] | []                                                                                       |
+
+  Scenario: A report of test gives the scenarios of each domain
+    When I check a "test_report" with:
+      | ok   | domains                                                                                | problems |
+      | true | [{"domain": "urn:demo:booking", "scenarios": 29, "passed": 29, "failed": 0, "steps": 58}] | []       |
+    Then the value is accepted
+
+  Scenario Outline: A report of test that breaks a rule is not a report
+    When I check a "test_report" with:
+      | ok   | domains   | problems   |
+      | <ok> | <domains> | <problems> |
+    Then the value is rejected by "<rule>" of "<definition>"
+
+    Examples:
+      | rule                    | definition         | ok    | domains                                                                          | problems                                                                       |
+      | required                | test_report        | true  |                                                                                  | []                                                                             |
+      | an_error_fails          | test_report        | true  | []                                                                               | [{"code": "scenario-failed", "severity": "error", "message": "M", "fix": "F"}] |
+      | a_failed_scenario_fails | test_report        | true  | [{"domain": "urn:a:b", "scenarios": 1, "passed": 0, "failed": 1, "steps": 2}]   | []                                                                             |
+      | required                | test_domain_report | false | [{"domain": "urn:a:b"}]                                                          | []                                                                             |
+      | minimum                 | scenario_count     | false | [{"domain": "urn:a:b", "scenarios": -1, "passed": 0, "failed": 0, "steps": 0}]  | []                                                                             |
+      | minimum                 | step_count         | false | [{"domain": "urn:a:b", "scenarios": 0, "passed": 0, "failed": 0, "steps": -1}]  | []                                                                             |

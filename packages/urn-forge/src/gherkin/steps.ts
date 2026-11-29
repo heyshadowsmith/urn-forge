@@ -25,15 +25,16 @@ import { tableValue, type DefinitionsTable } from './cells.js';
 export { STEPS } from './patterns.js';
 import { STEPS } from './patterns.js';
 
-type Result =
+/** The result of a call of the harness, as the steps read it. */
+export type StepResult =
   | { readonly ok: true; readonly output?: string; readonly value: unknown }
   | { readonly ok: false; readonly kind?: string; readonly failures: readonly Failure[] };
 
 export interface StepOptions {
   readonly Definitions: DefinitionsTable;
   readonly Operations: Readonly<Record<string, { readonly input: string; readonly outputs: readonly string[] }>>;
-  readonly check: (definition: never, value: unknown) => Result;
-  readonly run: (operation: never, input: unknown) => Result;
+  readonly check: (definition: never, value: unknown) => StepResult;
+  readonly run: (operation: never, input: unknown) => StepResult;
 }
 
 /** A value as JSON with the keys of each object in order, so that two equal values give one text. */
@@ -58,7 +59,7 @@ function show(failures: readonly Failure[]): string {
 
 /** Registers the steps for a domain. Call it once, in the support code. */
 export function registerSteps(options: StepOptions): void {
-  let last: { readonly step: 'run' | 'check'; readonly name: string; readonly result: Result } | undefined;
+  let last: { readonly step: 'run' | 'check'; readonly name: string; readonly result: StepResult } | undefined;
   Before(() => {
     last = undefined;
   });

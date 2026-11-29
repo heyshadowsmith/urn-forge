@@ -42,7 +42,7 @@ const checks = [
   ['typecheck', 'npm', ['run', 'typecheck'], root],
   // With --base, gate 5 runs on self/: it compares its contract with the base.
   ['verify self', 'node', ['bin/urn-forge.js', 'verify', '--config', 'self/urn-forge.config.ts', ...(base ? ['--base', base] : [])], pkg],
-  ['scenarios self', 'npx', ['cucumber-js'], pkg],
+  ['scenarios self', 'node', ['bin/urn-forge.js', 'test', '--config', 'self/urn-forge.config.ts'], pkg],
   // The domains here are test domains, which change on purpose: diff is a report, not a failure.
   ...(base ? [['diff against the base (report)', 'npm', ['run', '-s', 'diff:base', '--', base, '--report'], pkg]] : []),
   ...(quick

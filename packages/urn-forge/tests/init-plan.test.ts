@@ -25,7 +25,7 @@ describe('planInit', () => {
       name: 'my-app',
       private: true,
       type: 'module',
-      scripts: { compile: 'urn-forge compile', verify: 'urn-forge verify', 'test:features': 'cucumber-js' },
+      scripts: { compile: 'urn-forge compile', verify: 'urn-forge verify', 'test:features': 'urn-forge test' },
     });
     expect(plan.lines.at(-1)).toBe('wrote      package.json');
   });
@@ -46,7 +46,7 @@ describe('planInit', () => {
       test: 'vitest',
       verify: 'urn-forge verify',
       compile: 'urn-forge compile',
-      'test:features': 'cucumber-js',
+      'test:features': 'urn-forge test',
     });
     expect(plan.ok && plan.lines.at(-1)).toBe('updated    package.json');
     expect(planInit(input({ packageJson: '[]' }))).toEqual({
