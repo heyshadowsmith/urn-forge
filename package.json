@@ -29,7 +29,7 @@
     "check:markdown": "markdownlint-cli2",
     "check:prose": "node scripts/ste-check.ts",
     "prose:record": "node scripts/ste-check.ts --write",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
