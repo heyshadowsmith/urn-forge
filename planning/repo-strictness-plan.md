@@ -68,6 +68,7 @@ Changes from the plan:
 - **`@vitest/eslint-plugin` is pinned to 1.6.27.** Version 1.6.28 asks for TypeScript 6, and urn-forge uses 5.9, so `npm ci` stopped on the conflict in CI.
   `npm install` had kept the conflict in the lockfile, and the local check passed on it.
 - **No `packageManager`.** With it, the deployment of the docs failed in its first seconds, before the install; `engines` keeps the version of Node.
+- **actionlint checks the scripts of the workflows only where shellcheck is installed.** The runners of GitHub have it, so CI found an unquoted `$QUICK` that the local lint did not.
 - **The titles of this pull request's first commits were written again** as Conventional Commits, so that the new workflow passes on its own pull request.
 
 The sabotages, each caught:

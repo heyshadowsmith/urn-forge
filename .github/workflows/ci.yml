@@ -54,7 +54,7 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
           QUICK: ${{ matrix.quick && '--quick' || '' }}
-        run: npm run check -- ${BASE:+--base "$BASE"} $QUICK
+        run: npm run check -- ${BASE:+--base "$BASE"} ${QUICK:+"$QUICK"}
 
   # The security of the workflows themselves: pinned actions, no credentials kept, no injection.
   workflow-security:
