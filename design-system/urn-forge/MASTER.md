@@ -145,19 +145,24 @@ The color always comes with the word, never alone.
   tint.
 Each has a title.
 No side stripe.
-- **Hero panel (HeroFlow):** three numbered steps joined by a rule, and a
-  footer that shows the moment the product exists for: `gate 5 contract FAIL`,
-  "The agent removed a rule.
-Only a person decides a new version."
-The
-  product name is not repeated above the headline; it is in the nav.
+- **Hero:** the headline, in two lines that do not break, and the tagline, with no buttons and no visual.
+  The product name is not repeated above the headline; it is in the nav.
+- **Home (one request, followed):** the page follows one sentence of a request into the contract, section by section: Contract Declaration, Code Generation, Domain Harnessing and Code Verification.
+  In the contract section, the four parts of the manifest scroll on the left, and the file sticks on the right and grows as a diff: a green + in the margin marks the new lines of each part, with no background.
+  Each idea of the request has one underline style in the text.
+  Hovering or focusing it gives its block in the file a green background.
+  The file itself has no marks, and shows the URN of each name as a comment.
+  Every snippet is an excerpt of a real file, and every output a real run (`flow.runs.ts`).
+- **Figures (home):** one frame (`.uf-fig`), a caption, and a hint.
+  A choice is a row of buttons that is a radio group (`.uf-seg`).
+  A figure keeps its height when the choice changes, so the page never moves.
 
 ## Motion
 
 - Hover and color transitions take 150ms ease-out.
 - The home hero fades in once (opacity + 8px, 400ms).
-There is no other
-  entrance motion.
+- In the contract on the home page, the lines that a part adds come in one after the other (opacity + 8px, 320ms, 30ms apart), when the part changes and the first time the file comes into view, so the eye goes to what is new.
+- There is no other entrance motion.
 - `prefers-reduced-motion: reduce` turns all of it off.
 
 ## Accessibility

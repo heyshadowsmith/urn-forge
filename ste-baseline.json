@@ -1,12 +1,4 @@
 {
-  "README.md": {
-    "ing-verb": 1,
-    "word-list": 2
-  },
-  "docs/index.md": {
-    "modal-verb": 1,
-    "word-list": 7
-  },
   "docs/methodology.md": {
     "modal-verb": 2,
     "sentence-length": 5,
@@ -18,7 +10,7 @@
     "modal-verb": 1,
     "passive-instruction": 1,
     "semicolon": 14,
-    "sentence-length": 9,
+    "sentence-length": 8,
     "word-list": 25
   },
   "docs/reference/manifest.md": {
@@ -48,5 +40,9 @@
     "semicolon": 2,
     "sentence-length": 1,
     "word-list": 3
+  },
+  "README.md": {
+    "ing-verb": 1,
+    "word-list": 2
   }
 }

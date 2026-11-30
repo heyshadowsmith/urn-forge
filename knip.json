@@ -10,7 +10,7 @@
       "ignore": ["**/generated/**", "templates/**"]
     },
     "docs": {
-      "ignoreDependencies": ["vue"]
+      "entry": [".vitepress/theme/*.data.ts", ".vitepress/theme/threads.ts"]
     }
   }
 }

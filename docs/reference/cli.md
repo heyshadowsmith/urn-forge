@@ -1,6 +1,6 @@
 # The CLI and the config
 
-Run `npx urn-forge <command>` in a project where urn-forge is installed.
+Run `npx urn-forge <command>` in a project where URN Forge is installed.
 This is the output of `npx urn-forge --help`:
 
 ```text
@@ -32,10 +32,10 @@ Each option is given one time; `--` ends the options.
 | `test` | Starts the scenarios of each domain with its core and the steps of urn-forge. Refer to [test](#test) |
 | `diff` | Compares two manifests, the old one first. Refer to [diff](#diff). It does not read the config |
 
-Each command exits with `0` on a pass (also with warnings), `1` on a failure, `2` on a wrong command line, and `3` when urn-forge itself fails (`internal-error` or `internal-contract`).
-Exit 3 is a bug of urn-forge, not of your project: report it in an issue.
+Each command exits with `0` on a pass (also with warnings), `1` on a failure, `2` on a wrong command line, and `3` when URN Forge itself fails (`internal-error` or `internal-contract`).
+Exit 3 is a bug of URN Forge, not of your project: report it in an issue.
 With `--format json`, each exit code comes with the one JSON object, also exit 3.
-When urn-forge cannot write its output at all, such as on a full disk, it says so in one line on stderr and exits with `1`.
+When URN Forge cannot write its output at all, such as on a full disk, it says so in one line on stderr and exits with `1`.
 
 The report of a command goes to stdout: its result lines, its problems with their fixes, and its verdict. stderr gets only a wrong command line, `internal-error` and `internal-contract`, and the line that says the output cannot be written.
 A wrong command line is two lines:
@@ -55,7 +55,7 @@ The exit code does not change.
 Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails.
 Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile.
 The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key.
-urn-forge checks each object against them before it writes it.
+URN Forge checks each object against them before it writes it.
 
 | Key | In | Value |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ A wrong command line is a problem with the code `usage`:
 
 ## The config
 
-urn-forge reads `urn-forge.config.ts` from the current folder, or from the file that `--config` names.
+URN Forge reads `urn-forge.config.ts` from the current folder, or from the file that `--config` names.
 The file exports `defineConfig({ … })` from `urn-forge/config`.
 The default export must be a plain object: a Promise, or another value, is `config-invalid`.
 A path in the file is relative to the file.
@@ -160,7 +160,7 @@ The message starts with the name of the scenario.
 
 `test` starts the core of your project, and writes no file of the project.
 It uses its own copy of the test runner, so the project does not need one.
-It knows only the steps of urn-forge: another step is `undefined-step`.
+It knows only the steps of URN Forge: another step is `undefined-step`.
 `--name <pattern>` starts only the scenarios whose name matches the regular expression.
 
 This is the output of `npx urn-forge test` in the starter of `init`:
@@ -280,5 +280,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `internal-error` | error | init, compile, verify, test, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
 | `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
 
-A severity of `by-version` is a warning when the new version allows the change, and an error when it does not. `usage` comes as a problem only with `--format json`; as text, the usage shows. urn-forge gives `rule-syntax` at the line of `rule:`, with the column, and the other rule errors at the line where you apply the rule; [the rule language](./manifest#the-rule-language) lists each form.
+A severity of `by-version` is a warning when the new version allows the change, and an error when it does not.
+`usage` comes as a problem only with `--format json`; as text, the usage shows.
+URN Forge gives `rule-syntax` at the line of `rule:`, with the column, and the other rule errors at the line where you apply the rule; [the rule language](./manifest#the-rule-language) lists each form.
 For `base-unreadable` in CI, fetch the base branch.
