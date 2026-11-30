@@ -29,7 +29,8 @@ function checksOf(file: string): string[][] {
   if (/\.(?:ts|mts|js|mjs)$/.test(file)) {
     return [
       ['prettier', '--check', '--ignore-unknown', file],
-      ['oxlint', file],
+      // A file that oxlint ignores (such as docs/.vitepress/**) passes, as ESLint's --no-warn-ignored does below.
+      ['oxlint', '--no-error-on-unmatched-pattern', file],
       ['eslint', '--no-warn-ignored', file],
     ];
   }
