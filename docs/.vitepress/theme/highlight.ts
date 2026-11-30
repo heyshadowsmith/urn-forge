@@ -4,18 +4,6 @@
 import { codeToHtml } from 'shiki';
 import { darkTheme, lightTheme } from '../shiki-themes';
 
-// A value as TypeScript: an object of scalars on one line, anything larger on several.
-export function literal(value: unknown, indent = ''): string {
-  if (typeof value === 'string') return `'${value}'`;
-  if (typeof value !== 'object' || value === null) return String(value);
-  const inner = indent + '  ';
-  if (Array.isArray(value)) return `[\n${value.map((v) => inner + literal(v, inner)).join(',\n')},\n${indent}]`;
-  const entries = Object.entries(value);
-  const flat = entries.every(([, v]) => typeof v !== 'object' || v === null);
-  if (flat && entries.length <= 2) return `{ ${entries.map(([k, v]) => `${k}: ${literal(v)}`).join(', ')} }`;
-  return `{\n${entries.map(([k, v]) => `${inner}${k}: ${literal(v, inner)}`).join(',\n')},\n${indent}}`;
-}
-
 /**
  * A part of a snippet that belongs to a thread: one idea followed from the prose to the code.
  * `nth` marks only that occurrence of the text (0 is the first); without it, each occurrence.
