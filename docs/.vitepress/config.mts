@@ -2,9 +2,9 @@ import { defineConfig } from 'vitepress';
 import { darkTheme, lightTheme } from './shiki-themes';
 
 export default defineConfig({
-  title: 'urn-forge',
+  title: 'URN Forge',
   description:
-    'Coding agents write the code. You own the contract. urn-forge checks each input and each answer of the code against the rules of a domain, and fails CI when the code, the tests or a change break a rule.',
+    'Coding agents write the code. You own the contract. URN Forge checks each input and each answer of the code against the rules of a domain, and fails CI when the code, the tests or a change break a rule.',
   cleanUrls: true,
   markdown: {
     theme: { light: lightTheme, dark: darkTheme },
@@ -41,10 +41,8 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: '' },
-    nav: [
-      { text: 'Methodology', link: '/methodology' },
-      { text: 'Reference', link: '/reference/manifest', activeMatch: '/reference/' },
-    ],
+    // The pages of the methodology and the reference stay, but the nav has no link to them for now.
+    nav: [],
     sidebar: {
       '/reference/': [
         {
@@ -58,7 +56,6 @@ export default defineConfig({
       ],
     },
     socialLinks: [{ icon: 'github', link: 'https://github.com/heyshadowsmith/urn-forge' }],
-    search: { provider: 'local' },
     outline: [2, 3],
   },
 });

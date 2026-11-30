@@ -6,7 +6,8 @@
 import type { Configuration } from 'lint-staged';
 
 const config: Configuration = {
-  '*.{ts,mts,js,mjs}': ['prettier --write', 'oxlint', 'eslint --no-warn-ignored'],
+  // A file that oxlint ignores (docs/.vitepress/**) passes, as ESLint's --no-warn-ignored does.
+  '*.{ts,mts,js,mjs}': ['prettier --write', 'oxlint --no-error-on-unmatched-pattern', 'eslint --no-warn-ignored'],
   '*.{json,yml,yaml}': ['prettier --write'],
   '.github/workflows/*.yml': ['eslint --no-warn-ignored'],
   '*.md': ['markdownlint-cli2 --fix', 'node scripts/ste-check.ts'],

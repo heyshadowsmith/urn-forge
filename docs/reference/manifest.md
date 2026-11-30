@@ -140,7 +140,7 @@ Your own rule cannot have the name of a standard rule.
 
 ### The standard rules
 
-The standard rules are the common checks that urn-forge includes.
+The standard rules are the common checks that URN Forge includes.
 They have declarations like all other rules.
 If you apply a standard rule to a different type, `compile` stops with `rule-type`.
 The text of your own rules follows [the rule syntax](./syntax).

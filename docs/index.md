@@ -2,430 +2,104 @@
 layout: home
 
 hero:
-  name: urn-forge
-  text: "A contract your coding agent can't quietly get around."
-  tagline: "The agent writes the rules of your domain in one short file, and you review it. urn-forge turns that file into checks that fail CI when the agent's code or tests break a rule."
-  actions:
-    - theme: brand
-      text: Try it in your project
-      link: "#try-it-in-your-project"
-    - theme: alt
-      text: Read the methodology
-      link: /methodology
+  name: URN Forge
+  text: '<span class="uf-hl">Declare your domain.</span><span class="uf-hl">Generate strict boundaries.</span>'
+  tagline: "One contract becomes code, a domain harness, and verifications your agents use to implement the rest."
 ---
 
-## How it works
+## Contract Declaration
 
-### 1. The config says where each part is
+<div class="uf-build" data-threads-root>
 
-<div class="uf-pairs">
-<div class="uf-pair">
-<div class="uf-pair-text">
+<FlowManifest />
 
-#### Where the files are
+<div class="uf-build-step" data-build="header" data-hide="1 2 3 4">
 
-`urn-forge init` writes `urn-forge.config.ts`.
-It says where the contract, the generated file, the code, the tests and the tsconfig are.
+### Universal Resource Naming
 
-These are the defaults, so the file can leave them out.
+A contract starts with a header that names it.
+The namespace says who owns the contract, and the domain says what it covers.
+Together they make the name of the contract: a URN, a standard form of name that starts with `urn:`.
+Each definition, rule and operation, down to a single field, gets a URN of its own under that name.
 
-</div>
-<div class="uf-pair-code">
+---
 
-```ts
-import { defineConfig } from 'urn-forge/config';
+<RequestLine small />
 
-export default defineConfig({
-  manifest: 'domain.manifest.yaml',
-  out: 'src/generated',
-  core: 'src/core.ts',
-  features: 'features',
-  tsconfig: 'tsconfig.json',
-});
-```
+The name of this contract:
+
+<p class="uf-urn" translate="no">urn:<span class="uf-t uf-t5" data-thread="5" data-thread-button role="button" tabindex="0" aria-pressed="false" aria-label="Follow the namespace: shadow-arena">shadow-arena</span>:<span class="uf-t uf-t6" data-thread="6" data-thread-button role="button" tabindex="0" aria-pressed="false" aria-label="Follow the domain: admissions">admissions</span></p>
+
+<ManifestDiff class="uf-step-diff" build="header" />
 
 </div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
 
-#### The shell
+<div class="uf-build-step" data-build="definitions" data-hide="1">
 
-The files of your application that call the code, such as HTTP handlers.
-Gate 2 checks that they call it only through the harness.
+### Definitions
 
-</div>
-<div class="uf-pair-code">
+A definition says what a value is: its type, and the rules that each value keeps.
+An answer is a value too, so each answer has a definition.
 
-```ts
-  shell: ['src/shell'],
-```
+---
 
-</div>
-</div>
-</div>
+<RequestLine marks="words" small />
 
-### 2. The agent writes the contract. You review it
+A visitor is an object with an `age`, a whole number of 0 or more.
+A refusal is an answer, so it has a definition too.
 
-The contract is one file, `domain.manifest.yaml`.
-Each part of it says in YAML what you would say in plain English.
-You review this file, not the code.
-This is a complete one:
-
-<div class="uf-pairs">
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Domain
-
-The booking domain, at version 0.1.0.
+<ManifestDiff class="uf-step-diff" build="definitions" />
 
 </div>
-<div class="uf-pair-code">
 
-```yaml
-manifest:
-  namespace: demo
-  domain: booking
-  version: 0.1.0
-```
+<div class="uf-build-step" data-build="rules" data-hide="1 2">
 
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
+### Rules
 
-#### Definitions
+A rule is a condition with a name, and it must be true.
+It reads `input`, what the caller sent, and `output`, the answer.
+When it is false, its failure message says why.
 
-A booking has a state: confirmed, seated or cancelled.
+---
 
-A refusal gives the state of the booking that it refused.
+<RequestLine marks="phrases" small :threads="[3, 4]" />
+
+`is_adult` is true when the age is 18 or more, and `is_minor` when it is under 18.
+
+<ManifestDiff class="uf-step-diff" build="rules" />
 
 </div>
-<div class="uf-pair-code">
 
-```yaml
-definitions:
-  state:
-    description: The state of a booking
-    type: string
-    rules:
-      - enum: [confirmed, seated, cancelled]
+<div class="uf-build-step" data-build="operation" data-hide="2 3 4">
 
-  booking:
-    description: A booking
-    type: object
-    properties: [state]
-    rules:
-      - required: [state]
+### Operations
 
-  refusal:
-    description: The booking cannot be seated
-    type: object
-    properties: [state]
-    rules:
-      - required: [state]
-```
+An operation is one thing that the domain does.
+It takes one input, and gives one of its answers.
+Each answer lists the rules that must be true when the operation gives it.
+
+---
+
+<RequestLine marks="phrases" small :threads="[1]" />
+
+`admit` takes a visitor.
+It answers with the visitor, who comes in, if `is_adult` is true, or with a refusal if `is_minor` is true.
+The contract is complete.
+
+<ManifestDiff class="uf-step-diff" build="operation" />
 
 </div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Rules
-
-The booking was confirmed, or it was not.
-
-The answer is seated.
 
 </div>
-<div class="uf-pair-code">
 
-```yaml
-rules:
-  was_confirmed:
-    description: The booking was confirmed
-    rule: input.state == 'confirmed'
-    failure_message: The booking was not confirmed
+## Code Generation
 
-  was_not_confirmed:
-    description: The booking was not confirmed
-    rule: input.state != 'confirmed'
-    failure_message: The booking was confirmed
+Explained soon...
 
-  is_seated:
-    description: The booking is seated
-    rule: output.state == 'seated'
-    failure_message: The booking is not seated
-```
+## Domain Harnessing
 
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
+Explained soon...
 
-#### Operations
+## Code Verification
 
-To seat a booking, there are two possible answers.
-
-If the booking was confirmed, the answer is the booking, now seated.
-
-If it was not confirmed, the answer is a refusal.
-
-</div>
-<div class="uf-pair-code">
-
-```yaml
-operations:
-  seat_booking:
-    description: Seat a booking
-    input: booking
-    output:
-      - booking: [was_confirmed, is_seated]
-      - refusal: [was_not_confirmed]
-```
-
-</div>
-</div>
-</div>
-
-### 3. urn-forge generates the types and a harness
-
-`urn-forge compile` writes one file, `src/generated/domain.generated.ts`, which no one edits.
-From the contract above, it gives:
-
-<div class="uf-pairs">
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Types
-
-Each definition becomes a type in `domain.generated.ts`.
-
-</div>
-<div class="uf-pair-code">
-
-```ts
-export type State = "confirmed" | "seated" | "cancelled";
-
-export interface Booking {
-  readonly state: State;
-}
-
-export interface Refusal {
-  readonly state: State;
-}
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### The operation
-
-The operation becomes the type of a function.
-It takes a booking, and it answers with a booking or a refusal.
-
-</div>
-<div class="uf-pair-code">
-
-```ts
-export type SeatBookingAnswer =
-  | Answer<"booking", Booking>
-  | Answer<"refusal", Refusal>;
-
-export interface DomainCore {
-  readonly seat_booking: (input: Booking) => SeatBookingAnswer;
-}
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### The code
-
-The agent writes that function in `src/core.ts`.
-If the function is missing, or has the wrong type, gate 1 fails.
-
-</div>
-<div class="uf-pair-code">
-
-```ts
-import { answer, type DomainCore } from './generated/domain.generated';
-
-export const core = {
-  seat_booking: (booking) =>
-    booking.state === 'confirmed'
-      ? answer('booking', { state: 'seated' })
-      : answer('refusal', { state: booking.state }),
-} satisfies DomainCore;
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### The harness
-
-Your application calls the function through the harness.
-The harness checks the input before the code runs, and the answer after it.
-An input that breaks a rule never reaches the code.
-
-</div>
-<div class="uf-pair-code">
-
-```ts
-runOperation(core, 'seat_booking', { state: 'confirmed' });
-// ok: true, output: 'booking', value: { state: 'seated' }
-
-runOperation(core, 'seat_booking', { state: 'cancelled' });
-// ok: true, output: 'refusal', value: { state: 'cancelled' }
-
-runOperation(core, 'seat_booking', { state: 'lost' });
-// ok: false, kind: 'InputRejected', rule: enum of state
-```
-
-</div>
-</div>
-</div>
-
-### 4. Five gates check each change in CI
-
-`urn-forge verify` runs five gates.
-Each one fails CI with a stable code, and one sentence that tells the agent what to do.
-This is what each gate prints when the agent breaks it:
-
-<div class="uf-pairs">
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Gate 1 · Completeness
-
-Each operation has a function in the code, of the generated type.
-
-The agent's code has no `seat_booking`:
-
-</div>
-<div class="uf-pair-code">
-
-```text
-gate 1  completeness  FAIL  tsc: 1 error(s) over src/core.ts; core satisfies DomainCore
-    src/core.ts:3  error  type-error  TS1360: Type '{}' does not satisfy the expected type 'DomainCore'.
-  Property 'seat_booking' is missing in type '{}' but required in type 'DomainCore'.
-      fix: Correct the type error at the line that the problem gives; do not suppress it.
-verify failed: gate 1
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Gate 2 · Boundary
-
-Your application calls the code only through the harness.
-
-A file in `src/shell`, which the config names, calls `core.seat_booking` directly:
-
-</div>
-<div class="uf-pair-code">
-
-```text
-gate 2  boundary      FAIL  1 core file(s), 1 shell file(s): 1 problem(s)
-    src/shell/seat.ts:3  error  direct-call  core.seat_booking runs the core without the harness; call runOperation(core, …), which checks the input and the answer
-      fix: Call the core through runOperation(core, operation, input), which checks the input and the answer.
-verify failed: gate 2
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Gate 3 · Scenarios
-
-Each operation, answer and rule has a test.
-
-The agent adds a `cancel_booking` operation and its code, but no test:
-
-</div>
-<div class="uf-pair-code">
-
-```text
-gate 3  gherkin       FAIL  1 feature(s), 6 scenario(s), 1/2 operation(s) run, 3 rule(s) broken
-    features  error  uncovered-operation  no scenario runs cancel_booking; add one with When I run "cancel_booking" with:
-      fix: Add a scenario with When I run "<operation>" with:.
-verify failed: gate 3
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Gate 4 · Drift
-
-No one edits the generated file.
-
-The agent adds a state to `domain.generated.ts` by hand:
-
-</div>
-<div class="uf-pair-code">
-
-```text
-gate 4  drift         FAIL  1 generated file(s) compared byte for byte against src/generated
-    src/generated/domain.generated.ts:148  error  drift  the generated file is not current; run urn-forge compile
-      fix: Run urn-forge compile, and do not edit a generated file by hand.
-verify failed: gate 4
-```
-
-</div>
-</div>
-<div class="uf-pair">
-<div class="uf-pair-text">
-
-#### Gate 5 · Contract
-
-The contract does not get weaker without a new version.
-
-The agent removes `was_confirmed` from the booking answer, and `verify --base main` compares the change with the main branch:
-
-</div>
-<div class="uf-pair-code">
-
-```text
-gate 5  contract      FAIL  1 change(s) make the contract weaker than main, and the version 0.1.0 → 0.1.0 does not allow it
-    domain.manifest.yaml:48  error  removed-rule  the rule was_confirmed is removed from operations.seat_booking.booking
-      fix: Put the rule back. If the change is on purpose, stop and ask a person: only a person decides a new manifest.version.
-verify failed: gate 5
-```
-
-</div>
-</div>
-</div>
-
-## Try it in your project
-
-You must have Node 22 or newer.
-In your project, run:
-
-```bash
-npm install https://github.com/heyshadowsmith/urn-forge/releases/download/v0.3.0/urn-forge-0.3.0.tgz
-npx urn-forge init
-npx urn-forge compile
-npx urn-forge verify
-npx urn-forge test
-```
-
-`init` writes a starter domain with scenarios that cover it.
-It also writes `AGENTS.md`, which tells your coding agent the loop of the project and when to stop and ask you.
-Then ask your agent to change the domain.
-
-## Where next
-
-- [The methodology](/methodology): the split between you and the agent, the harness, the gates, what they cannot prove, and what to review.
-- The reference: [the manifest](/reference/manifest), [the rule syntax](/reference/syntax), and [the CLI and the config](/reference/cli).
+Explained soon...

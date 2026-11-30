@@ -1,8 +1,9 @@
 # The methodology
 
-urn-forge splits the work on a domain in two.
+URN Forge splits the work on a domain in two.
 You own the contract: the rules of the domain.
-A coding agent writes the code and the tests. urn-forge proves that the code keeps the contract.
+A coding agent writes the code and the tests.
+URN Forge proves that the code keeps the contract.
 This page tells you how each part works, what each part gives you, and what it cannot prove.
 
 ## The split
@@ -11,11 +12,11 @@ This page tells you how each part works, what each part gives you, and what it c
 | --- | --- |
 | You | Review the contract. Decide each new version. Say in the scenarios which answer is correct |
 | The coding agent | Writes the contract from your request, then the code and the scenarios. Runs the checks until they pass |
-| urn-forge | Generates the types and the harness from the contract. Fails CI when the code, the scenarios or a change do not agree with it |
+| URN Forge | Generates the types and the harness from the contract. Fails CI when the code, the scenarios or a change do not agree with it |
 
 The agent reads its instructions from `AGENTS.md`, which `urn-forge init` writes.
 Claude Code also gets a skill that runs the loop below.
-Each problem that urn-forge finds has a stable code and one sentence that says what to do, as text or as JSON.
+Each problem that URN Forge finds has a stable code and one sentence that says what to do, as text or as JSON.
 The agent acts on the code, and does not have to guess.
 
 ## The loop
@@ -58,7 +59,7 @@ A repository can hold several domains, and one config lists them.
 
 ## The harness
 
-urn-forge generates one file, and it does not run your application.
+URN Forge generates one file, and it does not run your application.
 The **core** is one plain function for each operation, with no database, no network and no clock.
 The **shell** does all other work.
 It loads the stored record, the caller and the time into the input, calls the harness, and stores or sends the result.
@@ -119,7 +120,7 @@ Run `verify --base` with the target branch in CI, so that gate 5 runs.
 
 ## Your review
 
-urn-forge has checked that the code keeps the contract.
+URN Forge has checked that the code keeps the contract.
 Your review is about the contract and the expected values.
 Read in this order:
 

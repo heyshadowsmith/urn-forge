@@ -306,13 +306,20 @@ html {
 }
 
 .VPHero .text {
-  max-width: 15ch;
+  max-width: none;
   font-family: var(--uf-display);
-  font-size: 40px;
+  /* Smaller on a narrow screen, so that "Generate strict boundaries." (11.6em wide) fits on its line. */
+  font-size: min(40px, calc((100vw - 48px) / 11.8));
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+/* Each sentence of the headline is a line of its own, and does not break. */
+.VPHero .text .uf-hl {
+  display: block;
+  white-space: nowrap;
 }
 
 .VPHero .tagline {
@@ -326,7 +333,7 @@ html {
 
 @media (min-width: 640px) {
   .VPHero .text {
-    font-size: 48px;
+    font-size: min(48px, calc((100vw - 96px) / 11.8));
   }
 }
 
@@ -395,6 +402,20 @@ html {
     margin-left: auto;
   }
 }
+
+/* The hero has no image. The headline stays left-aligned like the rest of the document. */
+.VPHero .main {
+  text-align: left;
+}
+.VPHero .text,
+.VPHero .tagline {
+  margin-inline: 0;
+}
+.VPHero .actions {
+  justify-content: flex-start;
+}
+
+/* The padding of VPHero, so the playground lines up with the headline. */
 
 /* One quiet entrance for the hero; nothing else moves on load. */
 .VPHero .main,
@@ -511,6 +532,730 @@ html {
   }
 }
 
+/* Step 2: the manifest as one file. The code parts join into one block under a
+   file head. Each part's plain English sticks beside it while its part is on
+   screen, and lets go when the part scrolls past, so the next one can stick.
+   The part the reader is on is tinted, and its label turns green. */
+.uf-file {
+  margin-top: 24px;
+}
+
+.uf-file > .uf-pair {
+  padding: 0;
+  border: 0;
+  align-items: stretch;
+}
+
+.uf-file > .uf-pair:last-child {
+  border-bottom: 0;
+}
+
+.uf-file > .uf-pair > .uf-pair-text {
+  position: sticky;
+  top: calc(var(--vp-nav-height) + 24px);
+  align-self: start;
+  padding: 18px 0 24px;
+  transition: opacity 0.15s ease-out;
+}
+
+.vp-doc .uf-file .uf-pair-text h4 {
+  transition: color 0.15s ease-out;
+}
+
+.uf-file-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px 6px 0 0;
+  background: var(--vp-c-bg-soft);
+}
+
+.vp-doc .uf-file-bar code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.uf-file-copy {
+  padding: 4px 10px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  transition: border-color 0.15s ease-out;
+}
+
+.uf-file-copy:hover {
+  border-color: var(--vp-c-text-3);
+}
+
+.uf-file-copy:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+/* One file: no seams between the parts, and one copy button in the head. */
+.vp-doc .uf-file .uf-pair-code div[class*='language-'] {
+  border-top: 0;
+  border-radius: 0;
+  transition: background-color 0.15s ease-out;
+}
+
+.vp-doc .uf-file > .uf-pair:last-child .uf-pair-code div[class*='language-'] {
+  border-radius: 0 0 6px 6px;
+}
+
+.vp-doc .uf-file .uf-pair-code button.copy {
+  display: none;
+}
+
+.vp-doc .uf-file .uf-pair-code pre {
+  padding-block: 12px;
+}
+
+.vp-doc .uf-file .uf-pair-code code {
+  transition: opacity 0.15s ease-out;
+}
+
+/* Highlight on scroll, only where the parts sit beside their English. */
+@media (min-width: 768px) {
+  .uf-file.uf-tracking:has(.is-active) > .uf-pair:not(.is-active, .uf-file-head) .uf-pair-code code {
+    opacity: 0.7;
+  }
+
+  .uf-file.uf-tracking:has(.is-active) > .uf-pair:not(.is-active, .uf-file-head) > .uf-pair-text {
+    opacity: 0.7;
+  }
+
+  .vp-doc .uf-file > .uf-pair.is-active .uf-pair-code div[class*='language-'] {
+    background-image: linear-gradient(var(--vp-c-brand-soft), var(--vp-c-brand-soft));
+  }
+
+  .vp-doc .uf-file > .uf-pair.is-active .uf-pair-text h4 {
+    color: var(--vp-c-brand-1);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Stacked: the English sits above its part, so nothing sticks, and each part is a block of its own. */
+  .uf-file > .uf-pair > .uf-pair-text {
+    position: static;
+    padding: 16px 0 8px;
+  }
+
+  .uf-file-head .uf-file-spacer {
+    display: none;
+  }
+
+  .vp-doc .uf-file .uf-pair-code div[class*='language-'] {
+    border-top: 1px solid var(--vp-c-divider);
+    border-radius: 6px;
+  }
+
+  .uf-file-bar {
+    border-radius: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-file > .uf-pair > .uf-pair-text,
+  .vp-doc .uf-file .uf-pair-text h4,
+  .vp-doc .uf-file .uf-pair-code div[class*='language-'],
+  .vp-doc .uf-file .uf-pair-code code,
+  .uf-file-copy {
+    transition: none;
+  }
+}
+
+/* Threads: one idea, marked in each snippet where it appears (ContractFlow, highlight.ts).
+   Each thread has its own underline and number, so color is never the only sign. The thread
+   that the reader follows is tinted; a part where the agent's code is wrong is underlined in red. */
+.uf-t {
+  border-radius: 3px;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--vp-c-text-3);
+  transition: background-color 0.15s ease-out;
+}
+
+.uf-t1 {
+  text-decoration-style: solid;
+}
+
+.uf-t2 {
+  text-decoration-style: dashed;
+}
+
+.uf-t3 {
+  text-decoration-style: dotted;
+}
+
+.uf-t4 {
+  text-decoration-style: double;
+}
+
+.uf-t5 {
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.uf-t::after {
+  content: attr(data-thread);
+  display: inline-block;
+  /* An inline block takes the hanging indent of a wrapped code line; the number does not. */
+  text-indent: 0;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--vp-c-bg-soft);
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: 0.35em;
+  color: var(--vp-c-text-2);
+}
+
+/* In the request, each mark has the same underline, whatever its idea: the text reads as one sentence,
+   and hovering or focusing a mark shows where else its idea is. The color still changes when it is active.
+   The URN of the URN part (.uf-urn) is marked the same way. */
+.uf-request .uf-t,
+.uf-urn .uf-t,
+.uf-flow > p .uf-t,
+.uf-flow li .uf-t {
+  text-decoration-style: solid;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
+/* The request and the manifest show their marks without the number: the underline style tells the
+   ideas apart, and hovering or focusing one shows where else it is. */
+.uf-request .uf-t::after,
+.uf-urn .uf-t::after,
+.uf-flow > p .uf-t::after,
+.uf-flow li .uf-t::after,
+.uf-diff .uf-t::after {
+  content: none;
+}
+
+.uf-t.uf-t-bug {
+  text-decoration-style: wavy;
+  text-decoration-color: var(--uf-fail);
+}
+
+.uf-t.uf-t-bug::after {
+  background: var(--uf-fail-soft);
+  color: var(--uf-fail);
+}
+
+[data-active='1'] .uf-t1,
+[data-active='2'] .uf-t2,
+[data-active='3'] .uf-t3,
+[data-active='4'] .uf-t4,
+[data-active='6'] .uf-t6,
+[data-active='5'] .uf-t5 {
+  background: var(--vp-c-brand-soft);
+  text-decoration-color: var(--vp-c-brand-1);
+}
+
+[data-active='1'] .uf-t1::after,
+[data-active='2'] .uf-t2::after,
+[data-active='3'] .uf-t3::after,
+[data-active='4'] .uf-t4::after,
+[data-active='5'] .uf-t5::after {
+  background: var(--vp-c-brand-1);
+  color: var(--vp-button-brand-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-t {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Home: one request, followed section by section (RequestLine,
+   FlowManifest, ManifestDiff, FlowSnippet, FlowCode)
+   -------------------------------------------------------------------------- */
+
+/* A thread that a part does not have is plain text there: no underline, no number. */
+[data-hide~='1'] .uf-t1,
+[data-hide~='2'] .uf-t2,
+[data-hide~='3'] .uf-t3,
+[data-hide~='4'] .uf-t4,
+[data-hide~='5'] .uf-t5 {
+  background: none;
+  text-decoration: none;
+}
+
+[data-hide~='1'] .uf-t1::after,
+[data-hide~='2'] .uf-t2::after,
+[data-hide~='3'] .uf-t3::after,
+[data-hide~='4'] .uf-t4::after,
+[data-hide~='5'] .uf-t5::after {
+  display: none;
+}
+
+/* The URN of the URN part: in mono, as the name that errors and CI print. */
+.VPHome .vp-doc .uf-urn {
+  max-width: none;
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-code-block-bg);
+  font-family: var(--vp-font-family-mono);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  color: var(--vp-c-text-1);
+}
+
+/* The request: a prompt that you type to your coding agent. Mono, on the surface of terminal output,
+   after a > sign. No window chrome and no blinking cursor (MASTER.md). */
+.uf-prompt {
+  margin: 20px 0 8px;
+  padding: 14px 20px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-code-block-bg);
+}
+
+.uf-prompt.uf-prompt-small {
+  margin: 16px 0 4px;
+  padding: 10px 16px;
+}
+
+.VPHome .vp-doc .uf-prompt-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-3);
+}
+
+.uf-prompt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.uf-prompt-sign {
+  flex: none;
+  font-family: var(--vp-font-family-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--vp-c-brand-1);
+}
+
+.VPHome .vp-doc .uf-request {
+  max-width: none;
+  margin: 0;
+  font-family: var(--vp-font-family-mono);
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--vp-c-text-1);
+}
+
+.uf-prompt-small .uf-prompt-sign,
+.VPHome .vp-doc .uf-prompt-small .uf-request {
+  font-size: 15px;
+}
+
+/* A mark of the request is the way to follow its idea: it can be hovered, focused and pressed. */
+.uf-request [data-thread-button],
+.uf-urn [data-thread-button] {
+  cursor: pointer;
+  outline: none;
+}
+
+.uf-request [data-thread-button]:focus-visible,
+.uf-urn [data-thread-button]:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.uf-request [data-thread-button][aria-pressed='true'],
+.uf-urn [data-thread-button][aria-pressed='true'] {
+  background: var(--vp-c-brand-soft);
+  text-decoration-color: var(--vp-c-brand-1);
+}
+
+/* The head of a snippet: its file, and who writes it. Mono is for a file name only. */
+/* .VPHome: past the measure of prose (66ch), which the site puts on each paragraph. */
+.VPHome .vp-doc .uf-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  max-width: none;
+  margin: 0 0 8px;
+}
+
+.uf-pane-file {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  overflow-wrap: anywhere;
+}
+
+.uf-pane-file.uf-pane-label {
+  font-family: var(--vp-font-family-base);
+}
+
+.uf-pane-who {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+/* Code here wraps, with a hanging indent like the terminal output, so the end of a long line, and
+   the mark on it, are never out of sight. */
+.VPHome .vp-doc .uf-wrapcode div[class*='language-'] {
+  max-width: none;
+  margin: 0;
+}
+
+.vp-doc .uf-wrapcode pre,
+.vp-doc .uf-wrapcode code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc .uf-wrapcode code {
+  display: block;
+  font-size: 0;
+}
+
+.vp-doc .uf-wrapcode .line {
+  position: relative;
+  display: block;
+  /* An empty added line has only its + (outside the flow), so it keeps the height of a line. */
+  min-height: calc(13px * 1.75);
+  padding-left: 4ch;
+  text-indent: -4ch;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.vp-doc .uf-wrapcode .line:empty::before {
+  content: ' ';
+}
+
+/* The contract as a diff: the lines that a part adds are green, with a + in the margin, and a long
+   section that did not change is one folded line. */
+/* In the file, a mark has no underline: only the request is underlined. Hovering or focusing an idea
+   in the request gives its whole block of the file (the definition, the rule, the operation) a green
+   background, the width of the file. A part that does not have the idea (data-hide) shows no background. */
+.uf-diff .uf-t,
+[data-active] .uf-diff .uf-t {
+  background: none;
+  text-decoration: none;
+}
+
+.vp-doc .uf-wrapcode .line.uf-line {
+  transition:
+    background-color 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+.vp-doc [data-active='1'] .uf-wrapcode .line.uf-line-t1,
+.vp-doc [data-active='2'] .uf-wrapcode .line.uf-line-t2,
+.vp-doc [data-active='3'] .uf-wrapcode .line.uf-line-t3,
+.vp-doc [data-active='4'] .uf-wrapcode .line.uf-line-t4,
+.vp-doc [data-active='5'] .uf-wrapcode .line.uf-line-t5,
+.vp-doc [data-active='6'] .uf-wrapcode .line.uf-line-t6 {
+  background: var(--vp-c-brand-soft);
+  box-shadow:
+    -24px 0 0 var(--vp-c-brand-soft),
+    24px 0 0 var(--vp-c-brand-soft);
+}
+
+.vp-doc .uf-build-pane[data-hide~='1'] .uf-wrapcode .line.uf-line-t1,
+.vp-doc .uf-build-pane[data-hide~='2'] .uf-wrapcode .line.uf-line-t2,
+.vp-doc .uf-build-pane[data-hide~='3'] .uf-wrapcode .line.uf-line-t3,
+.vp-doc .uf-build-pane[data-hide~='4'] .uf-wrapcode .line.uf-line-t4,
+.vp-doc .uf-build-pane[data-hide~='5'] .uf-wrapcode .line.uf-line-t5,
+.vp-doc .uf-build-pane[data-hide~='6'] .uf-wrapcode .line.uf-line-t6 {
+  background: none;
+  box-shadow: none;
+}
+
+/* A line that a part adds has a green + in the margin, and no background. The + shows only while its
+   part comes in (.uf-diff-show); then it fades out. */
+.vp-doc .uf-wrapcode .line.uf-add::before {
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+
+.vp-doc .uf-diff-show .uf-wrapcode .line.uf-add::before {
+  opacity: 1;
+}
+
+.vp-doc .uf-wrapcode .line.uf-add::before {
+  content: '+';
+  position: absolute;
+  left: -17px;
+  text-indent: 0;
+  font-weight: 700;
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc .uf-wrapcode .line.uf-fold {
+  background: var(--vp-c-bg-soft);
+  box-shadow:
+    -24px 0 0 var(--vp-c-bg-soft),
+    24px 0 0 var(--vp-c-bg-soft);
+  font-style: italic;
+}
+
+/* The added lines come in one after the other (ManifestDiff), so the eye goes to what is new:
+   each line slides in a little and fades in. */
+.uf-diff-play .line.uf-add {
+  animation: uf-line-in var(--uf-length, 320ms) var(--uf-ease) both;
+  animation-delay: calc(var(--uf-i, 0) * var(--uf-stagger, 30ms));
+}
+
+@keyframes uf-line-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-diff-play .line.uf-add {
+    animation: none;
+  }
+
+  .vp-doc .uf-wrapcode .line.uf-add::before {
+    transition: none;
+  }
+}
+
+.uf-diff {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.uf-diff .uf-wrapcode {
+  align-self: stretch;
+}
+
+/* The (?) button that explains the file sits on it, in its top right corner. The copy button of the
+   code block, which shows in that corner, is not on the file. */
+.uf-diff {
+  position: relative;
+}
+
+.uf-diff > .uf-help {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 50%;
+  background: var(--vp-c-bg-elv);
+  font-family: var(--vp-font-family-base);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--vp-c-text-2);
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.uf-diff > .uf-help:hover {
+  border-color: var(--vp-c-text-3);
+  color: var(--vp-c-text-1);
+}
+
+.uf-diff > .uf-help[aria-pressed='true'] {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.uf-diff > .uf-help:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-diff > .uf-help {
+    transition: none;
+  }
+}
+
+.vp-doc .uf-diff div[class*='language-'] > button.copy {
+  display: none;
+}
+
+/* The first two lines, which the switch is beside, keep clear of it: a long line wraps, and no text is
+   under the switch. */
+.vp-doc .uf-diff .uf-wrapcode .line:nth-child(-n + 2) {
+  padding-right: 44px;
+}
+
+/* The contract section: its four parts scroll on the left, and the manifest sticks on the right
+   and shows the part at the reading line. Each part is tall enough to read the file beside it. */
+.uf-build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  column-gap: 48px;
+  margin-top: 32px;
+}
+
+.uf-build > .uf-build-pane {
+  position: sticky;
+  top: calc(var(--vp-nav-height) + 24px);
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: start;
+  max-height: calc(100vh - var(--vp-nav-height) - 48px);
+  overflow: auto;
+}
+
+.uf-build > .uf-build-step {
+  grid-column: 1;
+  min-height: 70vh;
+  padding-bottom: 48px;
+}
+
+.VPHome .vp-doc .uf-build-step h3 {
+  margin-top: 0;
+  transition: color 0.15s ease-out;
+}
+
+.VPHome .vp-doc .uf-build-step.is-active h3 {
+  color: var(--vp-c-brand-1);
+}
+
+.uf-build-step .uf-step-diff {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  /* With no file beside the text, the request and the URN have no underlines. */
+  .uf-request .uf-t,
+  .uf-urn .uf-t {
+    background: none;
+    text-decoration: none;
+    cursor: auto;
+  }
+
+  /* One column: each part shows its own version of the file below its text, and nothing sticks. */
+  .uf-build {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .uf-build > .uf-build-pane {
+    display: none;
+  }
+
+  .uf-build > .uf-build-step {
+    min-height: 0;
+  }
+
+  .uf-build-step .uf-step-diff {
+    display: flex;
+  }
+}
+
+.uf-flow {
+  margin-top: 24px;
+}
+
+/* The agent's code: the code and its verdict, beside what CI prints. */
+
+.uf-code .uf-seg {
+  margin-bottom: 16px;
+}
+
+.uf-code-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.VPHome .vp-doc .uf-verdict {
+  max-width: none;
+  min-height: 5.5em;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.vp-doc .uf-verdict.uf-verdict-caught {
+  border-color: var(--uf-fail);
+  background: var(--uf-fail-soft);
+}
+
+.vp-doc .uf-verdict.uf-verdict-clear {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.uf-verdict > span {
+  margin-right: 6px;
+}
+
+.VPHome .vp-doc .uf-gates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-width: none;
+  margin: 8px 0 0;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  color: var(--vp-c-text-1);
+}
+
+.uf-gates-cmd {
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 767px) {
+  .uf-code-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .VPHome .vp-doc .uf-request,
+  .uf-prompt-sign {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPHome .vp-doc .uf-build-step h3 {
+    transition: none;
+  }
+}
+
 /* Terminal output (plain-text blocks) wraps like a terminal, instead of hiding
    the end of a line. Each line is a block with a hanging indent, so a wrapped line
    continues under its own text. The code's font size is 0 so the newlines
@@ -549,6 +1294,109 @@ html {
   }
   .vp-doc a,
   .VPButton {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Figures on the home page (ProjectMap, ManifestGraph, HarnessPlayground,
+   GateBoard, AgentLoop): one frame, one caption, one hint.
+   -------------------------------------------------------------------------- */
+
+.uf-fig {
+  margin: 32px 0 8px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 10px;
+  background: var(--vp-c-bg-elv);
+  font-family: var(--vp-font-family-base);
+}
+
+.uf-fig-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+.uf-fig-hint {
+  font-weight: 400;
+  color: var(--vp-c-text-3);
+}
+
+/* A choice of one, as a row of buttons. It is a radio group for screen readers. */
+.uf-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+}
+
+.uf-seg button {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.uf-seg button:hover {
+  color: var(--vp-c-text-1);
+}
+
+.uf-seg button[aria-checked='true'] {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.uf-seg button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+/* PASS and FAIL outside a code block: the word, colored like the gate line. */
+.uf-word-pass,
+.uf-word-fail,
+.uf-word-skip {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.uf-word-pass {
+  color: var(--vp-c-brand-1);
+}
+
+.uf-word-fail {
+  color: var(--uf-fail);
+}
+
+.uf-word-skip {
+  font-weight: 500;
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 767px) {
+  .uf-fig-cap {
+    padding-inline: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uf-seg button {
     transition: none;
   }
 }
