@@ -66,3 +66,45 @@ One pull request: this plan, then one commit for each step, each with its tests 
 - With one `*.manifest.yaml` in the folder, `compile` finds it; with none or two, it gives `manifest-unreadable` with the names.
 - `init` writes `<domain>.manifest.yaml` and `src/generated/<domain>.generated.ts`, and the starter passes `verify` and `test`.
 - The tarball test passes with npm and pnpm.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | `Arguments` in the generated file, `as const`, so that `Arguments.definitions.party_size.maximum.bound` has the type `12`. A rule applied two times at one place is `manifest-shape` |
+| 2 | Gate 2 reads the files of the tsconfig of gate 1 with the pre-parser of TypeScript, and checks each one that imports a core file or the generated file. `shell` in a config is `config-invalid`, and `missing-input` is now only of the features path |
+| 3 | `<domain>.manifest.yaml` and `<domain>.generated.ts`, the error `manifest-name`, and the default manifest of a folder. `init` writes the names of its domain. `self/` is `toolchain.manifest.yaml`, the fixture `booking.manifest.yaml` |
+| 4 | The methodology: a rule states what must be true, a value of the design is a parameter that the code reads from `Arguments`, and the harness in production. The README and the CLI reference: pnpm and the build of esbuild |
+| 5 | These notes, the sabotages and 0.4.0 |
+
+Changes from the plan:
+
+- **Gate 5 looks for a manifest that moved.**
+  After the rename, gate 5 found no manifest at the path of the working tree at the base, and said "the manifest is new: nothing to compare".
+  So a rename hid each change of the contract, also of `self/` in this pull request.
+  Gate 5 now reads, in the folder at the base, the `*.manifest.yaml` with the same URN.
+- **The booking fixture has its own tsconfig.**
+  It used the tsconfig of the package, which includes the tests, so gate 2 found a test that calls the core of the fixture directly.
+  A project has its own tsconfig, so the fixture has one too.
+- **The include of a tsconfig skips a folder whose name starts with a dot.**
+  Each test project is in such a folder, so each one now writes a tsconfig of its own.
+  Before, the `shell` of the config named the files, and hid it.
+- **urn-forge broke its own contract on the way.**
+  The first `compile` of `self/` after the check of names gave `manifest-name`, as `self/` was still `domain.manifest.yaml`.
+  The generated file of `self/` did not know the new code yet, so urn-forge reported `internal-contract`.
+  The rename of `self/` came first after that.
+- **The example of diagnostics in the CLI reference names `shipping.manifest.yaml`.**
+  Its manifest is not in the repository, so the output was not run again: only the name of its file changed.
+  The output of `verify` and of `--help` on that page was run again.
+- **`init` fills `{{domain}}` in the paths of the starter**, as it already did in their text, so the starter has `{{domain}}.manifest.yaml`.
+
+The sabotages, each caught:
+
+1. `Arguments` with no entries → the test that the committed generated file is the file that `compile` gives.
+2. One rule applied two times at one place accepted → the test of `Arguments`.
+3. Gate 2 finds no shell file → the tests of `direct-call`.
+4. Gate 2 checks each file of the tsconfig → the test of a file that imports no core, with `@ts-nocheck`.
+5. `shell` an option of the config again → the test of an option that does not exist.
+6. No check of the name of a manifest → the test of `manifest-name`.
+7. The first of several manifests as the default → the test of the default manifest.
+8. Gate 5 does not look for a manifest that moved → the test of a renamed manifest at a ref.
