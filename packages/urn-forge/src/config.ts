@@ -3,7 +3,7 @@
  *
  *   import { defineConfig } from 'urn-forge/config';
  *   export default defineConfig({ tsconfig: 'tsconfig.app.json' });
- *   export default defineConfig({ domains: [{ manifest: 'billing/domain.manifest.yaml', out: 'billing/generated', … }] });
+ *   export default defineConfig({ domains: [{ manifest: 'billing/billing.manifest.yaml', out: 'billing/generated', … }] });
  *
  * Paths are relative to the config file. Flags on the command line override the config.
  */
@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 
 /** One domain of a project: its manifest, its generated files, its core and its scenarios. */
 export interface DomainConfig {
-  /** The manifest. Default: `domain.manifest.yaml`. */
+  /** The manifest, `<domain>.manifest.yaml`. Default: the one `*.manifest.yaml` of the folder of the config. */
   readonly manifest?: string;
   /** The directory of the generated files. Default: `src/generated`. */
   readonly out?: string;

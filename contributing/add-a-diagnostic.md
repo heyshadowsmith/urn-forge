@@ -88,7 +88,7 @@ node /path/to/urn-forge/packages/urn-forge/bin/urn-forge.js compile --out gen
 For a manifest that applies a rule that does not exist, the output is:
 
 ```text
-domain.manifest.yaml:11  error  unknown-rule  positive is not a rule of this manifest or a standard rule
+booking.manifest.yaml:11  error  unknown-rule  positive is not a rule of this manifest or a standard rule
 ```
 
 ## Update the docs

@@ -96,7 +96,7 @@ describe('the report of init', () => {
     expect(first.code).toBe(0);
     const report = JSON.parse(first.out) as { ok: boolean; files: { status: string; path: string }[]; problems: unknown[] };
     expect(report.ok).toBe(true);
-    expect(report.files).toContainEqual({ status: 'wrote', path: 'domain.manifest.yaml' });
+    expect(report.files).toContainEqual({ status: 'wrote', path: 'starter.manifest.yaml' });
     expect(report.files.at(-1)).toEqual({ status: 'wrote', path: 'package.json' });
     const again = await run(dir, ['init', '--format', 'json']);
     expect(again.code).toBe(1);
@@ -111,7 +111,7 @@ describe('the report of init', () => {
 describe('the problems of a broken manifest', () => {
   it('carry the domain of its header', async () => {
     const dir = copy();
-    const manifest = join(dir, 'domain.manifest.yaml');
+    const manifest = join(dir, 'booking.manifest.yaml');
     writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('      - minimum: 1\n      - maximum: 12', '      - minimum: one\n      - maximum: 12'));
     const r = await run(dir, ['compile', '--format', 'json']);
     const problems = JSON.parse(r.out).problems as { code: string; domain?: string }[];

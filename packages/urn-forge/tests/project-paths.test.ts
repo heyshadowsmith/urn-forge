@@ -2,7 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { resolveProject, type ProjectPlace } from '../src/project-paths.js';
 
-const at: ProjectPlace = { cwd: '/work', configPath: '/work/app/urn-forge.config.ts', same: (p) => p.toLowerCase(), show: (p) => p };
+const at: ProjectPlace = {
+  cwd: '/work',
+  configPath: '/work/app/urn-forge.config.ts',
+  same: (p) => p.toLowerCase(),
+  show: (p) => p,
+  manifestsIn: () => ['app.manifest.yaml'],
+};
 
 describe('resolveProject', () => {
   it('gives the default paths, relative to the config', () => {
@@ -14,7 +20,7 @@ describe('resolveProject', () => {
         tsconfigPath: '/work/app/tsconfig.json',
         domains: [
           {
-            manifestPath: '/work/app/domain.manifest.yaml',
+            manifestPath: '/work/app/app.manifest.yaml',
             outDir: '/work/app/src/generated',
             corePath: '/work/app/src/core.ts',
             featuresPath: '/work/app/features',

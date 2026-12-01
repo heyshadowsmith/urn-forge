@@ -4,7 +4,7 @@
  */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { compileManifest } from '../src/compile.js';
-import { Arguments } from './fixtures/booking/generated/domain.generated.js';
+import { Arguments } from './fixtures/booking/generated/booking.generated.js';
 
 describe('Arguments', () => {
   it('gives the argument of each parameter, by the place of the rule, with its literal type', () => {

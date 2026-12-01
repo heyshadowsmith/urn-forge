@@ -16,7 +16,7 @@ const target = { config: it, yaml: it, count: it };
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const BIN = fileURLToPath(new URL('../bin/urn-forge.js', import.meta.url));
-const MANIFEST = readFileSync(join(FIXTURES, 'booking', 'domain.manifest.yaml'), 'utf8');
+const MANIFEST = readFileSync(join(FIXTURES, 'booking', 'booking.manifest.yaml'), 'utf8');
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -66,7 +66,7 @@ describe('the YAML of a manifest', () => {
 
   target.yaml('writes no warning of Node on stderr for a key that is not a scalar', () => {
     const dir = copy();
-    writeFileSync(join(dir, 'domain.manifest.yaml'), withDefinitions(cases[1]![1]));
+    writeFileSync(join(dir, 'booking.manifest.yaml'), withDefinitions(cases[1]![1]));
     const r = spawnSync(process.execPath, [BIN, 'compile'], { cwd: dir, encoding: 'utf8' });
     expect([r.status, r.stderr]).toEqual([1, '']);
   });

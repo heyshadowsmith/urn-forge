@@ -129,7 +129,9 @@ export async function initProject(options: {
   readonly namespace: string;
   readonly domain: string;
 }): Promise<{ ok: true; files: readonly InitFile[]; lines: readonly string[] } | InitRefusal> {
-  const templates = starterFiles();
+  // A path of the starter can name the domain, such as {{domain}}.manifest.yaml.
+  const named = [...starterFiles()].map(([path, text]) => [path.split('{{domain}}').join(options.domain), text] as const);
+  const templates = new Map(named.toSorted(([a], [b]) => a.localeCompare(b, 'en')));
   const at = (path: string): string => join(options.cwd, ...path.split('/'));
   const present = new Set<string>();
   for (const file of templates.keys()) if (await exists(at(file))) present.add(file);

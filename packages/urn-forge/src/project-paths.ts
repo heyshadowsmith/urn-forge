@@ -8,6 +8,8 @@ import type { UrnForgeConfig } from './config.js';
 /** One domain of a project, with its paths resolved. */
 export interface DomainProject {
   readonly manifestPath: string;
+  /** Why no manifest is found, when neither a flag nor the config names one: none or several `*.manifest.yaml`. */
+  readonly manifestProblem?: string;
   readonly outDir: string;
   readonly corePath: string;
   readonly featuresPath: string;
@@ -32,6 +34,22 @@ export interface ProjectPlace {
   readonly same: (path: string) => string;
   /** A path as the output shows it. */
   readonly show: (path: string) => string;
+  /** The names of the `*.manifest.yaml` files of a folder. */
+  readonly manifestsIn: (dir: string) => readonly string[];
+}
+
+/**
+ * The manifest of a domain whose flag and config name none: the one `*.manifest.yaml` of the folder, or
+ * the problem of a folder with none or several.
+ */
+function defaultManifest(base: string, at: ProjectPlace): Pick<DomainProject, 'manifestPath' | 'manifestProblem'> {
+  const found = [...at.manifestsIn(base)].sort((a, b) => a.localeCompare(b, 'en'));
+  const [only] = found;
+  if (found.length === 1 && only !== undefined) return { manifestPath: resolve(base, only) };
+  const fix = 'give --manifest, or manifest in the config';
+  const manifestProblem =
+    found.length === 0 ? `no *.manifest.yaml is in ${at.show(base)}; ${fix}` : `${at.show(base)} has ${found.length} manifests, ${found.join(', ')}; ${fix}`;
+  return { manifestPath: base, manifestProblem };
 }
 
 /** The project; or a usage error, for a flag of one domain with several; or the clashes of two domains. */
@@ -50,13 +68,13 @@ export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: 
   const path = (flag: string | undefined, option: string | undefined, fallback: string): string =>
     flag !== undefined ? resolve(at.cwd, flag) : resolve(base, option ?? fallback);
   const resolved: DomainProject[] = domains.map((d) => ({
-    manifestPath: path(flags.manifest, d.manifest, 'domain.manifest.yaml'),
+    ...(flags.manifest === undefined && d.manifest === undefined ? defaultManifest(base, at) : { manifestPath: path(flags.manifest, d.manifest, '') }),
     outDir: path(flags.out, d.out, 'src/generated'),
     corePath: path(flags.core, d.core, 'src/core.ts'),
     featuresPath: path(flags.features, d.features, 'features'),
   }));
   // Two domains must not share a manifest, a folder of generated files or a folder of scenarios.
-  const clashes: [keyof DomainProject, string][] = [
+  const clashes: ['manifestPath' | 'outDir' | 'featuresPath', string][] = [
     ['manifestPath', 'read the manifest'],
     ['outDir', 'write to'],
     ['featuresPath', 'read the scenarios of'],
@@ -64,7 +82,8 @@ export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: 
   const problems: string[] = [];
   for (const [key, what] of clashes) {
     const seen = new Set<string>();
-    for (const d of resolved) {
+    // A domain whose manifest is not found has its problem; its folder is no manifest of a clash.
+    for (const d of resolved.filter((r) => key !== 'manifestPath' || r.manifestProblem === undefined)) {
       const value = d[key];
       if (seen.has(at.same(value))) problems.push(`two domains ${what} ${at.show(value)}; give each domain its own`);
       seen.add(at.same(value));

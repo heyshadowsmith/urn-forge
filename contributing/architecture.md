@@ -11,7 +11,7 @@ The code is in [`packages/urn-forge/src`](../packages/urn-forge/src).
 Each stage reads only the result of the stage before it:
 
 ```text
-domain.manifest.yaml
+<domain>.manifest.yaml
    │
    ▼  read the shape            src/manifest.ts      readManifest → ManifestDecl
    │
@@ -25,7 +25,7 @@ domain.manifest.yaml
    ▼  arguments, deprecation    src/compile.ts       compileManifest → Compiled
    │
    ▼  generated files           src/compile.ts       generate
-   │                            src/generate/code.ts      domain.generated.ts
+   │                            src/generate/code.ts      <domain>.generated.ts
    │                            src/generate/emit-cel.ts  each rule as TypeScript
    │                            src/generate/runtime.ts   the helpers, copied into the file
    │
@@ -127,7 +127,7 @@ Thus an argument and a value obey the same code.
 
 ## The generated file: `generate/`
 
-`generate` writes one TypeScript file, `domain.generated.ts`.
+`generate` writes one TypeScript file, `<domain>.generated.ts`.
 It imports nothing.
 
 | Part | Made by | Content |

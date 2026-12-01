@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
 import { compileManifest } from '../src/compile.js';
 import { contractGate } from '../src/verify/contract.js';
-import { check } from '../self/generated/domain.generated.js';
+import { check } from '../self/generated/toolchain.generated.js';
 
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = { fixes: it, json: it, reference: it, schema: it, init: it, base: it };
@@ -87,9 +87,9 @@ describe('--format json', () => {
     expect(compile.out).toHaveLength(1);
     expect(JSON.parse(compile.out[0]!)).toMatchObject({
       ok: true,
-      files: expect.arrayContaining([expect.objectContaining({ status: 'unchanged', path: 'generated/domain.generated.ts' })]),
+      files: expect.arrayContaining([expect.objectContaining({ status: 'unchanged', path: 'generated/booking.generated.ts' })]),
     });
-    const diff = await run(dir, ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml', '--format', 'json']);
+    const diff = await run(dir, ['diff', 'booking.manifest.yaml', 'booking.manifest.yaml', '--format', 'json']);
     expect(diff.out).toHaveLength(1);
     expect(JSON.parse(diff.out[0]!)).toMatchObject({ ok: true, changes: [] });
   });
@@ -144,7 +144,7 @@ describe('the language of a manifest', () => {
       expect(accepted(parse(text)), file).toEqual([]);
     }
     const header = { namespace: 'ab', domain: 'b', version: '0.1.0' };
-    const booking = parse(readFileSync(join(FIXTURES, 'booking/domain.manifest.yaml'), 'utf8')) as { definitions: Record<string, Record<string, unknown>> };
+    const booking = parse(readFileSync(join(FIXTURES, 'booking/booking.manifest.yaml'), 'utf8')) as { definitions: Record<string, Record<string, unknown>> };
     booking.definitions['party_size']!['minimum'] = 1;
     const refused: unknown[] = [
       booking,
@@ -184,7 +184,7 @@ describe('init', () => {
     expect(code).toBe(0);
     expect(out).toContain('kept       AGENTS.md (it exists: point it at node_modules/urn-forge/AGENTS.md)');
     expect(readFileSync(join(dir, 'AGENTS.md'), 'utf8')).toBe('Our own instructions\n');
-    expect(existsSync(join(dir, 'domain.manifest.yaml'))).toBe(true);
+    expect(existsSync(join(dir, 'starter.manifest.yaml'))).toBe(true);
   });
 });
 
@@ -209,7 +209,7 @@ describe('gate 5', () => {
   }
 
   const weaken = (dir: string): void => {
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: 1'));
+    edit(join(dir, 'booking.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: 1'));
     edit(join(dir, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maximum .*\n/m, ''));
     execFileSync(process.execPath, [join(PACKAGE, 'bin/urn-forge.js'), 'compile'], { cwd: dir });
   };
@@ -222,7 +222,7 @@ describe('gate 5', () => {
     expect(weaker.code).toBe(1);
     expect(weaker.out.join('\n')).toMatch(/gate 5 {2}contract +FAIL/);
     expect(weaker.out.join('\n')).toContain('the rule maximum is removed');
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('version: 0.1.0', 'version: 0.2.0'));
+    edit(join(dir, 'booking.manifest.yaml'), (t) => t.replace('version: 0.1.0', 'version: 0.2.0'));
     execFileSync(process.execPath, [join(PACKAGE, 'bin/urn-forge.js'), 'compile'], { cwd: dir });
     const bumped = await run(dir, ['verify', '--base', 'HEAD']);
     expect(bumped.out.join('\n')).toMatch(/gate 5 {2}contract +PASS/);
@@ -251,13 +251,13 @@ describe('gate 5, without git', () => {
     const compiled = compileManifest(text);
     return { model: compiled.model!, applications: compiled.applications };
   };
-  const booking = readFileSync(join(FIXTURES, 'booking/domain.manifest.yaml'), 'utf8');
+  const booking = readFileSync(join(FIXTURES, 'booking/booking.manifest.yaml'), 'utf8');
   const gate = (next: string) =>
     contractGate({
       base: 'main',
       old: { side: side(booking), features: [] },
       next: { side: side(next), features: [] },
-      at: () => ({ file: 'domain.manifest.yaml' }),
+      at: () => ({ file: 'booking.manifest.yaml' }),
     });
 
   it('passes the same contract', () => {

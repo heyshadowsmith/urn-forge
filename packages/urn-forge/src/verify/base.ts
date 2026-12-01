@@ -2,8 +2,9 @@
  * The contract at a git ref, for gate 5: the manifest and the features of a domain at their paths of the
  * working tree. A pure decision over a reader of the tree, which a test gives in memory.
  */
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { compileManifest } from '../compile.js';
+import { domainUrn } from '../urn.js';
 import type { ContractGateInput } from './contract.js';
 
 /** The tree of a commit. */
@@ -22,9 +23,24 @@ export interface TreeReader {
 /** git failed for a reason other than its answer. */
 export class GitReadError extends Error {}
 
+/**
+ * The text of the manifest at a ref: at its path of the working tree, or, when it moved, the
+ * `*.manifest.yaml` of its folder at the ref that has the same URN, so that a rename does not hide a change.
+ */
+function manifestAt(reader: TreeReader, ref: string, path: string, urn: string | undefined): string | undefined {
+  const text = reader.show(ref, path);
+  if (text !== undefined || urn === undefined) return text;
+  for (const name of reader.list(ref, dirname(path)).filter((file) => dirname(file) === dirname(path) && file.endsWith('.manifest.yaml'))) {
+    const other = reader.show(ref, name);
+    const header = other === undefined ? undefined : compileManifest(other).header;
+    if (header !== undefined && domainUrn(header) === urn) return other;
+  }
+  return undefined;
+}
+
 export function baseContract(
   reader: TreeReader,
-  paths: { readonly manifest: string; readonly features: string },
+  paths: { readonly manifest: string; readonly features: string; readonly urn?: string },
   ref: string,
   show: (path: string) => string,
 ): ContractGateInput['old'] {
@@ -32,7 +48,7 @@ export function baseContract(
     const root = reader.root();
     if (root === undefined) return { problem: 'the manifest is not in a git repository' };
     if (!reader.hasCommit(ref)) return { problem: `${ref} is not a commit of this repository: fetch it, with enough history, or give another ref` };
-    const text = reader.show(ref, reader.inTree(paths.manifest));
+    const text = manifestAt(reader, ref, reader.inTree(paths.manifest), paths.urn);
     if (text === undefined) return { nothing: `the manifest is new since ${ref}` };
     const compiled = compileManifest(text);
     if (!compiled.model) return { nothing: `the manifest at ${ref} does not compile` };

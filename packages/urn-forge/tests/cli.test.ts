@@ -36,8 +36,8 @@ describe('compile', () => {
     const { code, out, err } = await run(dir, ['compile']);
     expect(code).toBe(0);
     // The report is on stdout: the warning of the deprecated note, with its fix, then the files.
-    expect(out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
-      'unchanged  generated/domain.generated.ts',
+    expect(out.filter((l) => !/^booking\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
+      'unchanged  generated/booking.generated.ts',
       'compile passed: 0 written, 1 unchanged, 0 removed',
     ]);
     expect(err).toEqual([]);
@@ -45,26 +45,26 @@ describe('compile', () => {
 
   it('reports a diagnostic at its line, and writes nothing', async () => {
     const dir = copy();
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: one\n      - maximum: 12'));
+    edit(join(dir, 'booking.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: one\n      - maximum: 12'));
     const { code, err, out } = await run(dir, ['compile']);
     expect(code).toBe(1);
     expect(err).toEqual([]);
-    expect(out).toContain('domain.manifest.yaml:23  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with');
+    expect(out).toContain('booking.manifest.yaml:23  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with');
   });
 
   it('reports a YAML error at its line', async () => {
     const dir = copy();
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('  invalid_state:\n', '  invalid_state:\n   bad: [\n'));
+    edit(join(dir, 'booking.manifest.yaml'), (t) => t.replace('  invalid_state:\n', '  invalid_state:\n   bad: [\n'));
     const { out } = await run(dir, ['compile']);
-    expect(out[0]).toMatch(/^domain\.manifest\.yaml:(\d+) {2}error {2}yaml-syntax {2}/);
+    expect(out[0]).toMatch(/^booking\.manifest\.yaml:(\d+) {2}error {2}yaml-syntax {2}/);
     expect(Number(/:(\d+)/.exec(out[0]!)![1])).toBeGreaterThan(100);
   });
 
   it('removes a generated file that it no longer makes', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'generated', 'old.generated.ts'), '');
-    expect((await run(dir, ['compile'])).out.filter((l) => !/^domain\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
-      'unchanged  generated/domain.generated.ts',
+    expect((await run(dir, ['compile'])).out.filter((l) => !/^booking\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
+      'unchanged  generated/booking.generated.ts',
       'removed    generated/old.generated.ts',
       'compile passed: 0 written, 1 unchanged, 1 removed',
     ]);
@@ -111,7 +111,7 @@ describe('verify', () => {
 
   it('counts the warnings of the manifest', async () => {
     const dir = copy();
-    edit(join(dir, 'domain.manifest.yaml'), (t) =>
+    edit(join(dir, 'booking.manifest.yaml'), (t) =>
       t
         .replace('    deprecated: true\n', '    deprecated: true\n')
         .replace('  phone:\n    description: The phone number of a guest\n', '  phone:\n    description: The phone number of a guest\n    deprecated: true\n'),
@@ -137,11 +137,11 @@ describe('verify', () => {
 
   it('gate 4: fails a generated file that is not current', async () => {
     const dir = copy();
-    edit(join(dir, 'generated', 'domain.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
+    edit(join(dir, 'generated', 'booking.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
     const { out } = await run(dir, ['verify']);
     expect(out.at(-1)).toBe('verify failed: gate 4');
     expect(out.find((l) => l.includes('error  drift'))).toMatch(
-      /^ {4}generated\/domain\.generated\.ts:\d+ {2}error {2}drift {2}the generated file is not current; run urn-forge compile$/,
+      /^ {4}generated\/booking\.generated\.ts:\d+ {2}error {2}drift {2}the generated file is not current; run urn-forge compile$/,
     );
   });
 });
@@ -149,16 +149,16 @@ describe('verify', () => {
 describe('diff', () => {
   it('passes a manifest against itself', async () => {
     const dir = copy();
-    expect((await run(dir, ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml'])).out).toEqual(['diff passed: 0 change(s), 0 breaking, 0.1.0 → 0.1.0']);
+    expect((await run(dir, ['diff', 'booking.manifest.yaml', 'booking.manifest.yaml'])).out).toEqual(['diff passed: 0 change(s), 0 breaking, 0.1.0 → 0.1.0']);
   });
 
   it('fails a breaking change within one major version, and passes it across a new one', async () => {
     const dir = copy();
-    const manifest = join(dir, 'domain.manifest.yaml');
+    const manifest = join(dir, 'booking.manifest.yaml');
     edit(manifest, (t) => t.replace('version: 0.1.0', 'version: 1.0.0'));
     cpSync(manifest, join(dir, 'old.yaml'));
     edit(manifest, (t) => t.replace('version: 1.0.0', 'version: 1.1.0').replace('      - maximum: 12', '      - maximum: 10'));
-    const minor = await run(dir, ['diff', 'old.yaml', 'domain.manifest.yaml']);
+    const minor = await run(dir, ['diff', 'old.yaml', 'booking.manifest.yaml']);
     expect(minor.code).toBe(1);
     expect(minor.err).toEqual([]);
     expect(minor.out).toEqual([
@@ -166,7 +166,7 @@ describe('diff', () => {
       'diff failed: 1 change(s), 1 breaking, 1.0.0 → 1.1.0: 1.0.0 → 1.1.0 keeps the major version 1; a breaking change needs a new major version',
     ]);
     edit(manifest, (t) => t.replace('version: 1.1.0', 'version: 2.0.0'));
-    expect((await run(dir, ['diff', 'old.yaml', 'domain.manifest.yaml'])).out.at(-1)).toBe(
+    expect((await run(dir, ['diff', 'old.yaml', 'booking.manifest.yaml'])).out.at(-1)).toBe(
       'diff passed: 1 change(s), 1 breaking, 1.0.0 → 2.0.0: allowed, as 2.0.0 is a new major version',
     );
   });

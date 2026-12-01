@@ -85,13 +85,13 @@ describe('the binary', () => {
     const compile = bin(dir, ['compile']);
     // The fixture uses a deprecated definition, which compile reports as a warning of its report.
     expect([compile.code, compile.err]).toEqual([0, '']);
-    expect(compile.out).toMatch(/^domain\.manifest\.yaml:\d+  warning  deprecated-use /);
-    expect(compile.out).toMatch(/unchanged +generated\/domain\.generated\.ts/);
+    expect(compile.out).toMatch(/^booking\.manifest\.yaml:\d+  warning  deprecated-use /);
+    expect(compile.out).toMatch(/unchanged +generated\/booking\.generated\.ts/);
     const verify = bin(dir, ['verify']);
     expect(verify.code).toBe(0);
     noStack(verify.err);
     expect(verify.out).toMatch(/^verify passed/m);
-    expect(bin(dir, ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml']).code).toBe(0);
+    expect(bin(dir, ['diff', 'booking.manifest.yaml', 'booking.manifest.yaml']).code).toBe(0);
   });
 
   it('writes one JSON object on stdout with --format json, and nothing on stderr', () => {
@@ -187,14 +187,14 @@ describe('the findings of the plan', () => {
 
   finding.D2('refuses two domains whose out folders are one folder through a symlink', () => {
     const dir = copy();
-    cpSync(join(dir, 'domain.manifest.yaml'), join(dir, 'second.manifest.yaml'));
+    cpSync(join(dir, 'booking.manifest.yaml'), join(dir, 'second.manifest.yaml'));
     writeFileSync(join(dir, 'second.manifest.yaml'), readFileSync(join(dir, 'second.manifest.yaml'), 'utf8').replace(/domain: booking/, 'domain: booking_two'));
     cpSync(join(dir, 'features'), join(dir, 'features2'), { recursive: true });
     mkdirSync(join(dir, 'gen'));
     symlinkSync('gen', join(dir, 'genlink'));
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'domain.manifest.yaml', out: 'gen', core: 'core.ts' }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2' }] });\n",
+      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'booking.manifest.yaml', out: 'gen', core: 'core.ts' }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2' }] });\n",
     );
     const r = bin(dir, ['compile']);
     expect(r.code).toBe(1);
@@ -207,13 +207,13 @@ describe('the findings of the plan', () => {
     const r = bin(dir, ['init']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/^package\.json {2}error {2}package-json-invalid {2}init writes no file: package\.json must be a JSON object/);
-    expect(existsSync(join(dir, 'domain.manifest.yaml'))).toBe(false);
+    expect(existsSync(join(dir, 'booking.manifest.yaml'))).toBe(false);
     writeFileSync(join(dir, 'package.json'), '{ "name": "x", }');
     const invalid = bin(dir, ['init']);
     expect(invalid.code).toBe(1);
     expect(invalid.out).toMatch(/^package\.json {2}error {2}package-json-invalid {2}init writes no file: package\.json is not valid JSON: /);
     noStack(invalid.err);
-    expect(existsSync(join(dir, 'domain.manifest.yaml'))).toBe(false);
+    expect(existsSync(join(dir, 'booking.manifest.yaml'))).toBe(false);
   });
 });
 
@@ -250,13 +250,13 @@ describe('the findings of the plan of ergonomics', () => {
     // With --format json, also the one object, as no command is known.
     expect(JSON.parse(before.out)).toMatchObject({ ok: false, problems: [{ code: 'usage', message: 'put --format after the command' }] });
     // After --, --format is a manifest name: three manifests for diff.
-    const after = bin(copy(), ['diff', 'domain.manifest.yaml', 'domain.manifest.yaml', '--', '--format']);
+    const after = bin(copy(), ['diff', 'booking.manifest.yaml', 'booking.manifest.yaml', '--', '--format']);
     expect(after.code).toBe(2);
     expect(after.err).toMatch(/^urn-forge diff: takes two manifests/);
   });
 
   ergonomics.D8('refuses an option given two times', () => {
-    const r = bin(copy(), ['compile', '--manifest', 'a.yaml', '--manifest', 'domain.manifest.yaml']);
+    const r = bin(copy(), ['compile', '--manifest', 'a.yaml', '--manifest', 'booking.manifest.yaml']);
     expect([r.code, r.out]).toEqual([2, '']);
     expect(r.err).toMatch(/--manifest is given two times/);
     expect(bin(copy(), ['compile', '--format', 'json', '--format', 'text']).code).toBe(2);
@@ -301,12 +301,12 @@ describe('the findings of the plan of ergonomics', () => {
     const dir = copy();
     writeFileSync(
       join(dir, 'bad.manifest.yaml'),
-      readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8').replace(
+      readFileSync(join(dir, 'booking.manifest.yaml'), 'utf8').replace(
         /^definitions:$/m,
         'definitions:\n  wrong: {description: Wrong, type: string, colour: red}',
       ),
     );
-    const r = bin(dir, ['diff', 'bad.manifest.yaml', 'domain.manifest.yaml']);
+    const r = bin(dir, ['diff', 'bad.manifest.yaml', 'booking.manifest.yaml']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/^bad\.manifest\.yaml:\d+  error  manifest-shape  /m);
   });

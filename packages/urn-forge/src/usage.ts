@@ -32,7 +32,7 @@ Writes the generated files of each domain of the config, or of the one manifest.
 
 Options:
   --config <file>    The config (default: ${CONFIG_FILE}, when it exists). The flags below override it
-  --manifest <file>  The manifest (default: domain.manifest.yaml)
+  --manifest <file>  The manifest (default: the one *.manifest.yaml of the folder)
   --out <dir>        The directory of the generated files (default: src/generated)
   --format <format>  text (default), or json: one JSON object on stdout, and nothing else
 
@@ -44,7 +44,7 @@ Gate 1 checks the core, gate 2 the shell, gate 3 the scenarios, gate 4 the gener
 
 Options:
   --config <file>    The config (default: ${CONFIG_FILE}, when it exists). The flags below override it
-  --manifest <file>  The manifest (default: domain.manifest.yaml)
+  --manifest <file>  The manifest (default: the one *.manifest.yaml of the folder)
   --out <dir>        The directory of the generated files, which gate 4 compares (default: src/generated)
   --core <file>      The core, which exports … satisfies DomainCore (default: src/core.ts)
   --features <path>  A .feature file, or a directory of them (default: features)
@@ -60,7 +60,7 @@ It runs the core of the project, and writes no file of the project. The generate
 
 Options:
   --config <file>    The config (default: ${CONFIG_FILE}, when it exists). The flags below override it
-  --manifest <file>  The manifest (default: domain.manifest.yaml)
+  --manifest <file>  The manifest (default: the one *.manifest.yaml of the folder)
   --out <dir>        The directory of the generated files (default: src/generated)
   --core <file>      The core, which exports … satisfies DomainCore (default: src/core.ts)
   --features <path>  A .feature file, or a directory of them (default: features)

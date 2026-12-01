@@ -1,12 +1,13 @@
 # Instructions for coding agents
 
-This project keeps its domain in a contract, `domain.manifest.yaml`, with urn-forge.
+This project keeps each domain in a contract, `<domain>.manifest.yaml`, with urn-forge.
+`urn-forge.config.ts` lists the domains: with no `domains`, the project has one domain, the `*.manifest.yaml` of its folder.
 The reference of urn-forge is `node_modules/urn-forge/AGENTS.md`: the manifest, the rule language, the steps and each code with its fix.
 Read it before you change the contract.
 
 ## The loop
 
-1. Change the contract in `domain.manifest.yaml`.
+1. Change the contract of the domain in its `<domain>.manifest.yaml`.
 2. Run `npm run compile`.
 It writes `src/generated/`.
 3. Change the core, `src/core.ts`: one function for each operation, `satisfies DomainCore`.

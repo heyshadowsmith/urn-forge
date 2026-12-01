@@ -13,7 +13,7 @@ import { compileManifest, generate } from '../src/compile.js';
 import { ts } from '../src/ts.js';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
-const MANIFEST = readFileSync(join(FIXTURES, 'booking', 'domain.manifest.yaml'), 'utf8');
+const MANIFEST = readFileSync(join(FIXTURES, 'booking', 'booking.manifest.yaml'), 'utf8');
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -48,7 +48,7 @@ describe('an empty value', () => {
     expect(readFileSync(join(dir, 'important.generated.ts'), 'utf8')).toBe('keep me');
     expect((await run(dir, ['verify', '--base='])).code).toBe(2);
     expect((await run(dir, ['compile', '--config', ''])).code).toBe(2);
-    expect((await run(dir, ['diff', '', 'domain.manifest.yaml'])).err).toMatch(/^urn-forge diff: an argument is an empty string/);
+    expect((await run(dir, ['diff', '', 'booking.manifest.yaml'])).err).toMatch(/^urn-forge diff: an argument is an empty string/);
   });
 });
 
@@ -57,7 +57,7 @@ describe('text of the manifest in the generated file', () => {
     const text = MANIFEST.replace('description: The reference of a booking', 'description: "The reference */ export const pwned = 1; /*\\nof a booking"');
     const compiled = compileManifest(text);
     expect(compiled.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    const [file] = generate(compiled as Parameters<typeof generate>[0], 'domain.manifest.yaml');
+    const [file] = generate(compiled as Parameters<typeof generate>[0], 'booking.manifest.yaml');
     expect(file!.content).not.toMatch(/^\s*export const pwned/m);
     expect(file!.content).toContain('/** The reference *\\/ export const pwned = 1; /*\n * of a booking */');
     const out = ts.transpileModule(file!.content, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022 } });
@@ -90,10 +90,10 @@ describe('init writes all of its files or none', () => {
 
   it('counts a folder at the path of a file of the starter as there', async () => {
     const dir = empty();
-    mkdirSync(join(dir, 'domain.manifest.yaml'));
+    mkdirSync(join(dir, 'starter.manifest.yaml'));
     const r = await run(dir, ['init']);
-    expect([r.code, r.out.split('\n')[0]]).toEqual([1, 'error  init-conflict  init writes no file: these exist already: domain.manifest.yaml']);
-    expect(readdirSync(dir)).toEqual(['domain.manifest.yaml']);
+    expect([r.code, r.out.split('\n')[0]]).toEqual([1, 'error  init-conflict  init writes no file: these exist already: starter.manifest.yaml']);
+    expect(readdirSync(dir)).toEqual(['starter.manifest.yaml']);
   });
 });
 
@@ -103,12 +103,12 @@ describe('compile after a write that fails', () => {
     dirs.push(dir);
     for (const name of ['booking', 'second']) {
       mkdirSync(join(dir, name));
-      for (const part of ['core.ts', 'domain.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
+      for (const part of ['core.ts', 'booking.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
     }
-    writeFileSync(join(dir, 'second', 'domain.manifest.yaml'), MANIFEST.replace('domain: booking', 'domain: second'));
+    writeFileSync(join(dir, 'second', 'second.manifest.yaml'), MANIFEST.replace('domain: booking', 'domain: second'));
     writeFileSync(join(dir, 'blocker'), 'a file where a folder would be');
     const domain = (name: string, out: string): string =>
-      `{ manifest: '${name}/domain.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features' }`;
+      `{ manifest: '${name}/${name}.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features' }`;
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
       `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking', 'booking/generated')}, ${domain('second', 'blocker/generated')}],\n});\n`,
@@ -118,8 +118,8 @@ describe('compile after a write that fails', () => {
     const r = await run(dir, ['compile', '--format', 'json']);
     expect(r.code).toBe(1);
     const report = JSON.parse(r.out) as { files: { path: string; status: string }[]; problems: { code: string }[] };
-    expect(report.files).toEqual([{ domain: 'urn:demo:booking', status: 'wrote', path: 'booking/generated/domain.generated.ts' }]);
+    expect(report.files).toEqual([{ domain: 'urn:demo:booking', status: 'wrote', path: 'booking/generated/booking.generated.ts' }]);
     expect(report.problems.map((p) => p.code)).toEqual(['deprecated-use', 'deprecated-use', 'io-error']);
-    expect(existsSync(join(dir, 'booking', 'generated', 'domain.generated.ts'))).toBe(true);
+    expect(existsSync(join(dir, 'booking', 'generated', 'booking.generated.ts'))).toBe(true);
   });
 });

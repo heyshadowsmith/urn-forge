@@ -4,7 +4,7 @@ import { planInit, type InitInput } from '../src/init.js';
 
 const templates = new Map([
   ['AGENTS.md', 'agents'],
-  ['domain.manifest.yaml', 'namespace: {{namespace}}\ndomain: {{domain}}\n'],
+  ['booking.manifest.yaml', 'namespace: {{namespace}}\ndomain: {{domain}}\n'],
 ]);
 const input = (more: Partial<InitInput> = {}): InitInput => ({
   templates,
@@ -19,7 +19,7 @@ describe('planInit', () => {
   it('fills the templates, and writes a new package.json named after the folder', () => {
     const plan = planInit(input());
     if (!plan.ok) throw new Error(plan.message);
-    expect(plan.writes.map((w) => w.path)).toEqual(['AGENTS.md', 'domain.manifest.yaml', 'package.json']);
+    expect(plan.writes.map((w) => w.path)).toEqual(['AGENTS.md', 'booking.manifest.yaml', 'package.json']);
     expect(plan.writes[1]!.text).toBe('namespace: acme\ndomain: billing\n');
     expect(JSON.parse(plan.writes[2]!.text)).toEqual({
       name: 'my-app',
@@ -31,10 +31,10 @@ describe('planInit', () => {
   });
 
   it('writes no file when a file of the starter exists, and keeps the instructions for agents', () => {
-    expect(planInit(input({ present: new Set(['domain.manifest.yaml']) }))).toEqual({
+    expect(planInit(input({ present: new Set(['booking.manifest.yaml']) }))).toEqual({
       ok: false,
       code: 'init-conflict',
-      message: 'init writes no file: these exist already: domain.manifest.yaml',
+      message: 'init writes no file: these exist already: booking.manifest.yaml',
     });
     const kept = planInit(input({ present: new Set(['AGENTS.md']) }));
     expect(kept.ok && kept.lines[0]).toBe('kept       AGENTS.md (it exists: point it at node_modules/urn-forge/AGENTS.md)');

@@ -1,5 +1,5 @@
 // The home page's snippets: one sentence of prose, followed into the contract, the generated code,
-// the checks and the agent's code. The contract is the home page's real domain.manifest.yaml, built
+// the checks and the agent's code. The contract is the home page's real admissions.manifest.yaml, built
 // up section by section as a diff; the generated code is an excerpt of the real file (urn-forge 0.3.0),
 // and each output is a real run (flow.runs.ts). Four threads mark the same idea in each step; they
 // are highlighted at build time.
@@ -36,13 +36,13 @@ export { data };
 // The threads: 1 admit (the operation), 2 a visitor (its definition), 3 if their age is 18 or more
 // (the rule is_adult, and the definition of age), 4 if not, refuse (the refusal, and the rule is_minor).
 
-// The head of domain.manifest.yaml.
+// The head of admissions.manifest.yaml.
 const header = `manifest:
   namespace: shadow-arena
   domain: admissions
   version: 0.1.0`;
 
-// The definitions, as they are in domain.manifest.yaml.
+// The definitions, as they are in admissions.manifest.yaml.
 // In the order of the request: a visitor, their age, and a refusal.
 const definitions = `definitions:
   visitor:
@@ -72,7 +72,7 @@ const definitionMarks: Mark[] = [
   { text: 'refusal', thread: 4 },
 ];
 
-// The rules, as they are in domain.manifest.yaml.
+// The rules, as they are in admissions.manifest.yaml.
 const rules = `rules:
   is_adult:
     description: The visitor is 18 or older
@@ -91,7 +91,7 @@ const rulesMarks: Mark[] = [
   { text: 'input.age < 18', thread: 4 },
 ];
 
-// The operation, as it is in domain.manifest.yaml.
+// The operation, as it is in admissions.manifest.yaml.
 const operation = `operations:
   admit:
     description: Admit a visitor
@@ -111,7 +111,7 @@ const operationMarks: Mark[] = [
   { text: 'is_minor', thread: 4 },
 ];
 
-// Three excerpts of src/generated/domain.generated.ts, without their doc comments: the types of the
+// Three excerpts of src/generated/admissions.generated.ts, without their doc comments: the types of the
 // definitions, the type of the operation, and the checks of its answers.
 const generated = `export interface Visitor {
   readonly age: Age;
@@ -184,10 +184,10 @@ const codeMarks: Record<Core, Mark[]> = {
   ],
 };
 
-// The language of a manifest, from urn-forge's own contract: section 3 of self/domain.manifest.yaml
+// The language of a manifest, from urn-forge's own contract: section 3 of self/toolchain.manifest.yaml
 // declares each key of a manifest as a definition, and the tests check each manifest with it. The schema
 // view of the file comes from it, so it changes when the language changes.
-const SELF = fileURLToPath(new URL('../../../packages/urn-forge/self/domain.manifest.yaml', import.meta.url));
+const SELF = fileURLToPath(new URL('../../../packages/urn-forge/self/toolchain.manifest.yaml', import.meta.url));
 
 interface LanguageDefinition {
   type?: string;
@@ -279,7 +279,7 @@ function schemaOf(example: string): string {
     .join('\n');
 }
 
-// The sections of domain.manifest.yaml, in the order of the file.
+// The sections of admissions.manifest.yaml, in the order of the file.
 type SectionName = 'header' | 'definitions' | 'rules' | 'operations';
 // `lines`: the idea of a line that is not a named block, by its index in the section. In the header,
 // the URN of the page names two of them: namespace (5) and domain (6).

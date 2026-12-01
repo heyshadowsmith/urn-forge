@@ -3,7 +3,7 @@
  * the header; a gap in the scenarios is always an error; and one config holds several domains, which
  * compile and verify in one run. Each test is it.fails until its step.
  */
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -44,11 +44,13 @@ function twoDomains(config?: string): string {
   dirs.push(dir);
   for (const name of ['booking', 'second']) {
     mkdirSync(join(dir, name));
-    for (const part of ['core.ts', 'domain.manifest.yaml', 'features']) cpSync(join(BOOKING, part), join(dir, name, part), { recursive: true });
+    for (const part of ['core.ts', 'booking.manifest.yaml', 'features']) cpSync(join(BOOKING, part), join(dir, name, part), { recursive: true });
   }
-  edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+  renameSync(join(dir, 'second', 'booking.manifest.yaml'), join(dir, 'second', 'second.manifest.yaml'));
+  edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+  for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
   const domain = (name: string): string =>
-    `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
     config ??
@@ -79,7 +81,7 @@ describe('always strict', () => {
 
 describe('the namespace', () => {
   target.namespace('is a URN namespace, with no underscore', () => {
-    const text = readFileSync(join(BOOKING, 'domain.manifest.yaml'), 'utf8').replace('namespace: demo', 'namespace: my_shop');
+    const text = readFileSync(join(BOOKING, 'booking.manifest.yaml'), 'utf8').replace('namespace: demo', 'namespace: my_shop');
     const compiled = compileManifest(text);
     expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code: 'manifest-shape', path: ['manifest', 'namespace'] }));
     expect(compileManifest(text.replace('my_shop', 'my-shop')).model).toBeDefined();
@@ -88,7 +90,7 @@ describe('the namespace', () => {
 
 describe('URNs', () => {
   target.urns('name the domain, each definition and each operation in the generated file, and each result', async () => {
-    const generated = (await import('./fixtures/booking/generated/domain.generated.js')) as Record<string, unknown>;
+    const generated = (await import('./fixtures/booking/generated/booking.generated.js')) as Record<string, unknown>;
     expect(generated['DOMAIN']).toBe('urn:demo:booking');
     expect((generated['Definitions'] as Record<string, { urn: string }>)['party_size']!.urn).toBe('urn:demo:booking:definition:party_size');
     expect((generated['Operations'] as Record<string, { urn: string }>)['seat_booking']!.urn).toBe('urn:demo:booking:operation:seat_booking');
@@ -100,7 +102,7 @@ describe('URNs', () => {
   });
 
   target.urns('name the place of each change of diff', () => {
-    const text = readFileSync(join(BOOKING, 'domain.manifest.yaml'), 'utf8');
+    const text = readFileSync(join(BOOKING, 'booking.manifest.yaml'), 'utf8');
     const side = (t: string) => {
       const compiled = compileManifest(t);
       return { model: compiled.model!, applications: compiled.applications };

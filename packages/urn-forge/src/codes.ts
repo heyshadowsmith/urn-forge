@@ -39,10 +39,17 @@ export const CODES = {
     fix: 'Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
   },
   'manifest-unreadable': {
-    meaning: 'The manifest file does not exist, or cannot be read',
+    meaning: 'The manifest file does not exist, or cannot be read, or the folder has no `*.manifest.yaml` or more than one',
     severity: 'error',
     commands: ['compile', 'verify', 'test', 'diff'],
     fix: 'Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.',
+  },
+
+  'manifest-name': {
+    meaning: 'The name of the manifest file is not `<domain>.manifest.yaml`, with the domain of its header',
+    severity: 'error',
+    commands: ['compile', 'verify', 'test'],
+    fix: 'Rename the manifest file to the name that the message gives, and its path in the config, or correct the domain of its header.',
   },
 
   // init.
@@ -242,7 +249,7 @@ export const CODES = {
     fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.',
   },
   'internal-contract': {
-    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge',
+    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge',
     severity: 'error',
     commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.',

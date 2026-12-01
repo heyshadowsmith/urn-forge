@@ -1,5 +1,5 @@
 /**
- * The generated file of a manifest, `domain.generated.ts`: a TypeScript type and a check for each
+ * The generated file of a manifest, `<domain>.generated.ts`: a TypeScript type and a check for each
  * definition, and the harness of the operations. It has no import: the helpers of runtime.ts are
  * copied into it.
  */

@@ -4,7 +4,7 @@ Run `npx urn-forge <command>` in a project where URN Forge is installed.
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.3.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.4.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -54,7 +54,7 @@ With `--format json`, `init`, `compile`, `verify`, `test` and `diff` write one J
 The exit code does not change.
 Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails.
 Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile.
-The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key.
+The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/toolchain.manifest.yaml` in the package state each key.
 URN Forge checks each object against them before it writes it.
 
 | Key | In | Value |
@@ -89,7 +89,7 @@ A flag of the same name overrides the path.
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
-| `manifest` | `domain.manifest.yaml` | The manifest |
+| `manifest` | the one `*.manifest.yaml` of the folder of the config | The manifest, `<domain>.manifest.yaml` for the domain of its header |
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core file, which exports a value that `satisfies DomainCore` |
 | `features` | `features` | The folder of the `.feature` files |
@@ -183,7 +183,7 @@ test failed: 1 of 11 scenario(s) failed
 ```text
 gate 1  completeness  PASS  tsc: 0 error(s) over src/core.ts; core satisfies DomainCore
 gate 2  boundary      PASS  1 core file(s), 0 shell file(s): 0 problem(s)
-gate 3  gherkin       PASS  1 feature(s), 15 scenario(s), 1/1 operation(s) run, 7 rule(s) broken
+gate 3  gherkin       PASS  1 feature(s), 11 scenario(s), 1/1 operation(s) run, 9 rule(s) broken
 gate 4  drift         PASS  1 generated file(s) compared byte for byte against src/generated
 verify passed (gates 1, 2, 3, 4)
 ```
@@ -219,9 +219,9 @@ A problem of the config or the manifest is one line, with the line in the manife
 An `error` stops the command, but a `warning` does not:
 
 ```text
-domain.manifest.yaml:13  error  unknown-rule  positive is not a rule of this manifest or a standard rule
+shipping.manifest.yaml:13  error  unknown-rule  positive is not a rule of this manifest or a standard rule
   fix: Add the rule to rules:, or correct the name to a rule of the manifest or a standard rule.
-domain.manifest.yaml:75  error  rule-guard  over_express_limit: input.express can be absent: read it after has(input.express) &&, or after !has(input.express) ||
+shipping.manifest.yaml:75  error  rule-guard  over_express_limit: input.express can be absent: read it after has(input.express) &&, or after !has(input.express) ||
   fix: Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) || self.x > 0.
 ```
 
@@ -232,7 +232,8 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `usage` | error | init, compile, verify, test, diff | The command line is wrong |
 | `config-unreadable` | error | compile, verify, test | The config file that `--config` names does not exist, or cannot be read |
 | `config-invalid` | error | compile, verify, test | The config does not load, or an option is unknown or of the wrong type |
-| `manifest-unreadable` | error | compile, verify, test, diff | The manifest file does not exist, or cannot be read |
+| `manifest-unreadable` | error | compile, verify, test, diff | The manifest file does not exist, or cannot be read, or the folder has no `*.manifest.yaml` or more than one |
+| `manifest-name` | error | compile, verify, test | The name of the manifest file is not `<domain>.manifest.yaml`, with the domain of its header |
 | `init-conflict` | error | init | init writes no file: a file of the starter is there already, or a folder of the starter is a file |
 | `package-json-invalid` | error | init | init writes no file: package.json is not valid JSON, or is not a JSON object |
 | `yaml-syntax` | error | compile, verify, test, diff | The file is not valid YAML, or a map has one key two times |
@@ -277,7 +278,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `no-scenarios` | error | test | test: the features of a domain have no scenario, or `--name` matches none |
 | `io-error` | error | init, compile, verify, test, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
 | `internal-error` | error | init, compile, verify, test, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
-| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
+| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge |
 
 A severity of `by-version` is a warning when the new version allows the change, and an error when it does not.
 `usage` comes as a problem only with `--format json`; as text, the usage shows.

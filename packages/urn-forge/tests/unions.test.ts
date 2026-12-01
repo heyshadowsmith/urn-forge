@@ -52,7 +52,7 @@ const circle = { kind: 'circle', radius: 2 };
 describe('a tagged union', () => {
   target.unions('has the type of a union of its variants', () => {
     const c = compiled();
-    expect(generatedFile(c.model!, c.applications, 'domain.manifest.yaml', () => 'x')).toContain('export type Shape = Circle | Square;');
+    expect(generatedFile(c.model!, c.applications, 'booking.manifest.yaml', () => 'x')).toContain('export type Shape = Circle | Square;');
   });
 
   target.unions('checks a value with the variant that its tag names', () => {

@@ -45,7 +45,7 @@ Its core is a plain function.
 Its type is the generated `DomainCore`:
 
 ```ts
-import { answer, type DomainCore } from './generated/domain.generated';
+import { answer, type DomainCore } from './generated/starter.generated';
 
 export const core = {
   split: ({ total_cents, people }) => {

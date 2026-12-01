@@ -21,7 +21,7 @@ The agent acts on the code, and does not have to guess.
 
 ## The loop
 
-1. **The contract first.** The agent puts your request into `domain.manifest.yaml`: a value and its limits, a rule, a new answer, a new operation.
+1. **The contract first.** The agent puts your request into the manifest of the domain: a value and its limits, a rule, a new answer, a new operation.
 2. **Compile.** `urn-forge compile` writes the types.
 The agent writes the code until the types check.
 3. **Scenarios.** The agent writes a scenario for each operation, each answer and each rule, and a scenario at each edge of each rule.
@@ -114,7 +114,7 @@ The gates have two more limits:
 It makes the change visible.
 It does not stop it.
 
-So make a change to `domain.manifest.yaml` and to these settings need your approval, for example with `CODEOWNERS` and branch protection.
+So make a change to a manifest and to these settings need your approval, for example with `CODEOWNERS` and branch protection.
 Include each file of the app in the tsconfig of the config, so that gate 2 checks it.
 Run `verify --base` with the target branch in CI, so that gate 5 runs.
 

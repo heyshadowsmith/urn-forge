@@ -8,19 +8,19 @@ Feature: The report of a command
   Scenario: A report of init gives each file of the starter
     When I check a "init_report" with:
       | ok   | files                                                                                     | problems |
-      | true | [{"status": "wrote", "path": "domain.manifest.yaml"}, {"status": "kept", "path": "AGENTS.md"}] | []       |
+      | true | [{"status": "wrote", "path": "starter.manifest.yaml"}, {"status": "kept", "path": "AGENTS.md"}] | []       |
     Then the value is accepted
 
   Scenario: A report of compile gives each generated file
     When I check a "compile_report" with:
       | ok   | files                                                                                              | problems |
-      | true | [{"domain": "urn:demo:booking", "status": "wrote", "path": "src/generated/domain.generated.ts"}] | []       |
+      | true | [{"domain": "urn:demo:booking", "status": "wrote", "path": "src/generated/booking.generated.ts"}] | []       |
     Then the value is accepted
 
   Scenario: A report of verify gives each gate and each problem with its place
     When I check a "verify_report" with:
       | ok   | gates                                                                              | domains                                                                                                    | warnings | problems |
-      | true | [{"domain": "urn:demo:booking", "gate": 3, "name": "gherkin", "pass": true, "summary": "3 feature(s)"}] | [{"urn": "urn:demo:booking", "gates": [{"gate": 3, "name": "gherkin", "pass": true, "summary": "3 feature(s)"}]}] | 1        | [{"code": "deprecated-use", "severity": "warning", "file": "domain.manifest.yaml", "line": 12, "path": ["definitions", "note", 0], "domain": "urn:demo:booking", "message": "note uses the deprecated definition text", "fix": "Move the use."}] |
+      | true | [{"domain": "urn:demo:booking", "gate": 3, "name": "gherkin", "pass": true, "summary": "3 feature(s)"}] | [{"urn": "urn:demo:booking", "gates": [{"gate": 3, "name": "gherkin", "pass": true, "summary": "3 feature(s)"}]}] | 1        | [{"code": "deprecated-use", "severity": "warning", "file": "booking.manifest.yaml", "line": 12, "path": ["definitions", "note", 0], "domain": "urn:demo:booking", "message": "note uses the deprecated definition text", "fix": "Move the use."}] |
     Then the value is accepted
 
   Scenario: A report of diff gives each change and the verdict of the versions

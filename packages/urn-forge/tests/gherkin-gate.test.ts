@@ -7,7 +7,7 @@ import { compileManifest } from '../src/index.js';
 import { gherkinGate } from '../src/verify/gherkin.js';
 
 const base = new URL('./fixtures/booking/', import.meta.url);
-const compiled = compileManifest(readFileSync(new URL('domain.manifest.yaml', base), 'utf8'));
+const compiled = compileManifest(readFileSync(new URL('booking.manifest.yaml', base), 'utf8'));
 const feature = readFileSync(new URL('features/seat.feature', base), 'utf8');
 
 function gate(text: string) {

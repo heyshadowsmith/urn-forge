@@ -19,7 +19,7 @@ describe('the parsed files of one run', () => {
     const sourceFiles: SourceFiles = new Map();
     const options = {
       corePath: `${PACKAGE}self/core.ts`,
-      generatedPath: `${PACKAGE}self/generated/domain.generated.ts`,
+      generatedPath: `${PACKAGE}self/generated/toolchain.generated.ts`,
       tsconfigPath: `${PACKAGE}tsconfig.json`,
       show: (p: string) => p,
       sourceFiles,

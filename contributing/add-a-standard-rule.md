@@ -52,14 +52,14 @@ Give it a `description` that completes the sentence "*parameter* is …".
 The message of `rule-argument` uses the description in lowercase:
 
    ```text
-   domain.manifest.yaml:11  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with
+   booking.manifest.yaml:11  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with
    ```
 
 3. Give the definition the rules that refuse a bad argument. `compile` checks each argument with the generated check of its parameter.
 For example, `count` has `- minimum: 0`, so `- minLength: -1` gives:
 
    ```text
-   domain.manifest.yaml:11  error  rule-argument  minLength: -1 breaks minimum of count: Must be at least 0
+   booking.manifest.yaml:11  error  rule-argument  minLength: -1 breaks minimum of count: Must be at least 0
    ```
 
 A rule with no argument, such as `uniqueItems`, has no `parameters`.
@@ -113,7 +113,7 @@ The booking fixture is the target of the redesign, and its coverage is `error`.
 Thus each rule that it applies needs a scenario that breaks it.
 It does not apply each standard rule at this time, but a new rule must have a real use in it.
 
-1. Apply the rule to a definition in `tests/fixtures/booking/domain.manifest.yaml`.
+1. Apply the rule to a definition in `tests/fixtures/booking/booking.manifest.yaml`.
 2. Add a row that breaks it to `tests/fixtures/booking/features/seat.feature`, with the step `Then the value is rejected by "<rule>" of "<definition>"`.
 3. Compile the fixture again:
 
@@ -131,7 +131,7 @@ Search the domains, the fixture, the starter and the contracts for a part with t
 The search also finds definitions, which do not clash:
 
 ```bash
-grep -rn "^  <name>:" --include=domain.manifest.yaml self templates tests
+grep -rn "^  <name>:" --include="*.manifest.yaml" self templates tests
 ```
 
 If a manifest has one, rename its rule in the same pull request.

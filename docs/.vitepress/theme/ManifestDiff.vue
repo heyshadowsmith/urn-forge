@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One version of domain.manifest.yaml as it grows: a green + marks the lines that its part adds, and a long
+// One version of admissions.manifest.yaml as it grows: a green + marks the lines that its part adds, and a long
 // section that did not change is folded into one line.
 // The added lines come in one after the other: when the version changes, and the first time the file
 // comes into view.

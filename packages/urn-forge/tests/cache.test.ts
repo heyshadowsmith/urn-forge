@@ -4,7 +4,7 @@
  * run gives the output of a cold run; a change of a file or of the tsconfig is checked again; a cache that
  * cannot be read or written is ignored. A test of the target is it.fails until its step.
  */
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -86,11 +86,13 @@ describe('the cache of gate 1', () => {
     dirs.push(dir);
     for (const name of ['booking', 'second']) {
       mkdirSync(join(dir, name));
-      for (const part of ['core.ts', 'domain.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
+      for (const part of ['core.ts', 'booking.manifest.yaml', 'features']) cpSync(join(FIXTURES, 'booking', part), join(dir, name, part), { recursive: true });
     }
-    edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+    renameSync(join(dir, 'second', 'booking.manifest.yaml'), join(dir, 'second', 'second.manifest.yaml'));
+    edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+    for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
     const domain = (name: string): string =>
-      `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+      `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
       `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
