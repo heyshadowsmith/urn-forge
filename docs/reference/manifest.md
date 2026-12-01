@@ -19,7 +19,7 @@ An anchor and its alias (`&a`, `*a`) are plain data, and they work.
 
 | Section | Holds |
 | --- | --- |
-| `manifest` | The header: `namespace`, `domain`, `version` (major.minor.patch, read by `diff` and gate 5), and the optional `compatibility: { callers: ignore-unknown }` (refer to [diff](./cli#diff)). |
+| `manifest` | The header: `namespace`, `domain`, `description` (what the domain is for, which the generated file gives on `DOMAIN`), `version` (major.minor.patch, read by `diff` and gate 5), and the optional `compatibility: { callers: ignore-unknown }` (refer to [diff](./cli#diff)). |
 | `definitions` | The values: numbers, strings, objects, lists |
 | `rules` | The text of each of your own rules |
 | `operations` | Each operation: an input, the outputs, and their rules |
@@ -27,7 +27,7 @@ An anchor and its alias (`&a`, `*a`) are plain data, and they work.
 A name is lowercase snake_case: `^[a-z][a-z0-9_]{0,62}$`.
 The `namespace` is a URN namespace: 2 to 32 lowercase letters, digits and hyphens, starting with a letter, such as `acme` or `my-shop`.
 Each part then has a URN, `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, which `diff`, gate 5 and the JSON output use.
-Each definition, rule and operation has a `description`.
+The domain, and each definition, rule and operation, has a `description`.
 The generated code uses the `description` as a comment. `deprecated: true` marks a part `@deprecated`, and each live use of the part gets the warning `deprecated-use`.
 
 ## Definitions

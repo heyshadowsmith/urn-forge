@@ -11,7 +11,7 @@ import type { Failure } from '../src/generate/runtime.js';
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = { unions: it };
 
-const manifest = (rule = 'true') => `manifest: {namespace: test, domain: unions, version: 0.1.0}
+const manifest = (rule = 'true') => `manifest: {namespace: test, domain: unions, description: A domain of a test, version: 0.1.0}
 definitions:
   kind: {description: The kind of a shape, type: string, rules: [{enum: [circle, square]}]}
   radius: {description: The radius of a circle, type: number, rules: [{exclusiveMinimum: 0}]}

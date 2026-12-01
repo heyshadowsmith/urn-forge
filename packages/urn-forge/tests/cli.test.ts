@@ -56,7 +56,7 @@ describe('compile', () => {
     const { code, err, out } = await run(dir, ['compile']);
     expect(code).toBe(1);
     expect(err).toEqual([]);
-    expect(out).toContain('booking.manifest.yaml:23  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with');
+    expect(out).toContain('booking.manifest.yaml:24  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with');
   });
 
   it('reports a YAML error at its line', async () => {

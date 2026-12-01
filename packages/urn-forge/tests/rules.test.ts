@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadManifest, standard } from '../src/index.js';
 
-const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  version: 0.1.0\n';
+const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: 0.1.0\n';
 const DEFINITIONS = `definitions:
   sku:
     description: A SKU

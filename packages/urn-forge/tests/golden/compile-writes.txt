@@ -1,7 +1,7 @@
 $ urn-forge compile
 exit 0
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 wrote      generated/booking.generated.ts
 removed    generated/old.generated.ts
@@ -11,7 +11,7 @@ compile passed: 1 written, 0 unchanged, 1 removed
 $ urn-forge compile
 exit 0
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 unchanged  generated/booking.generated.ts
 compile passed: 0 written, 1 unchanged, 0 removed

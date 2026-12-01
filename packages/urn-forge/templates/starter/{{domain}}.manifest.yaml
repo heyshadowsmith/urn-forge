@@ -3,6 +3,7 @@
 manifest:
   namespace: {{namespace}}
   domain: {{domain}}
+  description: The {{domain}} domain. Write here what it is for
   version: 0.1.0
 
 definitions:

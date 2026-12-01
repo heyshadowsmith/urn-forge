@@ -9,6 +9,7 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
+  description: The decisions of urn-forge that a user sees, and its vocabulary, checked against the code of urn-forge
   version: 0.5.0
 
 definitions:
@@ -589,10 +590,11 @@ definitions:
     properties:
       - namespace: namespace_name
       - domain: domain_name
+      - description
       - version
       - compatibility
     rules:
-      - required: [namespace, domain, version]
+      - required: [namespace, domain, description, version]
 
   compatibility:
     description: What the callers of the domain do with a part that they do not know

@@ -5,6 +5,7 @@
 manifest:
   namespace: demo
   domain: booking
+  description: The bookings of a restaurant, each with a reference, a party, its tables and its dishes
   version: 0.1.0
   compatibility:
     callers: ignore-unknown

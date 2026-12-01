@@ -143,7 +143,7 @@ describe('the language of a manifest', () => {
       const text = readFileSync(join(ROOT, file), 'utf8').replaceAll('{{namespace}}', 'app').replaceAll('{{domain}}', 'starter');
       expect(accepted(parse(text)), file).toEqual([]);
     }
-    const header = { namespace: 'ab', domain: 'b', version: '0.1.0' };
+    const header = { namespace: 'ab', domain: 'b', description: 'A domain of a test', version: '0.1.0' };
     const booking = parse(readFileSync(join(FIXTURES, 'booking/booking.manifest.yaml'), 'utf8')) as { definitions: Record<string, Record<string, unknown>> };
     booking.definitions['party_size']!['minimum'] = 1;
     const refused: unknown[] = [

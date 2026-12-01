@@ -11,7 +11,7 @@ import type { Failure } from '../src/generate/runtime.js';
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = { maps: it };
 
-const manifest = (rule = 'size(self.counts) >= 0') => `manifest: {namespace: test, domain: maps, version: 0.1.0}
+const manifest = (rule = 'size(self.counts) >= 0') => `manifest: {namespace: test, domain: maps, description: A domain of a test, version: 0.1.0}
 definitions:
   tag: {description: The name of a tag, type: string, rules: [{pattern: '^[a-z]+$'}]}
   count: {description: A count, type: integer, rules: [{minimum: 0}]}

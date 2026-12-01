@@ -56,6 +56,7 @@ Each definition, rule and operation has a `description`. `deprecated: true` mark
 manifest:
   namespace: acme            # required; a URN namespace: lowercase letters, digits and hyphens
   domain: bookings           # required
+  description: The bookings of a restaurant  # required; what the domain is for, in the generated file too
   version: 0.1.0             # required; semver, read by diff and gate 5
   compatibility:             # optional
     callers: ignore-unknown  # callers ignore a property or an output they do not know

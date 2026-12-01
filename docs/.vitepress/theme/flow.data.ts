@@ -40,6 +40,7 @@ export { data };
 const header = `manifest:
   namespace: shadow-arena
   domain: admissions
+  description: Who may enter the arena
   version: 0.1.0`;
 
 // The definitions, as they are in admissions.manifest.yaml.

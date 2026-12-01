@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadManifest } from '../src/index.js';
 
-const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  version: 0.1.0\n';
+const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: 0.1.0\n';
 
 function load(body: string) {
   return loadManifest(HEADER + body);
@@ -16,14 +16,25 @@ function codes(body: string): string[] {
 
 describe('the header', () => {
   it('needs a semver version', () => {
-    expect(loadManifest('manifest:\n  namespace: demo\n  domain: shop\n  version: one\n').diagnostics.map((d) => d.code)).toEqual(['manifest-shape']);
+    expect(
+      loadManifest('manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: one\n').diagnostics.map((d) => d.code),
+    ).toEqual(['manifest-shape']);
   });
 
   it('takes compatibility: { callers: ignore-unknown } only', () => {
     expect(load('').model?.header.compatibility).toBeUndefined();
-    const text = 'manifest:\n  namespace: demo\n  domain: shop\n  version: 1.0.0-rc.1\n  compatibility:\n    callers: ignore-unknown\n';
+    const text =
+      'manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: 1.0.0-rc.1\n  compatibility:\n    callers: ignore-unknown\n';
     expect(loadManifest(text).model?.header.compatibility).toEqual({ callers: 'ignore-unknown' });
     expect(codes('').length).toBe(0);
+  });
+
+  it('needs a description of the domain, as each other part has one', () => {
+    const without = loadManifest('manifest:\n  namespace: demo\n  domain: shop\n  version: 0.1.0\n').diagnostics;
+    expect(without.map((d) => [d.code, d.path.join('.'), d.message])).toEqual([['manifest-shape', 'manifest.description', 'manifest needs description']]);
+    const blank = loadManifest('manifest:\n  namespace: demo\n  domain: shop\n  description: " "\n  version: 0.1.0\n').diagnostics;
+    expect(blank.map((d) => [d.code, d.path.join('.')])).toEqual([['manifest-shape', 'manifest.description']]);
+    expect(load('').model?.header.description).toBe('A domain of a test');
   });
 
   it('reports YAML that does not parse', () => {
