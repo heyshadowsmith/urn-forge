@@ -143,6 +143,17 @@ describe('verify', () => {
       );
     });
 
+    it('does not count a file that exports only types of the generated file again as a door', async () => {
+      const dir = copy();
+      writeFileSync(
+        join(dir, 'kinds.ts'),
+        "export type { Booking } from './generated/booking.generated.js';\nexport { type SeatRequest } from './generated/booking.generated.js';\n",
+      );
+      writeFileSync(join(dir, 'screen.ts'), "import type { Booking } from './kinds.js';\n\nexport const none: Booking | undefined = undefined;\n");
+      declare(dir, 'kinds.ts');
+      expect(await problems(dir)).toEqual([]);
+    });
+
     it('checks a file that uses the core through a barrel, when the shell has it', async () => {
       const dir = copy();
       writeFileSync(join(dir, 'barrel.ts'), "export { core } from './core.js';\n");

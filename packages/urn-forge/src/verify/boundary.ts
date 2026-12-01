@@ -47,7 +47,8 @@ function importsOf(file: string, text: string, options: TS.CompilerOptions): Imp
 
 /**
  * Whether a file exports again a module of `targets`: `export … from` one of them, or an export of a name
- * that it imports from one of them (`export { core }`, `export default core`, `export const c = core`).
+ * that it imports from one of them (`export { core }`, `export default core`, `export const c = core`). An
+ * export of types only is not: a type cannot call the core.
  */
 function exportsAgain(file: string, text: string, options: TS.CompilerOptions, targets: ReadonlySet<string>): boolean {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
@@ -67,10 +68,13 @@ function exportsAgain(file: string, text: string, options: TS.CompilerOptions, t
   }
   const names = (expression: TS.Expression | undefined): boolean => expression !== undefined && ts.isIdentifier(expression) && imported.has(expression.text);
   return source.statements.some((statement) => {
-    if (ts.isExportDeclaration(statement)) {
-      if (statement.moduleSpecifier) return isTarget(statement.moduleSpecifier);
+    // A type cannot call the core: export type is not a door.
+    if (ts.isExportDeclaration(statement) && !statement.isTypeOnly) {
       const clause = statement.exportClause;
-      return clause !== undefined && ts.isNamedExports(clause) && clause.elements.some((e) => imported.has((e.propertyName ?? e.name).text));
+      const values = clause !== undefined && ts.isNamedExports(clause) ? clause.elements.filter((e) => !e.isTypeOnly) : undefined;
+      if (values?.length === 0) return false;
+      if (statement.moduleSpecifier) return isTarget(statement.moduleSpecifier);
+      return values?.some((e) => imported.has((e.propertyName ?? e.name).text)) ?? false;
     }
     if (ts.isExportAssignment(statement)) return names(statement.expression);
     if (ts.isVariableStatement(statement) && statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))

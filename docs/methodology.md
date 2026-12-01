@@ -98,7 +98,8 @@ They do not depend on the agent being careful.
 | --- | --- |
 | Return a wrong answer | The harness, at run time and in each scenario |
 | Leave an operation without code | Gate 1, completeness |
-| Call the code without the harness, or turn off a type check | Gate 2, boundary, for each file of the tsconfig that imports the code |
+| Call the code without the harness, or turn off a type check | Gate 2, boundary, for each file of the shell that the config declares |
+| Use the code from a file that is not in the shell | Gate 2, boundary, for each file of the tsconfig that imports the code |
 | Skip a scenario for a new operation, answer or rule | Gate 3, scenarios. A gap is always an error |
 | Edit a generated file | Gate 4, drift |
 | Delete a rule, an answer or a scenario, or make a rule accept more | Gate 5, contract, with `--base` in CI, unless the version changes |
@@ -113,7 +114,7 @@ They do not prove that the contract or the logic is correct.
 | Check | It proves | It cannot prove |
 | --- | --- | --- |
 | Gate 1 | Each operation has code of the generated type | That the code calculates the correct value |
-| Gate 2 | Each file that imports the code calls it only through the harness | A call from a file that the tsconfig does not include |
+| Gate 2 | Each file that imports the code is in the declared shell, and calls it only through the harness | A call from a file that neither the tsconfig nor the shell includes |
 | Gate 3 | Each operation, answer and rule has a scenario | That the scenario expects the correct value |
 | Gate 4 | The generated files are current | That the contract is correct |
 | Gate 5 | No rule, answer or scenario is gone or weaker without a new version | That the new version was the right decision |
@@ -122,7 +123,7 @@ They do not prove that the contract or the logic is correct.
 
 The gates have two more limits:
 
-- **They do not see a change to their own settings**: `urn-forge.config.ts`, `tsconfig.json` and the CI workflow.
+- **They do not see a change to their own settings**: `urn-forge.config.ts`, with the shell of each domain, `tsconfig.json` and the CI workflow.
 - **The agent can change the version.** Then gate 5 passes, and shows each weaker change as a warning.
 It makes the change visible.
 It does not stop it.

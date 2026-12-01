@@ -64,3 +64,37 @@ One pull request: this plan, then one commit for each step, each with its tests 
 - A shell path that does not exist fails with `missing-input`.
 - A file that imports only a file of constants of the core is not a shell file.
 - The starter of `init` passes `verify`, and the tarball test passes with npm and pnpm.
+
+## What was built
+
+| Step | Result |
+| --- | --- |
+| 1 | `shell` in each domain, necessary, and `domains` necessary in a config. `verify` with no config is `config-invalid`. `shell` at the top of a config moved into `domains`. The fixture declares its step glue, `self/` declares `src/self.ts`, and the starter declares `[]` |
+| 2 | Gate 2 checks each file of the declared shell, also outside the tsconfig. `outside-shell` names each other file of the tsconfig that imports the core or the generated file, at the line of the import. `missing-input` names a shell path with no file |
+| 3 | The docs, these notes, the sabotages and 0.5.0 |
+
+Changes from the plan:
+
+- **An export of types only is not a door.**
+  In a trial on Echolocation, `src/game/session.ts` was in the shell of `cavern` only because `generator.ts` has `export type { ChunkKind } from` the generated file.
+  A type cannot call the core, so `export type`, and a name with `type` in `export { … }`, do not make a door.
+- **The tests of `self/` are in its shell.**
+  The package tsconfig includes the tests, and two tests read the checks of the generated file of `self/`.
+  They are callers, so `self/` declares them.
+- **0.5.0 came with step 2, not step 3.**
+  The new code is in the vocabulary of `self/`, so its manifest and the package changed version with the code.
+
+A trial on Echolocation, from 0.3.0: with `shell: []` in each domain, `verify` named 23 files with `outside-shell`, each under its domain.
+With these files in the shells, `verify`, `test`, `verify --base` and the checks of Echolocation pass.
+
+The sabotages, each caught:
+
+1. No `outside-shell` → the test of a file in a deeper folder.
+2. No export again → the test of each form of an export again.
+3. No check of a declared shell file → the test of a file that imports no core.
+4. No `missing-input` for a shell path → the test of a shell path that does not exist.
+5. `shell` not necessary → the test of a domain with no shell.
+6. `verify` with no config → the test of `verify` with no config.
+7. Each core file is a door → the test of a file of constants.
+8. `shell` at the top of a config accepted → the test of a config with `shell` at its top.
+9. An export of types is a door → the test of an export of types.

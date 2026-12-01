@@ -5,7 +5,7 @@ With pnpm, let the build script of esbuild operate, as tsx needs it: add `onlyBu
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.4.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.5.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -86,7 +86,7 @@ A flag of the same name overrides the path.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `domains` | one domain at the default paths | The domains of the project, each with the options below |
+| `domains` | necessary | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
@@ -94,6 +94,23 @@ A flag of the same name overrides the path.
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core file, which exports a value that `satisfies DomainCore` |
 | `features` | `features` | The folder of the `.feature` files |
+| `shell` | necessary | The files and the folders that can import the core and its generated file. `[]` when no file uses the core |
+
+For example, a project with two domains:
+
+```ts
+import { defineConfig } from 'urn-forge/config';
+
+export default defineConfig({
+  domains: [
+    { manifest: 'billing/billing.manifest.yaml', out: 'src/billing/generated', core: 'src/billing/core.ts', features: 'billing/features', shell: ['src/routes/billing.ts'] },
+    { manifest: 'shipping/shipping.manifest.yaml', out: 'src/shipping/generated', core: 'src/shipping/core.ts', features: 'shipping/features', shell: [] },
+  ],
+});
+```
+
+`verify` needs the config, as gate 2 checks the shell of each domain.
+With no config, `compile` and `test` use one domain at the default paths.
 
 A gap in the scenarios is always an error, so there is no option for it. `--manifest`, `--out`, `--core` and `--features` work only when the config has one domain.
 Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.

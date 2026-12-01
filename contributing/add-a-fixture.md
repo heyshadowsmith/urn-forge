@@ -36,7 +36,8 @@ To break the booking fixture in one place, use the helper `changed` of `tests/ta
 | File | Content |
 | --- | --- |
 | `booking.manifest.yaml` | The manifest, named for its domain |
-| `urn-forge.config.ts` | The config. It imports `defineConfig` from `../../../src/config.js`, sets `out: 'generated'`, `core: 'core.ts'` and `tsconfig: '../../../tsconfig.json'`, and sets `coverage: 'error'` |
+| `urn-forge.config.ts` | The config. It imports `defineConfig` from `../../../src/config.js`, and has one domain with `out: 'generated'`, `core: 'core.ts'` and `shell: ['features/support']`, the step glue, which imports the generated file |
+| `tsconfig.json` | Extends the package tsconfig, and includes the files of the fixture, which gate 2 reads |
 | `core.ts` | The core: `export const core = { … } satisfies DomainCore` |
 | `features/*.feature` | The scenarios |
 | `features/support/steps.ts` | Calls `registerSteps` from `../../../../../src/gherkin/steps.js` with the generated file and the core |

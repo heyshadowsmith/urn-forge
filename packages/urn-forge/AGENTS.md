@@ -34,6 +34,9 @@ Correct the type error.
 - Call a function of the core directly from the shell (`core.x(…)`, `const { x } = core`).
 Gate 2 fails.
 Call `runOperation(core, 'x', input)`.
+- Import the core or its generated file in a file that is not in the shell of the domain.
+Gate 2 fails with `outside-shell`.
+Add the file, or its folder, to `shell` of the domain in the config, which a person reviews.
 - Remove or weaken a rule, an output or a scenario to make a check pass.
 Gate 5 (`verify --base <ref>`) fails.
 Correct the core or the scenario.
@@ -222,7 +225,7 @@ A gap in the scenarios is always an error: there is no option for it.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `domains` | one domain at the default paths | The domains of the project, each with the options below |
+| `domains` | necessary | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
@@ -230,6 +233,16 @@ A gap in the scenarios is always an error: there is no option for it.
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core |
 | `features` | `features` | The folder of the `.feature` files |
+| `shell` | necessary | The files and the folders that can import the core and its generated file. `[]` when no file uses the core |
+
+`verify` needs the config, as gate 2 checks the shell of each domain.
+`compile` and `test` run with no config, with one domain at the default paths.
+
+Gate 2 checks each file of the shell, also a file that the tsconfig does not include.
+A file of the tsconfig that imports the core or the generated file, and is not in the shell, fails with `outside-shell`.
+An import through a file that exports the core again is an import of the core.
+A file that imports only a file that the core imports, for example a file of constants, is not a shell file.
+Thus each file that can use the core is in the config, and a change of the shell is a change of the config.
 
 With several domains, `compile`, `verify` and `test` handle each one in one run, and start each with its URN.
 Each domain has its own `features` folder.
