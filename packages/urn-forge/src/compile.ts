@@ -98,8 +98,15 @@ export function compileManifest(text: string): Compiled {
   return { model: diagnostics.hasErrors ? undefined : model, ...(decl ? { header: decl.header } : {}), applications, diagnostics: diagnostics.list };
 }
 
-/** The name of the generated file. */
-export const GENERATED_FILE = 'domain.generated.ts';
+/** The name of the generated file of a domain: `<domain>.generated.ts`. */
+export function generatedFileName(domain: string): string {
+  return `${domain}.generated.ts`;
+}
+
+/** The name of the manifest of a domain: `<domain>.manifest.yaml`. */
+export function manifestFileName(domain: string): string {
+  return `${domain}.manifest.yaml`;
+}
 
 /** The fingerprint of a generated file: the SHA-256 of its body. */
 export function fingerprint(body: string): string {
@@ -108,5 +115,5 @@ export function fingerprint(body: string): string {
 
 /** The generated files of a compiled manifest. `source` is the manifest's path, for the header. */
 export function generate(compiled: Compiled & { readonly model: Model }, source: string): GeneratedFile[] {
-  return [{ path: GENERATED_FILE, content: generatedFile(compiled.model, compiled.applications, source, fingerprint) }];
+  return [{ path: generatedFileName(compiled.model.header.domain), content: generatedFile(compiled.model, compiled.applications, source, fingerprint) }];
 }

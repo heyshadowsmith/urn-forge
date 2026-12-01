@@ -176,7 +176,15 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
   };
   const properties = propertiesOf(model);
 
+  // A rule applied two times at one place would have two arguments under one key of Arguments.
+  const applied = new Set<string>();
   const apply = (use: RuleUse, names: Record<string, CelType>, where: string, place: Place): void => {
+    const key = `${JSON.stringify(place)} ${use.rule}`;
+    if (applied.has(key)) {
+      diagnostics.error('manifest-shape', use.path, `${use.rule} is applied two times to ${where}; apply it once`);
+      return;
+    }
+    applied.add(key);
     const found = find(use.rule);
     if (!found) {
       diagnostics.error('unknown-rule', use.path, `${use.rule} is not a rule of this manifest or a standard rule`);

@@ -2,7 +2,7 @@
  * `urn-forge test`: the scenarios of the booking fixture, run with its core and the steps of urn-forge.
  * Each case changes a copy of the fixture so that one thing fails, and checks the code of the problem.
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
@@ -29,19 +29,28 @@ function twoDomains(): string {
   const dir = mkdtempSync(path.join(FIXTURES, '.test-'));
   dirs.push(dir);
   for (const name of ['booking', 'second']) {
-    for (const part of ['core.ts', 'domain.manifest.yaml', 'features', 'generated'])
+    for (const part of ['core.ts', 'booking.manifest.yaml', 'features', 'generated'])
       cpSync(path.join(FIXTURES, 'booking', part), path.join(dir, name, part), { recursive: true });
   }
-  for (const file of ['domain.manifest.yaml', 'core.ts', 'features/seat.feature']) {
+  renameSync(path.join(dir, 'second', 'booking.manifest.yaml'), path.join(dir, 'second', 'second.manifest.yaml'));
+  for (const file of ['second.manifest.yaml', 'core.ts', 'features/seat.feature', 'features/support/steps.ts']) {
     const at = path.join(dir, 'second', file);
-    writeFileSync(at, readFileSync(at, 'utf8').replaceAll('seat_booking', 'admit_booking').replace('domain: booking', 'domain: second'));
+    writeFileSync(
+      at,
+      readFileSync(at, 'utf8')
+        .replaceAll('seat_booking', 'admit_booking')
+        .replace('domain: booking', 'domain: second')
+        .replace('booking.generated', 'second.generated'),
+    );
   }
   const domain = (name: string): string =>
-    `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     path.join(dir, 'urn-forge.config.ts'),
-    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
+  // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+  writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
   return dir;
 }
 
@@ -161,7 +170,7 @@ describe('urn-forge test', () => {
 
   it('gives drift, and runs no scenario, when the manifest changed after compile', async () => {
     const dir = copy();
-    change(dir, 'domain.manifest.yaml', 'description: Seat the party of a booking', 'description: Seat the whole party of a booking');
+    change(dir, 'booking.manifest.yaml', 'description: Seat the party of a booking', 'description: Seat the whole party of a booking');
     const r = await test(dir);
     expect(r.code).toBe(1);
     expect(problems(r.json).map((p) => p.code)).toEqual(['drift']);

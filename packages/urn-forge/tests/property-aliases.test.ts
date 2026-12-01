@@ -53,7 +53,7 @@ function failures(value: unknown): Failure[] {
 describe('a property with its own definition', () => {
   it('has the type of its definition', () => {
     const c = compiled();
-    const file = generatedFile(c.model!, c.applications, 'domain.manifest.yaml', () => 'x');
+    const file = generatedFile(c.model!, c.applications, 'booking.manifest.yaml', () => 'x');
     expect(file).toContain('readonly address: StreetAddress;');
     expect(file).toContain('readonly address: Address;');
   });

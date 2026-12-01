@@ -1,10 +1,11 @@
 # The CLI and the config
 
 Run `npx urn-forge <command>` in a project where URN Forge is installed.
+With pnpm, let the build script of esbuild operate, as tsx needs it: add `onlyBuiltDependencies: [esbuild]` to `pnpm-workspace.yaml`, or use `pnpm approve-builds`.
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.3.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.4.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -54,7 +55,7 @@ With `--format json`, `init`, `compile`, `verify`, `test` and `diff` write one J
 The exit code does not change.
 Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails.
 Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile.
-The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/domain.manifest.yaml` in the package state each key.
+The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/toolchain.manifest.yaml` in the package state each key.
 URN Forge checks each object against them before it writes it.
 
 | Key | In | Value |
@@ -85,12 +86,11 @@ A flag of the same name overrides the path.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `shell` | none | Files and folders of the shell. Gate 2 checks them against the core of each domain |
 | `domains` | one domain at the default paths | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
-| `manifest` | `domain.manifest.yaml` | The manifest |
+| `manifest` | the one `*.manifest.yaml` of the folder of the config | The manifest, `<domain>.manifest.yaml` for the domain of its header |
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core file, which exports a value that `satisfies DomainCore` |
 | `features` | `features` | The folder of the `.feature` files |
@@ -184,7 +184,7 @@ test failed: 1 of 11 scenario(s) failed
 ```text
 gate 1  completeness  PASS  tsc: 0 error(s) over src/core.ts; core satisfies DomainCore
 gate 2  boundary      PASS  1 core file(s), 0 shell file(s): 0 problem(s)
-gate 3  gherkin       PASS  1 feature(s), 15 scenario(s), 1/1 operation(s) run, 7 rule(s) broken
+gate 3  gherkin       PASS  1 feature(s), 11 scenario(s), 1/1 operation(s) run, 9 rule(s) broken
 gate 4  drift         PASS  1 generated file(s) compared byte for byte against src/generated
 verify passed (gates 1, 2, 3, 4)
 ```
@@ -198,7 +198,7 @@ With several domains, the gates of each domain follow its URN, and the last line
 | Gate | It fails when | Codes |
 | --- | --- | --- |
 | 1. Completeness | `tsc` fails over the core with the tsconfig of the project, or no export of the core `satisfies DomainCore` | `type-error`, `core-not-satisfying`, `core-not-found`, `tsconfig-unreadable` |
-| 2. Boundary | A shell file calls a function of the core directly, or a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`, or a shell path does not exist | `direct-call`, `suppressed-check`, `tsconfig-unreadable`, `missing-input` |
+| 2. Boundary | A file of the tsconfig that imports the core calls a function of the core directly, or a file of the core or such a file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `tsconfig-unreadable` |
 | 3. Gherkin (the scenarios) | A step names a part that the manifest does not have. A `.feature` file does not parse. No scenario runs an operation, ends with an output, reaches a variant of a union, or breaks a rule of a definition. The features path does not exist. | `unknown-name`, `feature-syntax`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule`, `missing-input` |
 | 4. Drift | A generated file is not the same as the file that `compile` writes now. A generated file is not there. A generated file is there, but `compile` does not write it now | `drift` |
 | 5. Contract | Compared with the manifest and the features at the git ref: a rule, an output or a scenario is not there, or a rule accepts more, and the version does not allow it. A new major version, a pre-release or another `0.x` version allows it; then each change is a warning | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`, `base-unreadable` |
@@ -220,9 +220,9 @@ A problem of the config or the manifest is one line, with the line in the manife
 An `error` stops the command, but a `warning` does not:
 
 ```text
-domain.manifest.yaml:13  error  unknown-rule  positive is not a rule of this manifest or a standard rule
+shipping.manifest.yaml:13  error  unknown-rule  positive is not a rule of this manifest or a standard rule
   fix: Add the rule to rules:, or correct the name to a rule of the manifest or a standard rule.
-domain.manifest.yaml:75  error  rule-guard  over_express_limit: input.express can be absent: read it after has(input.express) &&, or after !has(input.express) ||
+shipping.manifest.yaml:75  error  rule-guard  over_express_limit: input.express can be absent: read it after has(input.express) &&, or after !has(input.express) ||
   fix: Read an optional property only after has(): has(self.x) && self.x > 0, or !has(self.x) || self.x > 0.
 ```
 
@@ -233,7 +233,8 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `usage` | error | init, compile, verify, test, diff | The command line is wrong |
 | `config-unreadable` | error | compile, verify, test | The config file that `--config` names does not exist, or cannot be read |
 | `config-invalid` | error | compile, verify, test | The config does not load, or an option is unknown or of the wrong type |
-| `manifest-unreadable` | error | compile, verify, test, diff | The manifest file does not exist, or cannot be read |
+| `manifest-unreadable` | error | compile, verify, test, diff | The manifest file does not exist, or cannot be read, or the folder has no `*.manifest.yaml` or more than one |
+| `manifest-name` | error | compile, verify, test | The name of the manifest file is not `<domain>.manifest.yaml`, with the domain of its header |
 | `init-conflict` | error | init | init writes no file: a file of the starter is there already, or a folder of the starter is a file |
 | `package-json-invalid` | error | init | init writes no file: package.json is not valid JSON, or is not a JSON object |
 | `yaml-syntax` | error | compile, verify, test, diff | The file is not valid YAML, or a map has one key two times |
@@ -255,9 +256,9 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `core-not-found` | error | verify, test | Gate 1, or test: the file of the core does not exist |
 | `type-error` | error | verify | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project |
 | `core-not-satisfying` | error | verify | Gate 1: no export of the core `satisfies DomainCore` |
-| `direct-call` | error | verify | Gate 2: a shell file calls a function of the core directly, without `runOperation` |
-| `suppressed-check` | error | verify | Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
-| `missing-input` | error | verify, test | Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it |
+| `direct-call` | error | verify | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` |
+| `suppressed-check` | error | verify | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
+| `missing-input` | error | verify, test | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it |
 | `feature-syntax` | error | verify, test | Gate 3, or test: a `.feature` file does not parse |
 | `unknown-name` | error | verify | Gate 3: a step names a part that the manifest does not have |
 | `uncovered-operation` | error | verify | Gate 3: no scenario runs an operation |
@@ -278,7 +279,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `no-scenarios` | error | test | test: the features of a domain have no scenario, or `--name` matches none |
 | `io-error` | error | init, compile, verify, test, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
 | `internal-error` | error | init, compile, verify, test, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
-| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge |
+| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge |
 
 A severity of `by-version` is a warning when the new version allows the change, and an error when it does not.
 `usage` comes as a problem only with `--format json`; as text, the usage shows.

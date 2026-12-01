@@ -5,7 +5,7 @@
  * declared decision only here: tests/self.test.ts fails when it calls the function directly.
  */
 import { core } from '../self/core.js';
-import { check, runOperation, type DefinitionName, type OperationName } from '../self/generated/domain.generated.js';
+import { check, runOperation, type DefinitionName, type OperationName } from '../self/generated/toolchain.generated.js';
 
 /** urn-forge broke its own contract: a bug of urn-forge, not of the user's project. */
 export class InternalContractError extends Error {

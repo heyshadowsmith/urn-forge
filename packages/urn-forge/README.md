@@ -16,17 +16,20 @@ Gate 5 fails a change that removes a rule, an answer or a scenario without a new
 
 ## Start
 
-You must have Node 22 or newer. urn-forge 0.3.0 is not on npm yet.
+You must have Node 22 or newer. urn-forge 0.4.0 is not on npm yet.
 To make the tarball, run `npm run pack:tarball` in the repository.
 
 ```bash
 npm init -y
-npm install urn-forge-0.3.0.tgz
+npm install urn-forge-0.4.0.tgz
 npx urn-forge init
 npx urn-forge compile
 npx urn-forge verify
 npx urn-forge test
 ```
+
+With pnpm, let the build script of esbuild operate: tsx, which urn-forge uses, needs esbuild.
+Add `onlyBuiltDependencies: [esbuild]` to `pnpm-workspace.yaml`, or use `pnpm approve-builds`.
 
 `init` writes a small domain that splits a bill.
 This is its operation, with the rules that are true for each output:
@@ -45,7 +48,7 @@ Its core is a plain function.
 Its type is the generated `DomainCore`:
 
 ```ts
-import { answer, type DomainCore } from './generated/domain.generated';
+import { answer, type DomainCore } from './generated/starter.generated';
 
 export const core = {
   split: ({ total_cents, people }) => {

@@ -1,27 +1,39 @@
 /**
  * Gate 2: the boundary. The shell runs the core only through the harness, which checks each input
  * and each answer. Two rules, over the core files (the core and the files it imports from its own
- * directory) and the shell files (config `shell`):
+ * directory) and the shell files: each file of the tsconfig that imports a core file or the generated
+ * file. A file that imports neither cannot call the core, so it needs no check:
  *
  * - `direct-call`: a shell file reads a function of the core (`core.seat_booking`), which skips the
  *   harness. Passing `core` to runOperation is the boundary.
  * - `suppressed-check`: `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`, which can hide a broken contract.
  */
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import type * as TS from 'typescript';
 import { ts } from '../ts.js';
-import { filesUnder } from '../files.js';
 import { gateOutcome, type GateOutcome, type GateProblem } from './types.js';
-
-const SOURCE = /\.(?:ts|tsx|mts|cts)$/u;
 
 /** The real path of a file, or its resolved path when it does not exist. */
 const real = (path: string): string => (existsSync(path) ? realpathSync.native(path) : resolve(path));
 
-/** The source files under a path, by their real paths, as TypeScript gives the files of a program. */
-function sourcesUnder(path: string): string[] {
-  return filesUnder(path, (name) => SOURCE.test(name) && !name.endsWith('.d.ts')).map(real);
+/**
+ * The files of the tsconfig that import one of `targets` (real paths): the shell. Each import is read with
+ * the pre-parser of TypeScript and resolved as the compiler resolves it, so a file that imports no core
+ * is not parsed.
+ */
+function importersOf(tsconfigPath: string, options: TS.CompilerOptions, targets: ReadonlySet<string>): string[] {
+  const config = ts.readConfigFile(tsconfigPath, (file) => ts.sys.readFile(file));
+  const files = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(tsconfigPath)).fileNames;
+  return files
+    .filter((file) => !file.endsWith('.d.ts') && !file.includes(`${sep}node_modules${sep}`) && !targets.has(real(file)))
+    .filter((file) =>
+      ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles.some((imported) => {
+        const found = ts.resolveModuleName(imported.fileName, file, options, ts.sys).resolvedModule?.resolvedFileName;
+        return found !== undefined && targets.has(real(found));
+      }),
+    )
+    .map((file) => resolve(file));
 }
 
 /**
@@ -43,7 +55,6 @@ function withShell(coreProgram: TS.Program, rootNames: readonly string[]): TS.Pr
 export interface BoundaryOptions {
   readonly corePath: string;
   readonly generatedPath: string;
-  readonly shell: readonly string[];
   readonly tsconfigPath: string;
   readonly show: (path: string) => string;
 }
@@ -62,18 +73,10 @@ export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program |
     .map((s) => resolve(s.fileName))
     .filter((f) => real(f).startsWith(coreDir) && real(f) !== generated && !f.includes(`${sep}node_modules${sep}`));
   const coreKeys = new Set(coreFiles.map(real));
-  const shellFiles = options.shell.flatMap(sourcesUnder).filter((f) => f !== generated && !coreKeys.has(f));
+  const shellFiles = importersOf(options.tsconfigPath, coreProgram.getCompilerOptions(), new Set([...coreKeys, generated]));
   const program = shellFiles.length === 0 ? coreProgram : withShell(coreProgram, [...coreFiles, ...shellFiles]);
   const checker = program.getTypeChecker();
-  // A shell path that does not exist would check no file and pass: it is a problem of the gate.
-  const problems: GateProblem[] = options.shell
-    .filter((path) => !existsSync(path))
-    .map((path) => ({
-      code: 'missing-input',
-      severity: 'error',
-      file: options.show(path),
-      message: 'the shell path does not exist, so gate 2 would check no file of it',
-    }));
+  const problems: GateProblem[] = [];
   const at = (source: TS.SourceFile, position: number) => ({
     file: options.show(source.fileName),
     line: source.getLineAndCharacterOfPosition(position).line + 1,

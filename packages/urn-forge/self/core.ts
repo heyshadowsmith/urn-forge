@@ -10,7 +10,7 @@ import { NAMESPACE } from '../src/manifest.js';
 import { standard, type Application } from '../src/rules.js';
 import { partUrn } from '../src/urn.js';
 import { gatePasses, GATES, uncoveredRules } from '../src/verify/gate-rules.js';
-import { answer, type DomainCore } from './generated/domain.generated.js';
+import { answer, type DomainCore } from './generated/toolchain.generated.js';
 
 export const core = {
   to_type_name: ({ definition_name }) => answer('named_type', { type_name: typeName(definition_name) }),

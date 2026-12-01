@@ -84,7 +84,7 @@ try {
   );
 
   // A hand edit of a generated file: verify must fail at gate 4.
-  const generated = join(project, 'src/generated/domain.generated.ts');
+  const generated = join(project, 'src/generated/billing.generated.ts');
   writeFileSync(generated, `${readFileSync(generated, 'utf8')}// edited\n`);
   const drift = await run('npm', ['run', 'verify'], project);
   check('a hand-edited generated file fails gate 4', drift.code !== 0 && drift.output.includes('the generated file is not current'));

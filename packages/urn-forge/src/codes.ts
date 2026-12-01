@@ -39,10 +39,17 @@ export const CODES = {
     fix: 'Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
   },
   'manifest-unreadable': {
-    meaning: 'The manifest file does not exist, or cannot be read',
+    meaning: 'The manifest file does not exist, or cannot be read, or the folder has no `*.manifest.yaml` or more than one',
     severity: 'error',
     commands: ['compile', 'verify', 'test', 'diff'],
     fix: 'Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.',
+  },
+
+  'manifest-name': {
+    meaning: 'The name of the manifest file is not `<domain>.manifest.yaml`, with the domain of its header',
+    severity: 'error',
+    commands: ['compile', 'verify', 'test'],
+    fix: 'Rename the manifest file to the name that the message gives, and its path in the config, or correct the domain of its header.',
   },
 
   // init.
@@ -90,13 +97,13 @@ export const CODES = {
 
   // Gate 2: the boundary.
   'direct-call': {
-    meaning: 'Gate 2: a shell file calls a function of the core directly, without `runOperation`',
+    meaning: 'Gate 2: a file that imports the core calls a function of the core directly, without `runOperation`',
     severity: 'error',
     commands: ['verify'],
     fix: 'Call the core through runOperation(core, operation, input), which checks the input and the answer.',
   },
   'suppressed-check': {
-    meaning: 'Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`',
+    meaning: 'Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`',
     severity: 'error',
     commands: ['verify'],
     fix: 'Remove the @ts- comment and correct the type error that it hides.',
@@ -104,11 +111,10 @@ export const CODES = {
 
   // Gates 2 and 3: a path that the config or a flag names for a gate.
   'missing-input': {
-    meaning:
-      'Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it',
+    meaning: 'Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it',
     severity: 'error',
     commands: ['verify', 'test'],
-    fix: 'Correct the path in shell or features of the config, or in --features, to a file or a folder that exists.',
+    fix: 'Correct features in the config, or --features, to a .feature file or a folder that exists.',
   },
 
   // Gate 3: the scenarios.
@@ -243,7 +249,7 @@ export const CODES = {
     fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.',
   },
   'internal-contract': {
-    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge',
+    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge',
     severity: 'error',
     commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.',

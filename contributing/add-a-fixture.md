@@ -35,7 +35,7 @@ To break the booking fixture in one place, use the helper `changed` of `tests/ta
 
 | File | Content |
 | --- | --- |
-| `domain.manifest.yaml` | The manifest |
+| `booking.manifest.yaml` | The manifest, named for its domain |
 | `urn-forge.config.ts` | The config. It imports `defineConfig` from `../../../src/config.js`, sets `out: 'generated'`, `core: 'core.ts'` and `tsconfig: '../../../tsconfig.json'`, and sets `coverage: 'error'` |
 | `core.ts` | The core: `export const core = { … } satisfies DomainCore` |
 | `features/*.feature` | The scenarios |
@@ -46,7 +46,7 @@ The package tsconfig includes `tests`, so `npm run typecheck` type-checks the co
 
 ## Change the booking fixture
 
-1. Change `tests/fixtures/booking/domain.manifest.yaml`.
+1. Change `tests/fixtures/booking/booking.manifest.yaml`.
 2. Compile the fixture:
 
    ```bash
@@ -56,7 +56,7 @@ The package tsconfig includes `tests`, so `npm run typecheck` type-checks the co
    The output names each file:
 
    ```text
-   wrote      tests/fixtures/booking/generated/domain.generated.ts
+   wrote      tests/fixtures/booking/generated/booking.generated.ts
    ```
 
 3. If the change adds an operation, an output or a rule of a definition, add a scenario for it to `features/seat.feature`.

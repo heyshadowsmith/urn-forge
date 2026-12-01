@@ -2,7 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { resolveProject, type ProjectPlace } from '../src/project-paths.js';
 
-const at: ProjectPlace = { cwd: '/work', configPath: '/work/app/urn-forge.config.ts', same: (p) => p.toLowerCase(), show: (p) => p };
+const at: ProjectPlace = {
+  cwd: '/work',
+  configPath: '/work/app/urn-forge.config.ts',
+  same: (p) => p.toLowerCase(),
+  show: (p) => p,
+  manifestsIn: () => ['app.manifest.yaml'],
+};
 
 describe('resolveProject', () => {
   it('gives the default paths, relative to the config', () => {
@@ -12,10 +18,9 @@ describe('resolveProject', () => {
         configPath: '/work/app/urn-forge.config.ts',
         base: '/work/app',
         tsconfigPath: '/work/app/tsconfig.json',
-        shell: [],
         domains: [
           {
-            manifestPath: '/work/app/domain.manifest.yaml',
+            manifestPath: '/work/app/app.manifest.yaml',
             outDir: '/work/app/src/generated',
             corePath: '/work/app/src/core.ts',
             featuresPath: '/work/app/features',
@@ -27,13 +32,13 @@ describe('resolveProject', () => {
 
   it('takes a path of the config relative to the config, and a flag relative to the working directory', () => {
     const r = resolveProject(
-      { tsconfig: 'ts.json', shell: ['lib'], domains: [{ manifest: 'm.yaml', core: 'core.ts' }] },
+      { tsconfig: 'ts.json', domains: [{ manifest: 'm.yaml', core: 'core.ts' }] },
       { manifest: 'other.yaml', tsconfig: 'flag.json' },
       at,
     );
     if (!r.ok) throw new Error('not ok');
     expect(r.project.domains[0]).toMatchObject({ manifestPath: '/work/other.yaml', corePath: '/work/app/core.ts' });
-    expect([r.project.tsconfigPath, r.project.shell]).toEqual(['/work/flag.json', ['/work/app/lib']]);
+    expect(r.project.tsconfigPath).toBe('/work/flag.json');
   });
 
   it('refuses a flag of one domain with several domains, as a usage error', () => {

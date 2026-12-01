@@ -14,7 +14,7 @@
  *
  *   import { registerSteps } from 'urn-forge/cucumber';
  *   import { core } from '../../src/core';
- *   import { check, Definitions, Operations, runOperation } from '../../src/generated/domain.generated';
+ *   import { check, Definitions, Operations, runOperation } from '../../src/generated/<domain>.generated';
  *   registerSteps({ Definitions, Operations, check, run: (operation, input) => runOperation(core, operation, input) });
  */
 import { Before, Then, When, type DataTable } from '@cucumber/cucumber';

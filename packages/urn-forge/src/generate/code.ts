@@ -1,5 +1,5 @@
 /**
- * The generated file of a manifest, `domain.generated.ts`: a TypeScript type and a check for each
+ * The generated file of a manifest, `<domain>.generated.ts`: a TypeScript type and a check for each
  * definition, and the harness of the operations. It has no import: the helpers of runtime.ts are
  * copied into it.
  */
@@ -519,9 +519,43 @@ function operationsCode(model: Model, applications: readonly Application[]): str
   return lines.join('\n');
 }
 
+/**
+ * The arguments of the rules, by the place where the manifest applies each rule: a core reads a number
+ * of the contract here, so that the number is in one place. Only a rule with a parameter has an entry.
+ */
+function argumentsCode(applications: readonly Application[]): string {
+  type Tree = Record<string, unknown>;
+  // The map under a key of a tree, made when it is not there.
+  const under = (tree: Tree, key: string): Tree => {
+    const found = tree[key] as Tree | undefined;
+    if (found) return found;
+    const made: Tree = {};
+    tree[key] = made;
+    return made;
+  };
+  const definitions: Tree = {};
+  const outputs: Tree = {};
+  const operations: Tree = {};
+  for (const a of applications) {
+    if (Object.keys(a.arguments).length === 0) continue;
+    if (a.place.kind === 'definition') under(definitions, a.place.definition)[a.rule.name] = a.arguments;
+    else if (a.place.kind === 'output') under(under(outputs, a.place.operation), a.place.object)[a.rule.name] = a.arguments;
+    else under(operations, a.place.operation)[a.rule.name] = a.arguments;
+  }
+  const value = JSON.stringify({ definitions, outputs, operations }, undefined, 2);
+  return [
+    '/**',
+    ' * The argument of each parameter of each rule, where the manifest applies the rule: by definition, by',
+    ' * output of an operation, and by operation. Read a number of the contract here, not from a copy.',
+    ' */',
+    `export const Arguments = ${value} as const;`,
+    '',
+  ].join('\n');
+}
+
 /** The generated file of a model. */
 export function generatedFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
-  const code = [definitionsCode(model, applications), operationsCode(model, applications)].join('\n');
+  const code = [definitionsCode(model, applications), operationsCode(model, applications), argumentsCode(applications)].join('\n');
   const body = [runtimeSource(code), code].join('\n');
   return header(source, fingerprint(body), domainUrn(model.header)) + body;
 }

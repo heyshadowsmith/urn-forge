@@ -7,7 +7,7 @@ A test of urn-forge fails when one is missing.
 
 ## The loop
 
-1. Edit `domain.manifest.yaml`: the contract.
+1. Edit `<domain>.manifest.yaml`: the contract of the domain.
 It holds the definitions, the rules and the operations.
 2. Run `npx urn-forge compile`.
 It writes the generated files.
@@ -172,7 +172,7 @@ Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.qu
 
 ## The generated file
 
-`compile` writes `<out>/domain.generated.ts` (default `src/generated`).
+`compile` writes `<out>/<domain>.generated.ts` (default `src/generated`).
 The core and the shell import only this file.
 
 | Export | What it is |
@@ -184,9 +184,14 @@ The core and the shell import only this file.
 | `runOperation(core, operation, input)` | Checks the input, runs the core, checks the answer. Gives `{ ok: true, domain, operation, output, value }`, or `{ ok: false, domain, operation, kind: 'InputRejected' \| 'ContractViolation', failures }` |
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
+| `Arguments` | The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |
 
 Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN.
 The manifest and the scenarios use short names.
+
+When the core needs a value of the contract, for example a bound or a rate, read it from `Arguments`: `Arguments.definitions.party_size.maximum.bound`.
+Do not write the value again in the core.
+For a value of an operation, give the rule a parameter, and apply it with the value: `- quote: [{ costs_at_most: 500 }]`.
 
 A failure is `{ definition, rule, path, failure_message }`, such as `{ definition: 'party_size', rule: 'minimum', path: 'party_size', failure_message: 'Must be at least 1' }`. `InputRejected` is the caller's fault. `ContractViolation` is a bug in the core.
 
@@ -217,12 +222,11 @@ A gap in the scenarios is always an error: there is no option for it.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `shell` | none | Files and folders of the shell. Gate 2 checks them against the core of each domain |
 | `domains` | one domain at the default paths | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
-| `manifest` | `domain.manifest.yaml` | The manifest |
+| `manifest` | the one `*.manifest.yaml` of the folder of the config | The manifest, which is `<domain>.manifest.yaml` for the domain of its header |
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core |
 | `features` | `features` | The folder of the `.feature` files |
@@ -249,7 +253,7 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | Gate | It fails when |
 | --- | --- |
 | 1. completeness | `tsc` fails over the core, or no export `satisfies DomainCore` |
-| 2. boundary | The shell calls the core without `runOperation`, a file suppresses a type check, or a shell path does not exist |
+| 2. boundary | A file that imports the core calls it without `runOperation`, or a file of the core or such a file suppresses a type check |
 | 3. gherkin | A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist |
 | 4. drift | A generated file is not what `compile` writes now |
 | 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
@@ -269,11 +273,12 @@ The fix is the same as the `fix` of `--format json`.
 | `usage` | The command line is wrong | error | init, compile, verify, test, diff | Run urn-forge --help, and call the command with the arguments and options that it shows. |
 | `config-unreadable` | The config file that `--config` names does not exist, or cannot be read | error | compile, verify, test | Give --config the path of a config file that exists, or remove --config to use urn-forge.config.ts. |
 | `config-invalid` | The config does not load, or an option is unknown or of the wrong type | error | compile, verify, test | Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types. |
-| `manifest-unreadable` | The manifest file does not exist, or cannot be read | error | compile, verify, test, diff | Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff. |
+| `manifest-unreadable` | The manifest file does not exist, or cannot be read, or the folder has no `*.manifest.yaml` or more than one | error | compile, verify, test, diff | Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff. |
+| `manifest-name` | The name of the manifest file is not `<domain>.manifest.yaml`, with the domain of its header | error | compile, verify, test | Rename the manifest file to the name that the message gives, and its path in the config, or correct the domain of its header. |
 | `init-conflict` | init writes no file: a file of the starter is there already, or a folder of the starter is a file | error | init | Run init in a folder with none of the files that the message lists, or move them away first. |
 | `package-json-invalid` | init writes no file: package.json is not valid JSON, or is not a JSON object | error | init | Correct package.json to a JSON object, as the message says, or remove it to let init write one. |
 | `yaml-syntax` | The file is not valid YAML, or a map has one key two times | error | compile, verify, test, diff | Correct the YAML at the line that the problem gives. |
-| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, test, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/domain.manifest.yaml of the package states each key. |
+| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, test, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/toolchain.manifest.yaml of the package states each key. |
 | `unknown-definition` | A name that the manifest does not have | error | compile, verify, test, diff | Add the definition to definitions:, or correct the name to one that is in definitions:. |
 | `type-cycle` | A chain of `type` names goes back to its start | error | compile, verify, test, diff | Give one definition of the cycle a base type (string, number, integer, boolean, object, array, map or union) in place of the name of another definition. |
 | `duplicate-property` | A list names a property or an output two times | error | compile, verify, test, diff | Remove the second copy of the name from properties:. |
@@ -294,9 +299,9 @@ The fix is the same as the `fix` of `--format json`.
 | `core-not-found` | Gate 1, or test: the file of the core does not exist | error | verify, test | Create the core file, or give --core, or core in the config, its path. |
 | `type-error` | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project | error | verify | Correct the type error at the line that the problem gives; do not suppress it. |
 | `core-not-satisfying` | Gate 1: no export of the core `satisfies DomainCore` | error | verify | Export the core as export const core = { … } satisfies DomainCore, with one function for each operation. |
-| `direct-call` | Gate 2: a shell file calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
-| `suppressed-check` | Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
-| `missing-input` | Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct the path in shell or features of the config, or in --features, to a file or a folder that exists. |
+| `direct-call` | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
+| `suppressed-check` | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
+| `missing-input` | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct features in the config, or --features, to a .feature file or a folder that exists. |
 | `feature-syntax` | Gate 3, or test: a `.feature` file does not parse | error | verify, test | Correct the Gherkin of the feature file at the line that the message gives. |
 | `unknown-name` | Gate 3: a step names a part that the manifest does not have | error | verify | Use in the step the name of an operation, a definition, an output or a rule of the manifest, as the message says. |
 | `uncovered-operation` | Gate 3: no scenario runs an operation | error | verify | Add a scenario with When I run "<operation>" with:. |
@@ -317,4 +322,4 @@ The fix is the same as the `fix` of `--format json`.
 | `no-scenarios` | test: the features of a domain have no scenario, or `--name` matches none | error | test | Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario. |
 | `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | init, compile, verify, test, diff | Correct the path or the permissions that the message names, and run the command again. |
 | `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
-| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/domain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |
+| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |

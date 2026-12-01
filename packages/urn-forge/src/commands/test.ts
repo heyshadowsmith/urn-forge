@@ -6,7 +6,7 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { GENERATED_FILE } from '../compile.js';
+import { generatedFileName } from '../compile.js';
 import type { DomainProject } from '../project-paths.js';
 import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project, stopped, type CompiledDomain } from '../project.js';
@@ -31,8 +31,8 @@ async function importModule(file: string): Promise<Record<string, unknown>> {
 }
 
 /** The generated file and the core of a domain, loaded, as the steps need them; or the problem that stops it. */
-async function load(io: CliIo, d: DomainProject): Promise<Loaded> {
-  const generatedPath = path.join(d.outDir, GENERATED_FILE);
+async function load(io: CliIo, d: DomainProject, domain: string): Promise<Loaded> {
+  const generatedPath = path.join(d.outDir, generatedFileName(domain));
   const failed = (path: string, message: string): Loaded => ({ problem: { code: 'core-load-failed', severity: 'error', file: display(io, path), message } });
   if (!existsSync(d.corePath))
     return { problem: { code: 'core-not-found', severity: 'error', file: display(io, d.corePath), message: 'the core file does not exist' } };
@@ -78,7 +78,7 @@ async function testDomain(io: CliIo, result: CompiledDomain, names: readonly str
   if (!drift.pass) return stop(drift.problems);
   const input = featuresProblem(d.featuresPath, stateOf(d.featuresPath), show);
   if (input) return stop([input]);
-  const loaded = await load(io, d);
+  const loaded = await load(io, d, result.compiled.model.header.domain);
   if ('problem' in loaded) return stop([loaded.problem]);
   const { runScenarios } = await import('../gherkin/run.js');
   const outcome = outcomeOf(await runScenarios(loaded.steps, [d.featuresPath], io.cwd, names), show(d.featuresPath), names.length > 0);

@@ -1,9 +1,9 @@
 /**
  * The project of a command: the config, the paths of each domain, and the manifest of each domain, compiled.
  */
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { compileManifest, generate, type Compiled } from './compile.js';
+import { compileManifest, generate, manifestFileName, type Compiled } from './compile.js';
 import { CONFIG_FILE, loadConfig, type UrnForgeConfig } from './config.js';
 import { UsageError } from './options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from './report.js';
@@ -44,7 +44,7 @@ export async function project(io: CliIo, report: Report, values: Record<string, 
     }
     config = loaded.config;
   }
-  const resolved = resolveProject(config, values, { cwd: io.cwd, configPath, same: samePath, show: (path) => display(io, path) });
+  const resolved = resolveProject(config, values, { cwd: io.cwd, configPath, same: samePath, show: (path) => display(io, path), manifestsIn });
   if ('usage' in resolved) throw new UsageError(resolved.usage);
   if ('problems' in resolved) {
     for (const message of resolved.problems) report.problem({ code: 'config-invalid', severity: 'error', file: display(io, configPath), message });
@@ -61,8 +61,21 @@ export interface CompiledDomain {
   readonly text: string;
 }
 
+/** The `*.manifest.yaml` files of a folder; none when it cannot be read. */
+function manifestsIn(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter((name) => name.endsWith('.manifest.yaml') && statSync(join(dir, name)).isFile());
+  } catch {
+    return [];
+  }
+}
+
 /** Reads and compiles the manifest of a domain; shows its diagnostics. Undefined when it cannot be read or has an error. */
 function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject): CompiledDomain | undefined {
+  if (d.manifestProblem !== undefined) {
+    report.problem({ code: 'manifest-unreadable', severity: 'error', file: display(io, d.manifestPath), message: d.manifestProblem });
+    return undefined;
+  }
   let text: string;
   try {
     text = readFileSync(d.manifestPath, 'utf8');
@@ -73,6 +86,18 @@ function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject):
   const compiled = compileManifest(text);
   showDiagnostics(report, display(io, d.manifestPath), text, compiled.diagnostics, compiled.header ? domainUrn(compiled.header) : undefined);
   if (!compiled.model) return undefined;
+  // The file is named for its domain, so that a reader and a tool find a domain by its name.
+  const expected = manifestFileName(compiled.model.header.domain);
+  if (basename(d.manifestPath) !== expected) {
+    report.problem({
+      code: 'manifest-name',
+      severity: 'error',
+      file: display(io, d.manifestPath),
+      message: `the manifest of the domain ${compiled.model.header.domain} must be named ${expected}, not ${basename(d.manifestPath)}`,
+      domain: domainUrn(compiled.model.header),
+    });
+    return undefined;
+  }
   // The header names the manifest relative to the config, so that it does not depend on the working directory.
   const source = relative(p.base, d.manifestPath).split('\\').join('/');
   const model = compiled as Compiled & { model: NonNullable<Compiled['model']> };

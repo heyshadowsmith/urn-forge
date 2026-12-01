@@ -13,11 +13,11 @@ import { STEPS } from '../src/gherkin/steps.js';
 import { standard } from '../src/rules.js';
 import { GATES } from '../src/verify/types.js';
 import { brokenBy, decide } from '../src/self.js';
-import { check as selfCheck } from '../self/generated/domain.generated.js';
+import { check as selfCheck } from '../self/generated/toolchain.generated.js';
 import { readdirSync } from 'node:fs';
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const self = parse(read('self/domain.manifest.yaml')) as {
+const self = parse(read('self/toolchain.manifest.yaml')) as {
   manifest: { version: string };
   definitions: Record<string, { rules?: (string | Record<string, unknown>)[] }>;
 };
@@ -127,7 +127,7 @@ describe('the results in self/', () => {
 
   it('are the results of a generated file', async () => {
     const { core } = await import('./fixtures/booking/core.js');
-    const generated = await import('./fixtures/booking/generated/domain.generated.js');
+    const generated = await import('./fixtures/booking/generated/booking.generated.js');
     expect(kept('check_accepted', generated.check('booking', booking))).toEqual([]);
     expect(kept('check_refused', generated.check('booking', { ...booking, party_size: 0 }))).toEqual([]);
     expect(kept('call_answered', generated.runOperation(core, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking }))).toEqual([]);
@@ -150,7 +150,7 @@ describe('the results in self/', () => {
 describe('the meaning of each item in self/', () => {
   // The argument of a rule use of an output of an operation of self/: a map of each item to its meaning.
   const meanings = (operation: string, output: string, rule: string): Record<string, unknown> => {
-    const manifest = parse(read('self/domain.manifest.yaml')) as { operations: Record<string, { output: Record<string, unknown[]>[] }> };
+    const manifest = parse(read('self/toolchain.manifest.yaml')) as { operations: Record<string, { output: Record<string, unknown[]>[] }> };
     const uses = manifest.operations[operation]!.output.find((o) => output in o)![output]!;
     return (uses.find((u) => typeof u === 'object' && u !== null && rule in u) as Record<string, Record<string, unknown>>)[rule]!;
   };
@@ -158,7 +158,7 @@ describe('the meaning of each item in self/', () => {
   it('gives each code its meaning, severity, commands and fix, and src/codes.ts keeps them', () => {
     expect(Object.keys(meanings('fix_of', 'code_fix', 'is_the_code'))).toEqual(Object.keys(CODES));
     // The commands of the vocabulary are the commands that report codes.
-    const manifest = parse(read('self/domain.manifest.yaml')) as { definitions: Record<string, { rules: { enum?: string[] }[] }> };
+    const manifest = parse(read('self/toolchain.manifest.yaml')) as { definitions: Record<string, { rules: { enum?: string[] }[] }> };
     expect(manifest.definitions['command_name']!.rules[0]!.enum).toEqual([...COMMANDS]);
     for (const code of Object.keys(CODES) as (keyof typeof CODES)[]) {
       const { value } = decide('fix_of', { code });
@@ -174,7 +174,7 @@ describe('the meaning of each item in self/', () => {
   });
 
   it('gives each gate what makes it fail and its codes, as AGENTS.md and the reference say', () => {
-    const manifest = parse(read('self/domain.manifest.yaml')) as {
+    const manifest = parse(read('self/toolchain.manifest.yaml')) as {
       operations: Record<string, { rules: Record<string, Record<string, { gate_name: string; gate_check: string; gate_codes: string[] }>>[] }>;
     };
     const gates = manifest.operations['judge_gate']!.rules.find((u) => 'reports_its_codes' in u)!['reports_its_codes']!;

@@ -5,7 +5,7 @@
  * Each case is a file in tests/golden/; a change of output is a change of that file, in the diff of its PR.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,17 +49,25 @@ function twoDomains(): string {
   dirs.push(dir);
   for (const name of ['booking', 'second']) {
     mkdirSync(join(dir, name));
-    for (const part of ['core.ts', 'domain.manifest.yaml', 'features', 'generated']) cpSync(join(BOOKING, part), join(dir, name, part), { recursive: true });
+    for (const part of ['core.ts', 'booking.manifest.yaml', 'features', 'generated']) cpSync(join(BOOKING, part), join(dir, name, part), { recursive: true });
   }
-  edit(join(dir, 'second', 'domain.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+  renameSync(join(dir, 'second', 'booking.manifest.yaml'), join(dir, 'second', 'second.manifest.yaml'));
+  edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
+  for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
   const domain = (name: string): string =>
-    `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
-    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  shell: ['shell.ts'],\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
-  // One shell file of both domains, with a suppressed check that the gate 2 of each domain finds: it is shown once.
-  writeFileSync(join(dir, 'shell.ts'), "// @ts-nocheck\nimport { core } from './booking/core.js';\n\nexport const seated = core.seat_booking;\n");
+  // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
+  // One shell file of both domains, as it imports both cores, with a suppressed check that the gate 2 of each
+  // domain finds: it is shown once.
+  writeFileSync(
+    join(dir, 'shell.ts'),
+    "// @ts-nocheck\nimport { core } from './booking/core.js';\nimport { core as second } from './second/core.js';\n\nexport const seated = [core.seat_booking, second];\n",
+  );
   return dir;
 }
 
@@ -68,7 +76,7 @@ describe('the output of compile', () => {
     const dir = copy();
     let text = await both(dir, ['compile']);
     const broken = copy();
-    edit(join(broken, 'domain.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: one\n      - maximum: 12'));
+    edit(join(broken, 'booking.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: one\n      - maximum: 12'));
     text += `\n${await both(broken, ['compile'])}`;
     text += `\n${await both(broken, ['compile', '--manifest', 'generated'])}`;
     const config = copy();
@@ -80,7 +88,7 @@ describe('the output of compile', () => {
   it('writes, removes, and leaves a file that is current', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'generated', 'old.generated.ts'), '');
-    edit(join(dir, 'generated', 'domain.generated.ts'), (t) => `${t}// edited\n`);
+    edit(join(dir, 'generated', 'booking.generated.ts'), (t) => `${t}// edited\n`);
     let text = await run(dir, ['compile']);
     text += `\n${await run(dir, ['compile'])}`;
     await golden('compile-writes', text);
@@ -97,11 +105,10 @@ describe('the output of verify', () => {
     edit(join(gate1, 'core.ts'), (t) => t.replace('} satisfies DomainCore;', '};'));
     const gate2 = copy();
     writeFileSync(join(gate2, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
-    edit(join(gate2, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     const gate3 = copy();
     edit(join(gate3, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maxLength .*\n/m, ''));
     const gate4 = copy();
-    edit(join(gate4, 'generated', 'domain.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
+    edit(join(gate4, 'generated', 'booking.generated.ts'), (t) => t.replace('Must be at least', 'Must be at minimum'));
     writeFileSync(join(gate4, 'generated', 'old.generated.ts'), '');
     let text = '';
     for (const dir of [gate1, gate2, gate3, gate4]) text += `${await both(dir, ['verify'])}\n`;
@@ -129,7 +136,7 @@ describe('the output of verify', () => {
     git('add', '.');
     git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'base');
     let text = await both(dir, ['verify', '--base', 'HEAD']);
-    edit(join(dir, 'domain.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: 1'));
+    edit(join(dir, 'booking.manifest.yaml'), (t) => t.replace('      - minimum: 1\n      - maximum: 12', '      - minimum: 1'));
     edit(join(dir, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maximum .*\n/m, '').replace(/Scenario: /, 'Scenario: Renamed '));
     await run(dir, ['compile']);
     text += `\n${await both(dir, ['verify', '--base', 'HEAD'])}`;
@@ -146,16 +153,18 @@ describe('the output of the inputs at an edge', () => {
     const fresh = mkdtempSync(join(tmpdir(), 'urn-forge-golden-'));
     dirs.push(fresh);
     text += `\n${await both(fresh, ['init', '--namespace', 'Bad_Name'])}`;
-    const manifest = readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8');
+    const manifest = readFileSync(join(dir, 'booking.manifest.yaml'), 'utf8');
     writeFileSync(join(dir, 'bom.yaml'), `\uFEFF${manifest}`);
+    // A manifest with aliases, named for its domain in a folder of its own.
+    mkdirSync(join(dir, 'alias'));
     writeFileSync(
-      join(dir, 'alias.yaml'),
+      join(dir, 'alias', 'booking.manifest.yaml'),
       manifest
         .replace('description: The reference of a booking', 'description: &text The reference of a booking')
         .replace('description: The number of guests', 'description: *text'),
     );
-    text += `\n${await both(dir, ['diff', 'domain.manifest.yaml', 'bom.yaml'])}`;
-    text += `\n${await both(dir, ['compile', '--manifest', 'alias.yaml', '--out', 'alias'])}`;
+    text += `\n${await both(dir, ['diff', 'booking.manifest.yaml', 'bom.yaml'])}`;
+    text += `\n${await both(dir, ['compile', '--manifest', 'alias/booking.manifest.yaml', '--out', 'alias'])}`;
     await golden('inputs-edge', text);
   });
 });
@@ -163,7 +172,7 @@ describe('the output of the inputs at an edge', () => {
 describe('the output of diff, init and a wrong command line', () => {
   it('diff', async () => {
     const dir = copy();
-    const manifest = join(dir, 'domain.manifest.yaml');
+    const manifest = join(dir, 'booking.manifest.yaml');
     edit(manifest, (t) => t.replace('version: 0.1.0', 'version: 1.0.0'));
     cpSync(manifest, join(dir, 'old.yaml'));
     edit(manifest, (t) => t.replace('version: 1.0.0', 'version: 1.1.0').replace('      - maximum: 12', '      - maximum: 10'));
@@ -171,8 +180,8 @@ describe('the output of diff, init and a wrong command line', () => {
       join(dir, 'bad.yaml'),
       readFileSync(manifest, 'utf8').replace(/^definitions:$/m, 'definitions:\n  wrong: {description: Wrong, type: string, colour: red}'),
     );
-    let text = await both(dir, ['diff', 'old.yaml', 'domain.manifest.yaml']);
-    text += `\n${await both(dir, ['diff', 'old.yaml', 'domain.manifest.yaml', '--report'])}`;
+    let text = await both(dir, ['diff', 'old.yaml', 'booking.manifest.yaml']);
+    text += `\n${await both(dir, ['diff', 'old.yaml', 'booking.manifest.yaml', '--report'])}`;
     text += `\n${await both(dir, ['diff', 'bad.yaml', 'nope.yaml'])}`;
     await golden('diff', text);
   });
@@ -207,7 +216,7 @@ describe('the output of test', () => {
       ['core-threw', 'core.ts', (t) => t.replace('stored_booking.state ===', "(() => { throw new Error('no table'); })() ||")],
       ['scenario-failed', 'features/seat.feature', (t) => t.replace('| ABCDEFGH  | 4          | seated |', '| ABCDEFGH  | 5          | seated |')],
       ['undefined-step', 'features/seat.feature', (t) => t.replace('    Then the output is "invalid_state"\n\n', '    Then the table is set\n\n')],
-      ['drift', 'domain.manifest.yaml', (t) => t.replace('Seat the party of a booking', 'Seat the whole party of a booking')],
+      ['drift', 'booking.manifest.yaml', (t) => t.replace('Seat the party of a booking', 'Seat the whole party of a booking')],
       ['core-load-failed', 'core.ts', (t) => `${t}\nthrow new Error('no database');\n`],
       ['no-scenarios', 'features/seat.feature', () => 'Feature: Seat a booking\n'],
     ];

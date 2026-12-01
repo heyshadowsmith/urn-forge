@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { loadManifest } from '../src/index.js';
 
-const fixture = readFileSync(new URL('./fixtures/booking/domain.manifest.yaml', import.meta.url), 'utf8');
+const fixture = readFileSync(new URL('./fixtures/booking/booking.manifest.yaml', import.meta.url), 'utf8');
 
 /** The fixture, changed by `edit` on its parsed YAML. */
 function changed(edit: (manifest: any) => void): string {

@@ -1,5 +1,5 @@
 // The core of the booking example: a confirmed booking is seated; any other is refused.
-import { answer, type DomainCore } from './generated/domain.generated.js';
+import { answer, type DomainCore } from './generated/booking.generated.js';
 
 export const core = {
   seat_booking: ({ reference, stored_booking }) =>

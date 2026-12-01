@@ -84,7 +84,7 @@ Some pure functions of urn-forge give a result that a user can see, such as a na
 If you add one, think about an operation for it in `self/`.
 To add one:
 
-1. Add the definitions, the rules and the operation to `self/domain.manifest.yaml`.
+1. Add the definitions, the rules and the operation to `self/toolchain.manifest.yaml`.
 2. Compile `self/` with `npm run compile:self`.
 3. Add the function to `self/core.ts`.
 It must call the real function of `src/`.

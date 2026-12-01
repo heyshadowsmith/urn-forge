@@ -21,7 +21,7 @@ The agent acts on the code, and does not have to guess.
 
 ## The loop
 
-1. **The contract first.** The agent puts your request into `domain.manifest.yaml`: a value and its limits, a rule, a new answer, a new operation.
+1. **The contract first.** The agent puts your request into the manifest of the domain: a value and its limits, a rule, a new answer, a new operation.
 2. **Compile.** `urn-forge compile` writes the types.
 The agent writes the code until the types check.
 3. **Scenarios.** The agent writes a scenario for each operation, each answer and each rule, and a scenario at each edge of each rule.
@@ -53,6 +53,13 @@ Each of these is built from the general constructs:
 The harness checks it on each call, a scenario can break it, and gate 5 and `diff` see when it changes.
 The agent has a small set of constructs to learn, and it cannot hide a promise in a construct that the checks do not see.
 
+Write a rule as what must be true of an answer, not as the calculation of the code.
+"A jump goes up" and "a flap goes up less than a jump" are rules of the design.
+"A jump goes up at 700" is a value of the design, and the code also needs it.
+For a value of the design, give the rule a parameter, and apply the rule with the value.
+The code reads the value from `Arguments` of the generated file, so the contract and the code cannot disagree.
+A change of the value is then a change of the contract, which you review.
+
 Each part has a URN, such as `urn:acme:bookings:definition:party_size`.
 Failures, `diff` and the output of the gates use it, so a part is never confused with a part of another domain.
 A repository can hold several domains, and one config lists them.
@@ -73,6 +80,12 @@ It gives one of three results:
 | `InputRejected` | The caller sent an input that breaks a rule. The code did not run |
 | `ContractViolation` | The code gave an answer that the contract does not permit. This is a bug in the code |
 
+In production, the shell uses the harness for each request, as the scenarios do.
+The cost is small: less than one microsecond for each call in a game that calls it at each frame.
+When the result is not the answer, the shell keeps the last correct value.
+It reports the failure, for example as an event or a log.
+Thus a bug is visible, and it does not stop the application.
+
 **What it gives you:** an agent's bug becomes a `ContractViolation` that names the rule, not a wrong value in your database.
 A scenario only gives an input and reads the answer, so the agent's scenarios are short and easy to review.
 
@@ -85,7 +98,7 @@ They do not depend on the agent being careful.
 | --- | --- |
 | Return a wrong answer | The harness, at run time and in each scenario |
 | Leave an operation without code | Gate 1, completeness |
-| Call the code without the harness from a shell file, or turn off a type check | Gate 2, boundary, for the files that the config lists as the shell |
+| Call the code without the harness, or turn off a type check | Gate 2, boundary, for each file of the tsconfig that imports the code |
 | Skip a scenario for a new operation, answer or rule | Gate 3, scenarios. A gap is always an error |
 | Edit a generated file | Gate 4, drift |
 | Delete a rule, an answer or a scenario, or make a rule accept more | Gate 5, contract, with `--base` in CI, unless the version changes |
@@ -100,7 +113,7 @@ They do not prove that the contract or the logic is correct.
 | Check | It proves | It cannot prove |
 | --- | --- | --- |
 | Gate 1 | Each operation has code of the generated type | That the code calculates the correct value |
-| Gate 2 | The shell calls the code only through the harness | A call from a file that the config does not list |
+| Gate 2 | Each file that imports the code calls it only through the harness | A call from a file that the tsconfig does not include |
 | Gate 3 | Each operation, answer and rule has a scenario | That the scenario expects the correct value |
 | Gate 4 | The generated files are current | That the contract is correct |
 | Gate 5 | No rule, answer or scenario is gone or weaker without a new version | That the new version was the right decision |
@@ -114,8 +127,8 @@ The gates have two more limits:
 It makes the change visible.
 It does not stop it.
 
-So make a change to `domain.manifest.yaml` and to these settings need your approval, for example with `CODEOWNERS` and branch protection.
-List the shell in the config, so that gate 2 checks it.
+So make a change to a manifest and to these settings need your approval, for example with `CODEOWNERS` and branch protection.
+Include each file of the app in the tsconfig of the config, so that gate 2 checks it.
 Run `verify --base` with the target branch in CI, so that gate 5 runs.
 
 ## Your review

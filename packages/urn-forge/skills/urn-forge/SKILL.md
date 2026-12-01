@@ -1,12 +1,12 @@
 ---
 name: urn-forge
-description: Change or fix an urn-forge domain, whose contract is domain.manifest.yaml, with its core, its Gherkin scenarios and its generated files. Use when a request adds or changes a definition, a rule, an output or an operation of the domain, or when urn-forge compile, urn-forge verify or urn-forge test fails.
+description: Change or fix an urn-forge domain, whose contract is a .manifest.yaml file named for the domain, with its core, its Gherkin scenarios and its generated files. Use when a request adds or changes a definition, a rule, an output or an operation of the domain, or when urn-forge compile, urn-forge verify or urn-forge test fails.
 allowed-tools: Bash(npx urn-forge *)
 ---
 
 # Change an urn-forge domain
 
-The contract of this project is `domain.manifest.yaml`, or one manifest for each domain that `domains` of `urn-forge.config.ts` lists. urn-forge generates types, schemas and a harness from it, and its gates check the core and the scenarios against it.
+The contract of each domain is its `<domain>.manifest.yaml`: the one `*.manifest.yaml` of the project, or one for each domain that `domains` of `urn-forge.config.ts` lists. urn-forge generates types, schemas and a harness from it, and its gates check the core and the scenarios against it.
 Work in this order: the contract, the core, the scenarios, then the checks.
 For a fact (a key of the manifest, a standard rule, a function of the rule language, a step), read `node_modules/urn-forge/AGENTS.md`.
 
@@ -55,7 +55,7 @@ Do what the fix says, at the place that this table names:
 | Change | Codes |
 | --- | --- |
 | The manifest | `yaml-syntax`, `manifest-shape`, `unknown-definition`, `type-cycle`, `duplicate-property`, `unknown-property`, `not-an-object`, `duplicate-output`, `invalid-identifier`, `deprecated-use`, `standard-name`, `unknown-rule`, `rule-argument`, `rule-syntax`, `rule-type`, `rule-guard`, `rule-scope`, `invalid-message` |
-| The config, `urn-forge.config.ts`, or the command | `usage`, `config-unreadable`, `config-invalid`, `manifest-unreadable`, `tsconfig-unreadable`, `missing-input` |
+| The config, `urn-forge.config.ts`, or the command | `usage`, `config-unreadable`, `config-invalid`, `manifest-unreadable`, `manifest-name`, `tsconfig-unreadable`, `missing-input` |
 | The path or the permissions that the message names | `io-error` |
 | The folder of init, or its package.json | `init-conflict`, `package-json-invalid` |
 | The core | `core-not-found`, `core-not-satisfying`, `type-error` |

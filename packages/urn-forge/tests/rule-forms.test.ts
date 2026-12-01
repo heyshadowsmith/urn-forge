@@ -125,7 +125,7 @@ describe('the types of the generated code', () => {
   function typeErrors(rule: string): string[] {
     const compiled = compileManifest(manifest(rule));
     const file = join(import.meta.dirname, '__rule__.generated.ts');
-    const text = generatedFile(compiled.model!, compiled.applications, 'domain.manifest.yaml', () => 'x');
+    const text = generatedFile(compiled.model!, compiled.applications, 'booking.manifest.yaml', () => 'x');
     const options: ts.CompilerOptions = {
       strict: true,
       noEmit: true,

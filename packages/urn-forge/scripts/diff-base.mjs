@@ -23,7 +23,7 @@ const pkg = fileURLToPath(new URL('..', import.meta.url));
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: pkg, encoding: 'utf8' }).trim();
 
 /** The manifest of each domain, relative to the package. */
-const DOMAINS = ['self/domain.manifest.yaml'];
+const DOMAINS = ['self/toolchain.manifest.yaml'];
 
 const temp = mkdtempSync(join(tmpdir(), 'urn-forge-diff-'));
 /** The temporary folder goes also when the script is stopped: Node runs no finally on a signal. */

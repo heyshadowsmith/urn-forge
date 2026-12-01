@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compileManifest, generate } from '../src/index.js';
 import { core } from './fixtures/booking/core.js';
-import { check, Definitions, runOperation, type DomainCore, type Failure } from './fixtures/booking/generated/domain.generated.js';
+import { check, Definitions, runOperation, type DomainCore, type Failure } from './fixtures/booking/generated/booking.generated.js';
 
-const MANIFEST = 'domain.manifest.yaml';
-const manifest = readFileSync(new URL('./fixtures/booking/domain.manifest.yaml', import.meta.url), 'utf8');
+const MANIFEST = 'booking.manifest.yaml';
+const manifest = readFileSync(new URL('./fixtures/booking/booking.manifest.yaml', import.meta.url), 'utf8');
 
 const booking = {
   reference: 'ABCDEFGH',
@@ -29,7 +29,7 @@ function breaks(definition: Parameters<typeof check>[0], value: unknown): string
 it('the committed file is the file that compile gives', () => {
   const compiled = compileManifest(manifest);
   const [file] = generate(compiled as Parameters<typeof generate>[0], MANIFEST);
-  expect(readFileSync(new URL('./fixtures/booking/generated/domain.generated.ts', import.meta.url), 'utf8')).toBe(file!.content);
+  expect(readFileSync(new URL('./fixtures/booking/generated/booking.generated.ts', import.meta.url), 'utf8')).toBe(file!.content);
 });
 
 describe('check', () => {

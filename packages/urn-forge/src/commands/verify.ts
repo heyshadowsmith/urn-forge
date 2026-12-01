@@ -1,6 +1,6 @@
 /** `urn-forge verify`: compiles each domain in memory and runs the gates. */
 import { dirname, join } from 'node:path';
-import { GENERATED_FILE } from '../compile.js';
+import { generatedFileName } from '../compile.js';
 import { gitTree } from '../git.js';
 import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project, stopped } from '../project.js';
@@ -36,7 +36,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
   const sourceFiles: SourceFiles = new Map();
   for (const result of results) {
     const d = result.domain;
-    const generatedPath = join(d.outDir, GENERATED_FILE);
+    const generatedPath = join(d.outDir, generatedFileName(result.compiled.model.header.domain));
     const cacheDir = cacheFolder(p.base, stateOf(join(p.base, 'node_modules')));
     const coreOptions = { corePath: d.corePath, generatedPath, tsconfigPath: p.tsconfigPath, show, sourceFiles, ...(cacheDir ? { cacheDir } : {}) };
     const program = coreProgram(coreOptions);
@@ -44,7 +44,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     const featureFiles = found.files;
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      boundaryGate({ ...coreOptions, shell: p.shell }, typeof program === 'string' ? program : program.program),
+      boundaryGate(coreOptions, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       driftGate(d.outDir, await readGenerated(d.outDir, result.files), result.files, show),
     ];
@@ -53,7 +53,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
       outcomes.push(
         contractGate({
           base: values['base'],
-          old: baseContract(gitTree(dirname(d.manifestPath)), { manifest: d.manifestPath, features: d.featuresPath }, values['base'], show),
+          old: baseContract(gitTree(dirname(d.manifestPath)), { manifest: d.manifestPath, features: d.featuresPath, urn: result.urn }, values['base'], show),
           next: { side: { model: result.compiled.model, applications: result.compiled.applications }, features: featureFiles },
           at: (path) => {
             const line = lineOf(result.text, path);

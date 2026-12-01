@@ -3,12 +3,15 @@
 This page is for you.
 The agent reads the same facts, in a shorter form, in `node_modules/urn-forge/AGENTS.md`.
 
-The manifest is one YAML file, `domain.manifest.yaml` by default.
+The manifest is one YAML file for each domain, named for its domain: `<domain>.manifest.yaml`.
 It has four top-level sections.
 Only `manifest` is required.
 If a key is not on this page, `compile` stops with `manifest-shape`.
-The definition `manifest` in `node_modules/urn-forge/self/domain.manifest.yaml` states each key and its rules, as a manifest itself.
+The definition `manifest` in `node_modules/urn-forge/self/toolchain.manifest.yaml` states each key and its rules, as a manifest itself.
 The [booking example](#example) at the end of this page uses all constructs.
+
+With no `manifest` in the config and no `--manifest`, a command reads the one `*.manifest.yaml` of the folder of the config.
+A file with a name that is not the domain of its header stops `compile` with `manifest-name`.
 
 The YAML is plain data: text, numbers, booleans, lists and maps, and each key is a name.
 A YAML tag such as `!!binary`, a key that is a list or a map, and a merge key (`<<`) each stop `compile` with one `manifest-shape` problem at its line.
@@ -171,4 +174,4 @@ Each live part that uses it gets a `deprecated-use` warning.
 
 ## Example
 
-<<< @/../packages/urn-forge/tests/fixtures/booking/domain.manifest.yaml
+<<< @/../packages/urn-forge/tests/fixtures/booking/booking.manifest.yaml

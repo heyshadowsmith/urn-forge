@@ -9,7 +9,7 @@ import { compileManifest } from '../src/compile.js';
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = it;
 
-const BOOKING = readFileSync(new URL('./fixtures/booking/domain.manifest.yaml', import.meta.url), 'utf8');
+const BOOKING = readFileSync(new URL('./fixtures/booking/booking.manifest.yaml', import.meta.url), 'utf8');
 const booking = {
   reference: 'ABCDEFGH',
   party_size: 0,
@@ -21,7 +21,7 @@ const booking = {
 
 describe('a failure', () => {
   target('has failure_message, not message, in runOperation and in check', async () => {
-    const generated = (await import('./fixtures/booking/generated/domain.generated.js')) as unknown as Record<
+    const generated = (await import('./fixtures/booking/generated/booking.generated.js')) as unknown as Record<
       string,
       (...args: unknown[]) => { failures: Record<string, unknown>[] }
     >;

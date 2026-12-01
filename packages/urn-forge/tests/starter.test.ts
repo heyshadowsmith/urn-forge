@@ -23,7 +23,7 @@ it('init writes a project that compiles, verifies with no warning, and passes it
   const init = await run(['init', '--namespace', 'acme', '--domain', 'bills']);
   expect(init.err).toEqual([]);
   expect(init.code).toBe(0);
-  expect(readFileSync(join(dir, 'domain.manifest.yaml'), 'utf8')).toContain('namespace: acme');
+  expect(readFileSync(join(dir, 'bills.manifest.yaml'), 'utf8')).toContain('namespace: acme');
   expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))).toMatchObject({ type: 'module', scripts: { compile: 'urn-forge compile' } });
 
   mkdirSync(join(dir, 'node_modules'));
@@ -31,7 +31,7 @@ it('init writes a project that compiles, verifies with no warning, and passes it
 
   const compile = await run(['compile']);
   expect(compile.err).toEqual([]);
-  expect(compile.out).toEqual(['wrote      src/generated/domain.generated.ts', 'compile passed: 1 written, 0 unchanged, 0 removed']);
+  expect(compile.out).toEqual(['wrote      src/generated/bills.generated.ts', 'compile passed: 1 written, 0 unchanged, 0 removed']);
 
   const verify = await run(['verify']);
   expect(verify.err).toEqual([]);
