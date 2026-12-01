@@ -53,6 +53,13 @@ Each of these is built from the general constructs:
 The harness checks it on each call, a scenario can break it, and gate 5 and `diff` see when it changes.
 The agent has a small set of constructs to learn, and it cannot hide a promise in a construct that the checks do not see.
 
+Write a rule as what must be true of an answer, not as the calculation of the code.
+"A jump goes up" and "a flap goes up less than a jump" are rules of the design.
+"A jump goes up at 700" is a value of the design, and the code also needs it.
+For a value of the design, give the rule a parameter, and apply the rule with the value.
+The code reads the value from `Arguments` of the generated file, so the contract and the code cannot disagree.
+A change of the value is then a change of the contract, which you review.
+
 Each part has a URN, such as `urn:acme:bookings:definition:party_size`.
 Failures, `diff` and the output of the gates use it, so a part is never confused with a part of another domain.
 A repository can hold several domains, and one config lists them.
@@ -72,6 +79,12 @@ It gives one of three results:
 | The answer | The input and the answer keep the contract. A refusal is an answer too |
 | `InputRejected` | The caller sent an input that breaks a rule. The code did not run |
 | `ContractViolation` | The code gave an answer that the contract does not permit. This is a bug in the code |
+
+In production, the shell uses the harness for each request, as the scenarios do.
+The cost is small: less than one microsecond for each call in a game that calls it at each frame.
+When the result is not the answer, the shell keeps the last correct value.
+It reports the failure, for example as an event or a log.
+Thus a bug is visible, and it does not stop the application.
 
 **What it gives you:** an agent's bug becomes a `ContractViolation` that names the rule, not a wrong value in your database.
 A scenario only gives an input and reads the answer, so the agent's scenarios are short and easy to review.

@@ -1,6 +1,7 @@
 # The CLI and the config
 
 Run `npx urn-forge <command>` in a project where URN Forge is installed.
+With pnpm, let the build script of esbuild operate, as tsx needs it: add `onlyBuiltDependencies: [esbuild]` to `pnpm-workspace.yaml`, or use `pnpm approve-builds`.
 This is the output of `npx urn-forge --help`:
 
 ```text
