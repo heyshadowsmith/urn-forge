@@ -253,7 +253,7 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | Gate | It fails when |
 | --- | --- |
 | 1. completeness | `tsc` fails over the core, or no export `satisfies DomainCore` |
-| 2. boundary | A file that imports the core calls it without `runOperation`, or a file of the core or such a file suppresses a type check |
+| 2. boundary | A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check |
 | 3. gherkin | A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist |
 | 4. drift | A generated file is not what `compile` writes now |
 | 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
@@ -299,9 +299,10 @@ The fix is the same as the `fix` of `--format json`.
 | `core-not-found` | Gate 1, or test: the file of the core does not exist | error | verify, test | Create the core file, or give --core, or core in the config, its path. |
 | `type-error` | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project | error | verify | Correct the type error at the line that the problem gives; do not suppress it. |
 | `core-not-satisfying` | Gate 1: no export of the core `satisfies DomainCore` | error | verify | Export the core as export const core = { … } satisfies DomainCore, with one function for each operation. |
-| `direct-call` | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
-| `suppressed-check` | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
-| `missing-input` | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct features in the config, or --features, to a .feature file or a folder that exists. |
+| `direct-call` | Gate 2: a file of the shell calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
+| `suppressed-check` | Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
+| `outside-shell` | Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain | error | verify | Add the file, or its folder, to shell of the domain in the config, so that gate 2 checks it, or remove the import. |
+| `missing-input` | Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct the path in shell or features of the config, or in --features, to a file or a folder that exists and has what the gate reads. |
 | `feature-syntax` | Gate 3, or test: a `.feature` file does not parse | error | verify, test | Correct the Gherkin of the feature file at the line that the message gives. |
 | `unknown-name` | Gate 3: a step names a part that the manifest does not have | error | verify | Use in the step the name of an operation, a definition, an output or a rule of the manifest, as the message says. |
 | `uncovered-operation` | Gate 3: no scenario runs an operation | error | verify | Add a scenario with When I run "<operation>" with:. |

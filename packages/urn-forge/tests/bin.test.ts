@@ -140,13 +140,15 @@ describe('the findings of the plan', () => {
     expect(r.out).toMatch(/^gate 2 {2}boundary {6}PASS {2}1 core file\(s\), 1 shell file\(s\): 0 problem\(s\)$/m);
   });
 
-  finding.D1('checks a file of the tsconfig that imports the core, also in a deeper folder', () => {
+  finding.D1('fails a file of the tsconfig that imports the core outside the shell, also in a deeper folder', () => {
     const dir = copy();
     mkdirSync(join(dir, 'app', 'screens'), { recursive: true });
     writeFileSync(join(dir, 'app', 'screens', 'seat.ts'), "import { core } from '../../core.js';\n\nexport const seated = core.seat_booking;\n");
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/error  direct-call  /);
+    expect(r.out).toMatch(
+      /app\/screens\/seat\.ts:1 {2}error {2}outside-shell {2}app\/screens\/seat\.ts imports core\.ts, and is not in the shell of its domain/,
+    );
   });
 
   finding.A1('refuses a flag of another command, with exit 2', () => {

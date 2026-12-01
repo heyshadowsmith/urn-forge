@@ -136,6 +136,8 @@ describe('several domains', () => {
     const dir = twoDomains();
     // The config is a module, so the test changes it before the first command loads it.
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './second/core.js';\n\nexport const seated = core.seat_booking;\n");
+    const config = join(dir, 'urn-forge.config.ts');
+    writeFileSync(config, readFileSync(config, 'utf8').replace("shell: ['second/features/support']", "shell: ['second/features/support', 'shell.ts']"));
     expect((await run(dir, ['compile'])).code).toBe(0);
     const { code, out } = await run(dir, ['verify', '--format', 'json']);
     expect(code).toBe(1);

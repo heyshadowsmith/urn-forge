@@ -97,24 +97,32 @@ export const CODES = {
 
   // Gate 2: the boundary.
   'direct-call': {
-    meaning: 'Gate 2: a file that imports the core calls a function of the core directly, without `runOperation`',
+    meaning: 'Gate 2: a file of the shell calls a function of the core directly, without `runOperation`',
     severity: 'error',
     commands: ['verify'],
     fix: 'Call the core through runOperation(core, operation, input), which checks the input and the answer.',
   },
   'suppressed-check': {
-    meaning: 'Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`',
+    meaning: 'Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`',
     severity: 'error',
     commands: ['verify'],
     fix: 'Remove the @ts- comment and correct the type error that it hides.',
   },
+  'outside-shell': {
+    meaning:
+      'Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain',
+    severity: 'error',
+    commands: ['verify'],
+    fix: 'Add the file, or its folder, to shell of the domain in the config, so that gate 2 checks it, or remove the import.',
+  },
 
   // Gates 2 and 3: a path that the config or a flag names for a gate.
   'missing-input': {
-    meaning: 'Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it',
+    meaning:
+      'Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it',
     severity: 'error',
     commands: ['verify', 'test'],
-    fix: 'Correct features in the config, or --features, to a .feature file or a folder that exists.',
+    fix: 'Correct the path in shell or features of the config, or in --features, to a file or a folder that exists and has what the gate reads.',
   },
 
   // Gate 3: the scenarios.

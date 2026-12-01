@@ -198,7 +198,7 @@ With several domains, the gates of each domain follow its URN, and the last line
 | Gate | It fails when | Codes |
 | --- | --- | --- |
 | 1. Completeness | `tsc` fails over the core with the tsconfig of the project, or no export of the core `satisfies DomainCore` | `type-error`, `core-not-satisfying`, `core-not-found`, `tsconfig-unreadable` |
-| 2. Boundary | A file of the tsconfig that imports the core calls a function of the core directly, or a file of the core or such a file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `tsconfig-unreadable` |
+| 2. Boundary | A file of the tsconfig imports the core and is not in the declared shell. A shell path does not exist, or has no TypeScript file. A shell file calls a function of the core directly. A file of the core or of the shell has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `outside-shell`, `missing-input`, `tsconfig-unreadable` |
 | 3. Gherkin (the scenarios) | A step names a part that the manifest does not have. A `.feature` file does not parse. No scenario runs an operation, ends with an output, reaches a variant of a union, or breaks a rule of a definition. The features path does not exist. | `unknown-name`, `feature-syntax`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule`, `missing-input` |
 | 4. Drift | A generated file is not the same as the file that `compile` writes now. A generated file is not there. A generated file is there, but `compile` does not write it now | `drift` |
 | 5. Contract | Compared with the manifest and the features at the git ref: a rule, an output or a scenario is not there, or a rule accepts more, and the version does not allow it. A new major version, a pre-release or another `0.x` version allows it; then each change is a warning | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`, `base-unreadable` |
@@ -256,9 +256,10 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `core-not-found` | error | verify, test | Gate 1, or test: the file of the core does not exist |
 | `type-error` | error | verify | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project |
 | `core-not-satisfying` | error | verify | Gate 1: no export of the core `satisfies DomainCore` |
-| `direct-call` | error | verify | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` |
-| `suppressed-check` | error | verify | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
-| `missing-input` | error | verify, test | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it |
+| `direct-call` | error | verify | Gate 2: a file of the shell calls a function of the core directly, without `runOperation` |
+| `suppressed-check` | error | verify | Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
+| `outside-shell` | error | verify | Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain |
+| `missing-input` | error | verify, test | Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it |
 | `feature-syntax` | error | verify, test | Gate 3, or test: a `.feature` file does not parse |
 | `unknown-name` | error | verify | Gate 3: a step names a part that the manifest does not have |
 | `uncovered-operation` | error | verify | Gate 3: no scenario runs an operation |

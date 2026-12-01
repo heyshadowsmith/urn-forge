@@ -2,7 +2,7 @@
  * The CLI on copies of the booking fixture: compile, then verify with each gate broken in turn.
  * The copies sit next to the fixture, so that their relative imports of src resolve.
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -29,6 +29,13 @@ async function run(dir: string, argv: string[]): Promise<{ code: number; out: st
 }
 
 const edit = (path: string, change: (text: string) => string): void => writeFileSync(path, change(readFileSync(path, 'utf8')));
+
+/** Adds paths to the shell of the copy, after its step glue. */
+const declare = (dir: string, ...paths: string[]): void => {
+  const list = JSON.stringify(['features/support', ...paths]).replaceAll('"', "'");
+  const shell = `shell: ${list}`;
+  edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace("shell: ['features/support']", () => shell));
+};
 
 describe('compile', () => {
   it('writes nothing when the files are current', async () => {
@@ -91,6 +98,7 @@ describe('verify', () => {
 
   it('gate 2: fails a shell that calls the core without the harness', async () => {
     const dir = copy();
+    declare(dir, 'shell.ts');
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
     const { code, out } = await run(dir, ['verify']);
     expect(code).toBe(1);
@@ -101,12 +109,76 @@ describe('verify', () => {
 
   it('gate 2: fails a shell that takes a function out of the core', async () => {
     const dir = copy();
+    declare(dir, 'shell.ts');
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const { seat_booking } = core;\n");
     expect(
       (await run(dir, ['verify'])).out.some((l) =>
         l.includes('shell.ts:3  error  direct-call  { seat_booking } = core takes a function of the core without the harness'),
       ),
     ).toBe(true);
+  });
+
+  describe('gate 2: the declared shell', () => {
+    interface Problem {
+      readonly code: string;
+      readonly file: string;
+      readonly line?: number;
+      readonly message: string;
+    }
+    const problems = async (dir: string): Promise<Problem[]> =>
+      (JSON.parse((await run(dir, ['verify', '--format', 'json'])).out.join('')) as { problems: Problem[] }).problems.filter(
+        (p) => p.code !== 'deprecated-use',
+      );
+
+    it('fails a file that imports the core through a file that exports it again, in each form', async () => {
+      const dir = copy();
+      writeFileSync(join(dir, 'from.ts'), "export { core } from './core.js';\n");
+      writeFileSync(join(dir, 'named.ts'), "import { core } from './core.js';\n\nexport { core as booking };\n");
+      writeFileSync(join(dir, 'value.ts'), "import { core } from './core.js';\n\nexport const booking = core;\n");
+      writeFileSync(join(dir, 'whole.ts'), "import { core } from './core.js';\n\nexport default core;\n");
+      for (const barrel of ['from', 'named', 'value', 'whole']) writeFileSync(join(dir, `use-${barrel}.ts`), `\nimport './${barrel}.js';\n`);
+      declare(dir, 'from.ts', 'named.ts', 'value.ts', 'whole.ts');
+      expect((await problems(dir)).map((p) => [p.code, p.file, p.line])).toEqual(
+        ['from', 'named', 'value', 'whole'].map((barrel) => ['outside-shell', `use-${barrel}.ts`, 2]),
+      );
+    });
+
+    it('checks a file that uses the core through a barrel, when the shell has it', async () => {
+      const dir = copy();
+      writeFileSync(join(dir, 'barrel.ts'), "export { core } from './core.js';\n");
+      writeFileSync(join(dir, 'screen.ts'), "import { core } from './barrel.js';\n\nexport const seated = core.seat_booking;\n");
+      declare(dir, 'barrel.ts', 'screen.ts');
+      expect((await problems(dir)).map((p) => [p.code, p.file, p.line])).toEqual([['direct-call', 'screen.ts', 3]]);
+    });
+
+    it('checks a shell file that the tsconfig does not include', async () => {
+      const dir = copy();
+      // The include of a tsconfig skips a folder whose name starts with a dot.
+      mkdirSync(join(dir, '.out'));
+      writeFileSync(join(dir, '.out', 'shell.ts'), "import { core } from '../core.js';\n\nexport const seated = core.seat_booking;\n");
+      declare(dir, '.out/shell.ts');
+      expect((await problems(dir)).map((p) => [p.code, p.file])).toEqual([['direct-call', '.out/shell.ts']]);
+    });
+
+    it('fails a shell path that does not exist, or has no TypeScript file', async () => {
+      const dir = copy();
+      mkdirSync(join(dir, 'empty'));
+      declare(dir, 'nope', 'empty');
+      expect((await problems(dir)).map((p) => [p.code, p.file, p.message])).toEqual([
+        ['missing-input', 'nope', 'the shell path does not exist, so gate 2 would check no file of it'],
+        ['missing-input', 'empty', 'the shell path has no TypeScript file, so gate 2 would check no file of it'],
+      ]);
+    });
+
+    it('does not count a file that imports only a file of the core, such as its constants, as a shell file', async () => {
+      const dir = copy();
+      writeFileSync(join(dir, 'limits.ts'), 'export const MOST = 12;\n');
+      edit(join(dir, 'core.ts'), (t) => `${t}\nexport { MOST } from './limits.js';\n`);
+      writeFileSync(join(dir, 'screen.ts'), "import { MOST } from './limits.js';\n\nexport const most = MOST;\n");
+      const { code, out } = await run(dir, ['verify']);
+      expect(code).toBe(0);
+      expect(out).toContain('gate 2  boundary      PASS  2 core file(s), 1 shell file(s): 0 problem(s)');
+    });
   });
 
   it('counts the warnings of the manifest', async () => {

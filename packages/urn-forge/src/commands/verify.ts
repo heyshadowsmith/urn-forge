@@ -4,7 +4,7 @@ import { generatedFileName } from '../compile.js';
 import { gitTree } from '../git.js';
 import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project, stopped } from '../project.js';
-import type { Project } from '../project-paths.js';
+import type { DomainProject, Project } from '../project-paths.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
 import { completenessGate, coreProgram, type SourceFiles } from '../verify/completeness.js';
@@ -28,6 +28,9 @@ function declaresShell(io: CliIo, report: Report, p: Project): boolean {
   });
   return false;
 }
+
+/** The declared shell of a domain, which declaresShell has checked. */
+const shellOf = (d: DomainProject): readonly string[] => d.shellPaths ?? [];
 
 export async function verifyCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { values, positionals } = parseOptions('verify', argv);
@@ -57,7 +60,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     const featureFiles = found.files;
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      boundaryGate(coreOptions, typeof program === 'string' ? program : program.program),
+      boundaryGate({ ...coreOptions, shell: shellOf(d) }, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       driftGate(d.outDir, await readGenerated(d.outDir, result.files), result.files, show),
     ];
