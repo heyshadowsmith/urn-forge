@@ -100,6 +100,7 @@ describe('the output of verify', () => {
     await golden('verify-pass', await both(copy(), ['verify']));
   });
 
+  // Eight runs of verify, two for each of four projects: under coverage in CI it takes up to the default limit.
   it('each gate that fails', async () => {
     const gate1 = copy();
     edit(join(gate1, 'core.ts'), (t) => t.replace('} satisfies DomainCore;', '};'));
@@ -114,7 +115,7 @@ describe('the output of verify', () => {
     let text = '';
     for (const dir of [gate1, gate2, gate3, gate4]) text += `${await both(dir, ['verify'])}\n`;
     await golden('verify-gates', text);
-  });
+  }, 60_000);
 
   it('a config, a manifest and an input that cannot be used', async () => {
     const dir = copy();
