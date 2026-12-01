@@ -3,5 +3,6 @@ import { defineConfig } from 'urn-forge/config';
 
 export default defineConfig({
   tsconfig: '../tsconfig.json',
-  domains: [{ out: 'generated', core: 'core.ts' }],
+  // urn-forge runs its own decisions through this harness: src/self.ts is the shell of self/.
+  domains: [{ out: 'generated', core: 'core.ts', shell: ['../src/self.ts'] }],
 });

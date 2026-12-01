@@ -183,6 +183,35 @@ describe('the command line', () => {
     ]);
   });
 
+  it('needs the shell of each domain, and the domains of a config', async () => {
+    const problems = async (config: string): Promise<string[]> => {
+      const dir = copy();
+      writeFileSync(join(dir, 'urn-forge.config.ts'), `import { defineConfig } from '../../../src/config.js';\n\nexport default ${config};\n`);
+      const { code, out } = await run(dir, ['compile', '--format', 'json']);
+      expect(code).toBe(1);
+      return (JSON.parse(out.join('')) as { problems: { message: string }[] }).problems.map((p) => p.message);
+    };
+    expect(await problems("{ domains: [{ out: 'generated', core: 'core.ts' }] }")).toEqual([
+      'config.domains[0].shell is necessary: the files and the folders that call the core, or [] when no file calls it',
+    ]);
+    expect(await problems("{ domains: [{ out: 'generated', shell: 'features' }] }")).toEqual(['config.domains[0].shell must be a list of paths']);
+    expect(await problems("{ domains: [{ out: 'generated', shell: [''] }] }")).toEqual(['config.domains[0].shell must be a list of paths']);
+    expect(await problems("{ tsconfig: 'tsconfig.json' }")).toEqual([
+      'config.domains is necessary: list each domain with its shell, for example domains: [{ shell: [] }]',
+    ]);
+  });
+
+  it('runs verify only with a config, as gate 2 checks the declared shell; compile needs none', async () => {
+    const dir = copy();
+    rmSync(join(dir, 'urn-forge.config.ts'));
+    expect((await run(dir, ['compile', '--out', 'generated'])).code).toBe(0);
+    expect((await run(dir, ['verify', '--out', 'generated', '--core', 'core.ts'])).out).toEqual([
+      'urn-forge.config.ts  error  config-invalid  verify needs urn-forge.config.ts, with the shell of each domain: export default defineConfig({ domains: [{ shell: [] }] })',
+      '  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
+      'verify failed: the config is not valid',
+    ]);
+  });
+
   it('names an unknown command in one line, with exit code 2', async () => {
     const { code, err } = await run(copy(), ['build']);
     expect(code).toBe(2);

@@ -50,7 +50,7 @@ function twoDomains(config?: string): string {
   edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
   for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
   const domain = (name: string): string =>
-    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features', shell: ['${name}/features/support'] }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
     config ??

@@ -108,7 +108,7 @@ describe('compile after a write that fails', () => {
     writeFileSync(join(dir, 'second', 'second.manifest.yaml'), MANIFEST.replace('domain: booking', 'domain: second'));
     writeFileSync(join(dir, 'blocker'), 'a file where a folder would be');
     const domain = (name: string, out: string): string =>
-      `{ manifest: '${name}/${name}.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features' }`;
+      `{ manifest: '${name}/${name}.manifest.yaml', out: '${out}', core: '${name}/core.ts', features: '${name}/features', shell: ['${name}/features/support'] }`;
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
       `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking', 'booking/generated')}, ${domain('second', 'blocker/generated')}],\n});\n`,

@@ -4,11 +4,11 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { compileManifest, generate, manifestFileName, type Compiled } from './compile.js';
-import { CONFIG_FILE, loadConfig, type UrnForgeConfig } from './config.js';
+import { CONFIG_FILE, loadConfig } from './config.js';
 import { UsageError } from './options.js';
 import { display, showDiagnostics, unreadable, type CliIo, type Report } from './report.js';
 import { domainUrn } from './urn.js';
-import { resolveProject, type DomainProject, type Project } from './project-paths.js';
+import { resolveProject, type DomainProject, type Project, type ProjectConfig } from './project-paths.js';
 export type { Project } from './project-paths.js';
 
 /**
@@ -29,7 +29,8 @@ function samePath(path: string): string {
 
 export async function project(io: CliIo, report: Report, values: Record<string, string | undefined>): Promise<Project | undefined> {
   const configPath = values['config'] !== undefined ? resolve(io.cwd, values['config']) : join(io.cwd, CONFIG_FILE);
-  let config: UrnForgeConfig = {};
+  // With no config, one domain at the default paths: enough for compile and test, which need no shell.
+  let config: ProjectConfig = {};
   if (values['config'] !== undefined || existsSync(configPath)) {
     try {
       readFileSync(configPath);

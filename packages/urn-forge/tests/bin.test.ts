@@ -111,7 +111,7 @@ describe('the binary', () => {
 });
 
 describe('the findings of the plan', () => {
-  finding.D1('refuses a config with shell, which gate 2 no longer reads, and says why', () => {
+  finding.D1('refuses a config with shell at its top, as the shell is of each domain, and says why', () => {
     const dir = copy();
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
@@ -119,7 +119,7 @@ describe('the findings of the plan', () => {
     );
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/config-invalid {2}config\.shell is removed: gate 2 checks each file of the tsconfig that imports a core; remove the option/);
+    expect(r.out).toMatch(/config-invalid {2}config\.shell moved into domains: write domains: \[\{ shell: … \}\]/);
   });
 
   finding.D1('fails verify when the features path does not exist, or is not a .feature file', () => {
@@ -194,7 +194,7 @@ describe('the findings of the plan', () => {
     symlinkSync('gen', join(dir, 'genlink'));
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'booking.manifest.yaml', out: 'gen', core: 'core.ts' }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2' }] });\n",
+      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'booking.manifest.yaml', out: 'gen', core: 'core.ts', shell: [] }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2', shell: [] }] });\n",
     );
     const r = bin(dir, ['compile']);
     expect(r.code).toBe(1);

@@ -45,7 +45,7 @@ describe('gate 2 through a symlink', () => {
     const dir = copy();
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      `import { defineConfig } from '${join(SRC, 'config.js')}';\n\nexport default defineConfig({\n  domains: [{ out: 'generated', core: 'core.ts' }],\n});\n`,
+      `import { defineConfig } from '${join(SRC, 'config.js')}';\n\nexport default defineConfig({\n  domains: [{ out: 'generated', core: 'core.ts', shell: ['features/support'] }],\n});\n`,
     );
     // A tsconfig of the project, which extends the package's by its absolute path, so that it reads the same through the link.
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: TSCONFIG, include: ['**/*.ts'] }));
