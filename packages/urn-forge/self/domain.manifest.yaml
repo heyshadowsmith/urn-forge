@@ -9,7 +9,7 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
-  version: 0.3.0
+  version: 0.4.0
 
 definitions:
   # 1. The vocabulary
@@ -1646,20 +1646,20 @@ operations:
                 commands: [verify]
                 fix: Export the core as export const core = { … } satisfies DomainCore, with one function for each operation.
               direct-call:
-                meaning: "Gate 2: a shell file calls a function of the core directly, without `runOperation`"
+                meaning: "Gate 2: a file that imports the core calls a function of the core directly, without `runOperation`"
                 severity: error
                 commands: [verify]
                 fix: Call the core through runOperation(core, operation, input), which checks the input and the answer.
               suppressed-check:
-                meaning: "Gate 2: a core or shell file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`"
+                meaning: "Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`"
                 severity: error
                 commands: [verify]
                 fix: Remove the @ts- comment and correct the type error that it hides.
               missing-input:
-                meaning: "Gate 2, gate 3 or test: a shell path or a features path does not exist, or the features path is a file that is not a `.feature` file, so the command would check nothing of it"
+                meaning: "Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it"
                 severity: error
                 commands: [verify, test]
-                fix: Correct the path in shell or features of the config, or in --features, to a file or a folder that exists.
+                fix: Correct features in the config, or --features, to a .feature file or a folder that exists.
               feature-syntax:
                 meaning: "Gate 3, or test: a `.feature` file does not parse"
                 severity: error
@@ -1906,8 +1906,8 @@ operations:
             gate_codes: [type-error, core-not-satisfying, core-not-found, tsconfig-unreadable]
           "2":
             gate_name: boundary
-            gate_check: "The shell calls the core without `runOperation`, a file suppresses a type check, or a shell path does not exist"
-            gate_codes: [direct-call, suppressed-check, tsconfig-unreadable, missing-input]
+            gate_check: "A file that imports the core calls it without `runOperation`, or a file of the core or such a file suppresses a type check"
+            gate_codes: [direct-call, suppressed-check, tsconfig-unreadable]
           "3":
             gate_name: gherkin
             gate_check: "A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist"

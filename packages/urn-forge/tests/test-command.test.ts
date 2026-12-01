@@ -40,8 +40,10 @@ function twoDomains(): string {
     `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     path.join(dir, 'urn-forge.config.ts'),
-    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
+  // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+  writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
   return dir;
 }
 

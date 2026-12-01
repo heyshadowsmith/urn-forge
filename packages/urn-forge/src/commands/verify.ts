@@ -44,7 +44,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     const featureFiles = found.files;
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      boundaryGate({ ...coreOptions, shell: p.shell }, typeof program === 'string' ? program : program.program),
+      boundaryGate(coreOptions, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       driftGate(d.outDir, await readGenerated(d.outDir, result.files), result.files, show),
     ];

@@ -56,10 +56,16 @@ function twoDomains(): string {
     `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
-    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  shell: ['shell.ts'],\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+    `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
-  // One shell file of both domains, with a suppressed check that the gate 2 of each domain finds: it is shown once.
-  writeFileSync(join(dir, 'shell.ts'), "// @ts-nocheck\nimport { core } from './booking/core.js';\n\nexport const seated = core.seat_booking;\n");
+  // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
+  // One shell file of both domains, as it imports both cores, with a suppressed check that the gate 2 of each
+  // domain finds: it is shown once.
+  writeFileSync(
+    join(dir, 'shell.ts'),
+    "// @ts-nocheck\nimport { core } from './booking/core.js';\nimport { core as second } from './second/core.js';\n\nexport const seated = [core.seat_booking, second];\n",
+  );
   return dir;
 }
 
@@ -97,7 +103,6 @@ describe('the output of verify', () => {
     edit(join(gate1, 'core.ts'), (t) => t.replace('} satisfies DomainCore;', '};'));
     const gate2 = copy();
     writeFileSync(join(gate2, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
-    edit(join(gate2, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     const gate3 = copy();
     edit(join(gate3, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maxLength .*\n/m, ''));
     const gate4 = copy();

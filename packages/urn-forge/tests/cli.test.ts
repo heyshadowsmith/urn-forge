@@ -92,7 +92,6 @@ describe('verify', () => {
   it('gate 2: fails a shell that calls the core without the harness', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     const { code, out } = await run(dir, ['verify']);
     expect(code).toBe(1);
     expect(out).toContain(
@@ -103,7 +102,6 @@ describe('verify', () => {
   it('gate 2: fails a shell that takes a function out of the core', async () => {
     const dir = copy();
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const { seat_booking } = core;\n");
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     expect(
       (await run(dir, ['verify'])).out.some((l) =>
         l.includes('shell.ts:3  error  direct-call  { seat_booking } = core takes a function of the core without the harness'),
@@ -179,7 +177,7 @@ describe('the command line', () => {
     const dir = copy();
     edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', '  plugins: [],\n  domains:'));
     expect((await run(dir, ['compile'])).out).toEqual([
-      'urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, shell, domains',
+      'urn-forge.config.ts  error  config-invalid  config.plugins is not an option; the options are tsconfig, domains',
       '  fix: Correct the config at the error that the message names: it must load, and use only the options of defineConfig, with their types.',
       'compile failed: the config is not valid',
     ]);

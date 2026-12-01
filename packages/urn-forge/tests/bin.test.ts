@@ -111,15 +111,15 @@ describe('the binary', () => {
 });
 
 describe('the findings of the plan', () => {
-  finding.D1('fails verify when a shell path does not exist', () => {
+  finding.D1('refuses a config with shell, which gate 2 no longer reads, and says why', () => {
     const dir = copy();
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"),
+      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['shell.ts'],\n  domains:"),
     );
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/missing-input/);
+    expect(r.out).toMatch(/config-invalid {2}config\.shell is removed: gate 2 checks each file of the tsconfig that imports a core; remove the option/);
   });
 
   finding.D1('fails verify when the features path does not exist, or is not a .feature file', () => {
@@ -132,16 +132,18 @@ describe('the findings of the plan', () => {
     expect(notFeature.out).toMatch(/error  missing-input  the features path is a file, and not a \.feature file/);
   });
 
-  finding.D1('follows a symlinked shell folder, so gate 2 checks its files', () => {
+  it('does not check a file that imports no core, as it cannot call one', () => {
     const dir = copy();
-    mkdirSync(join(dir, 'real-shell'));
-    writeFileSync(join(dir, 'real-shell', 'shell.ts'), "import { core } from '../core.js';\n\nexport const seated = core.seat_booking;\n");
-    mkdirSync(join(dir, 'outer'));
-    symlinkSync('../real-shell', join(dir, 'outer', 'inner'));
-    writeFileSync(
-      join(dir, 'urn-forge.config.ts'),
-      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['outer'],\n  domains:"),
-    );
+    writeFileSync(join(dir, 'tool.ts'), '// @ts-nocheck\nexport const value = 1;\n');
+    const r = bin(dir, ['verify']);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/^gate 2 {2}boundary {6}PASS {2}1 core file\(s\), 1 shell file\(s\): 0 problem\(s\)$/m);
+  });
+
+  finding.D1('checks a file of the tsconfig that imports the core, also in a deeper folder', () => {
+    const dir = copy();
+    mkdirSync(join(dir, 'app', 'screens'), { recursive: true });
+    writeFileSync(join(dir, 'app', 'screens', 'seat.ts'), "import { core } from '../../core.js';\n\nexport const seated = core.seat_booking;\n");
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
     expect(r.out).toMatch(/error  direct-call  /);
@@ -273,10 +275,7 @@ describe('the findings of the plan of ergonomics', () => {
     const compile = bin(dir, ['compile']);
     expect([compile.code, compile.err]).toEqual([0, '']);
     expect(compile.out).toMatch(/warning  deprecated-use/);
-    writeFileSync(
-      join(dir, 'urn-forge.config.ts'),
-      readFileSync(join(dir, 'urn-forge.config.ts'), 'utf8').replace('  domains:', "  shell: ['no-such-shell.ts'],\n  domains:"),
-    );
+    writeFileSync(join(dir, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
     const verify = bin(dir, ['verify']);
     expect([verify.code, verify.err]).toEqual([1, '']);
     expect(verify.out).toMatch(/^verify failed: gate 2$/m);

@@ -52,8 +52,10 @@ function twoDomains(config?: string): string {
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
     config ??
-      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
   );
+  // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
   return dir;
 }
 
@@ -131,7 +133,6 @@ describe('several domains', () => {
   it('check the shared shell against the core of each domain', async () => {
     const dir = twoDomains();
     // The config is a module, so the test changes it before the first command loads it.
-    edit(join(dir, 'urn-forge.config.ts'), (t) => t.replace('  domains:', "  shell: ['shell.ts'],\n  domains:"));
     writeFileSync(join(dir, 'shell.ts'), "import { core } from './second/core.js';\n\nexport const seated = core.seat_booking;\n");
     expect((await run(dir, ['compile'])).code).toBe(0);
     const { code, out } = await run(dir, ['verify', '--format', 'json']);

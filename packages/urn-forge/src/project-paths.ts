@@ -17,7 +17,6 @@ export interface Project {
   readonly configPath: string;
   readonly base: string;
   readonly tsconfigPath: string;
-  readonly shell: readonly string[];
   readonly domains: readonly DomainProject[];
 }
 
@@ -78,7 +77,6 @@ export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: 
       configPath: at.configPath,
       base,
       tsconfigPath: path(flags.tsconfig, config.tsconfig, 'tsconfig.json'),
-      shell: (config.shell ?? []).map((s) => resolve(base, s)),
       domains: resolved,
     },
   };

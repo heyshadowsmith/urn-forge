@@ -2,7 +2,7 @@
  * `urn-forge.config.ts`: the paths of a project, and its options.
  *
  *   import { defineConfig } from 'urn-forge/config';
- *   export default defineConfig({ shell: ['src/shell'] });
+ *   export default defineConfig({ tsconfig: 'tsconfig.app.json' });
  *   export default defineConfig({ domains: [{ manifest: 'billing/domain.manifest.yaml', out: 'billing/generated', … }] });
  *
  * Paths are relative to the config file. Flags on the command line override the config.
@@ -24,8 +24,6 @@ export interface DomainConfig {
 export interface UrnForgeConfig {
   /** verify: the tsconfig of gate 1, for each domain. Default: `tsconfig.json`. */
   readonly tsconfig?: string;
-  /** verify: the files and directories of the shell, which gate 2 checks against the core of each domain. Default: none. */
-  readonly shell?: readonly string[];
   /** The domains of the project. Default: one domain at the default paths. */
   readonly domains?: readonly DomainConfig[];
 }
@@ -37,12 +35,13 @@ export function defineConfig(config: UrnForgeConfig): UrnForgeConfig {
 
 export const CONFIG_FILE = 'urn-forge.config.ts';
 
-const KEYS = ['tsconfig', 'shell', 'domains'];
+const KEYS = ['tsconfig', 'domains'];
 const DOMAIN_KEYS = ['manifest', 'out', 'core', 'features'];
 
 /** Options that urn-forge no longer has, or that moved, with what to do. */
 const REMOVED: Readonly<Record<string, string>> = {
   coverage: 'config.coverage is removed: a gap in the scenarios is always an error; remove the option',
+  shell: 'config.shell is removed: gate 2 checks each file of the tsconfig that imports a core; remove the option',
   ...Object.fromEntries(DOMAIN_KEYS.map((key) => [key, `config.${key} moved into domains: write domains: [{ ${key}: … }]`])),
 };
 
@@ -51,7 +50,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value !== '';
-const isTexts = (value: unknown): boolean => Array.isArray(value) && value.every(isText);
 
 /** The problems of a config, as messages. */
 export function configProblems(config: unknown): string[] {
@@ -64,7 +62,6 @@ export function configProblems(config: unknown): string[] {
     else if (!KEYS.includes(key)) problems.push(`config.${key} is not an option; the options are ${KEYS.join(', ')}`);
   }
   if (config['tsconfig'] !== undefined && !isText(config['tsconfig'])) problems.push('config.tsconfig must be a path');
-  if (config['shell'] !== undefined && !isTexts(config['shell'])) problems.push('config.shell must be a list of paths');
   const domains = config['domains'];
   if (domains !== undefined) {
     if (!Array.isArray(domains) || domains.length === 0) problems.push('config.domains must be a list of one or more domains');

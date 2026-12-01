@@ -198,6 +198,7 @@ describe('gate 5', () => {
       for (const entry of readdirSync(root)) if (entry !== 'project') rmSync(join(root, entry), { recursive: true });
       // One folder deeper: the tsconfig and the imports of src are one more ../ away.
       edit(join(dir, 'urn-forge.config.ts'), (t) => t.replaceAll('../../../', '../../../../'));
+      edit(join(dir, 'tsconfig.json'), (t) => t.replaceAll('../../../', '../../../../'));
     }
     const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
     git('init', '-q', '-b', 'main');

@@ -93,8 +93,10 @@ describe('the cache of gate 1', () => {
       `{ manifest: '${name}/domain.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  tsconfig: '../../../tsconfig.json',\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
+      `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
     );
+    // The project's own tsconfig: the package's settings, and the files of this folder, which gate 2 reads for its shell.
+    writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.json', include: ['**/*.ts'] }));
     mkdirSync(join(dir, 'node_modules'));
     await main(['compile'], { cwd: dir, stdout: () => {}, stderr: () => {} });
     expect((await verify(dir)).code).toBe(0);
