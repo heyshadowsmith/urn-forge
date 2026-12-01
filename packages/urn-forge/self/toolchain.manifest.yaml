@@ -9,7 +9,8 @@
 manifest:
   namespace: urn-forge
   domain: toolchain
-  version: 0.4.0
+  description: The decisions of urn-forge that a user sees, and its vocabulary, checked against the code of urn-forge
+  version: 0.5.0
 
 definitions:
   # 1. The vocabulary
@@ -21,7 +22,7 @@ definitions:
     description: A code of a problem that urn-forge reports. A tool or an agent acts on the code, not on the message. The meaning, the severity, the commands and the fix of each code are the argument of is_the_code, in the operation fix_of; the codes of each gate are the argument of reports_its_codes, in the operation judge_gate.
     type: string
     rules:
-      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
+      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, outside-shell, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
 
   fix:
     description: What to do about each case of a code, in one sentence
@@ -589,10 +590,11 @@ definitions:
     properties:
       - namespace: namespace_name
       - domain: domain_name
+      - description
       - version
       - compatibility
     rules:
-      - required: [namespace, domain, version]
+      - required: [namespace, domain, description, version]
 
   compatibility:
     description: What the callers of the domain do with a part that they do not know
@@ -1651,20 +1653,25 @@ operations:
                 commands: [verify]
                 fix: Export the core as export const core = { … } satisfies DomainCore, with one function for each operation.
               direct-call:
-                meaning: "Gate 2: a file that imports the core calls a function of the core directly, without `runOperation`"
+                meaning: "Gate 2: a file of the shell calls a function of the core directly, without `runOperation`"
                 severity: error
                 commands: [verify]
                 fix: Call the core through runOperation(core, operation, input), which checks the input and the answer.
               suppressed-check:
-                meaning: "Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`"
+                meaning: "Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`"
                 severity: error
                 commands: [verify]
                 fix: Remove the @ts- comment and correct the type error that it hides.
+              outside-shell:
+                meaning: "Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain"
+                severity: error
+                commands: [verify]
+                fix: Add the file, or its folder, to shell of the domain in the config, so that gate 2 checks it, or remove the import.
               missing-input:
-                meaning: "Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it"
+                meaning: "Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it"
                 severity: error
                 commands: [verify, test]
-                fix: Correct features in the config, or --features, to a .feature file or a folder that exists.
+                fix: Correct the path in shell or features of the config, or in --features, to a file or a folder that exists and has what the gate reads.
               feature-syntax:
                 meaning: "Gate 3, or test: a `.feature` file does not parse"
                 severity: error
@@ -1911,8 +1918,8 @@ operations:
             gate_codes: [type-error, core-not-satisfying, core-not-found, tsconfig-unreadable]
           "2":
             gate_name: boundary
-            gate_check: "A file that imports the core calls it without `runOperation`, or a file of the core or such a file suppresses a type check"
-            gate_codes: [direct-call, suppressed-check, tsconfig-unreadable]
+            gate_check: "A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check"
+            gate_codes: [direct-call, suppressed-check, outside-shell, missing-input, tsconfig-unreadable]
           "3":
             gate_name: gherkin
             gate_check: "A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist"

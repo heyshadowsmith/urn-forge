@@ -32,17 +32,32 @@ describe('resolveProject', () => {
 
   it('takes a path of the config relative to the config, and a flag relative to the working directory', () => {
     const r = resolveProject(
-      { tsconfig: 'ts.json', domains: [{ manifest: 'm.yaml', core: 'core.ts' }] },
+      { tsconfig: 'ts.json', domains: [{ manifest: 'm.yaml', core: 'core.ts', shell: ['src/routes', 'main.ts'] }] },
       { manifest: 'other.yaml', tsconfig: 'flag.json' },
       at,
     );
     if (!r.ok) throw new Error('not ok');
-    expect(r.project.domains[0]).toMatchObject({ manifestPath: '/work/other.yaml', corePath: '/work/app/core.ts' });
+    expect(r.project.domains[0]).toMatchObject({
+      manifestPath: '/work/other.yaml',
+      corePath: '/work/app/core.ts',
+      shellPaths: ['/work/app/src/routes', '/work/app/main.ts'],
+    });
     expect(r.project.tsconfigPath).toBe('/work/flag.json');
   });
 
   it('refuses a flag of one domain with several domains, as a usage error', () => {
-    expect(resolveProject({ domains: [{ manifest: 'a.yaml' }, { manifest: 'b.yaml' }] }, { out: 'gen' }, at)).toEqual({
+    expect(
+      resolveProject(
+        {
+          domains: [
+            { manifest: 'a.yaml', shell: [] },
+            { manifest: 'b.yaml', shell: [] },
+          ],
+        },
+        { out: 'gen' },
+        at,
+      ),
+    ).toEqual({
       ok: false,
       usage: '--out names the path of one domain, and the config has 2 domains: change the config',
     });
@@ -52,8 +67,8 @@ describe('resolveProject', () => {
     const r = resolveProject(
       {
         domains: [
-          { manifest: 'A.yaml', out: 'gen', features: 'f1' },
-          { manifest: 'a.yaml', out: 'gen', features: 'f2' },
+          { manifest: 'A.yaml', out: 'gen', features: 'f1', shell: [] },
+          { manifest: 'a.yaml', out: 'gen', features: 'f2', shell: [] },
         ],
       },
       {},

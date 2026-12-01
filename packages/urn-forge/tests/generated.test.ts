@@ -152,7 +152,7 @@ describe('runOperation', () => {
 });
 
 describe('arguments', () => {
-  const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  version: 0.1.0\n';
+  const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: 0.1.0\n';
   it('break no rule of their parameter: a count of 0 or more', () => {
     const { diagnostics } = compileManifest(HEADER + 'definitions:\n  sku:\n    description: A SKU\n    type: string\n    rules:\n      - maxLength: -1\n');
     expect(diagnostics.map((d) => `${d.code} ${d.path.join('.')}: ${d.message}`)).toEqual([

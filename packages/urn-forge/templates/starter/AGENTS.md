@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
 This project keeps each domain in a contract, `<domain>.manifest.yaml`, with urn-forge.
-`urn-forge.config.ts` lists the domains: with no `domains`, the project has one domain, the `*.manifest.yaml` of its folder.
+`urn-forge.config.ts` lists the domains, and the shell of each one: the files that call its core.
 The reference of urn-forge is `node_modules/urn-forge/AGENTS.md`: the manifest, the rule language, the steps and each code with its fix.
 Read it before you change the contract.
 
@@ -25,6 +25,7 @@ Change the manifest, and run `npm run compile`.
 - Do not add `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`.
 Correct the type error.
 - Call the core only through `runOperation(core, operation, input)`.
+- Add each file that imports the core, or its generated file, to `shell` of its domain in `urn-forge.config.ts`.
 - Keep the business logic in `src/core.ts`.
 The manifest says what must be true; the core decides.
 - Do not remove or weaken a rule, an output or a scenario to make a check pass.
@@ -36,6 +37,7 @@ Do not continue on your own when:
 
 - the only way to make a check pass is to remove or weaken a rule, an output or a scenario;
 - the change needs a new `version` in the manifest;
+- the change adds a file to the shell of a domain, and the request did not name that file;
 - a rule of the request cannot be written in the rule language of urn-forge.
 
 Say what you found, what you propose, and what the person must decide.

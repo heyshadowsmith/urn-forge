@@ -111,7 +111,7 @@ describe('the binary', () => {
 });
 
 describe('the findings of the plan', () => {
-  finding.D1('refuses a config with shell, which gate 2 no longer reads, and says why', () => {
+  finding.D1('refuses a config with shell at its top, as the shell is of each domain, and says why', () => {
     const dir = copy();
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
@@ -119,7 +119,7 @@ describe('the findings of the plan', () => {
     );
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/config-invalid {2}config\.shell is removed: gate 2 checks each file of the tsconfig that imports a core; remove the option/);
+    expect(r.out).toMatch(/config-invalid {2}config\.shell moved into domains: write domains: \[\{ shell: … \}\]/);
   });
 
   finding.D1('fails verify when the features path does not exist, or is not a .feature file', () => {
@@ -140,13 +140,15 @@ describe('the findings of the plan', () => {
     expect(r.out).toMatch(/^gate 2 {2}boundary {6}PASS {2}1 core file\(s\), 1 shell file\(s\): 0 problem\(s\)$/m);
   });
 
-  finding.D1('checks a file of the tsconfig that imports the core, also in a deeper folder', () => {
+  finding.D1('fails a file of the tsconfig that imports the core outside the shell, also in a deeper folder', () => {
     const dir = copy();
     mkdirSync(join(dir, 'app', 'screens'), { recursive: true });
     writeFileSync(join(dir, 'app', 'screens', 'seat.ts'), "import { core } from '../../core.js';\n\nexport const seated = core.seat_booking;\n");
     const r = bin(dir, ['verify']);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/error  direct-call  /);
+    expect(r.out).toMatch(
+      /app\/screens\/seat\.ts:1 {2}error {2}outside-shell {2}app\/screens\/seat\.ts imports core\.ts, and is not in the shell of its domain/,
+    );
   });
 
   finding.A1('refuses a flag of another command, with exit 2', () => {
@@ -194,7 +196,7 @@ describe('the findings of the plan', () => {
     symlinkSync('gen', join(dir, 'genlink'));
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
-      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'booking.manifest.yaml', out: 'gen', core: 'core.ts' }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2' }] });\n",
+      "import { defineConfig } from 'urn-forge/config';\nexport default defineConfig({ domains: [{ manifest: 'booking.manifest.yaml', out: 'gen', core: 'core.ts', shell: [] }, { manifest: 'second.manifest.yaml', out: 'genlink', core: 'core.ts', features: 'features2', shell: [] }] });\n",
     );
     const r = bin(dir, ['compile']);
     expect(r.code).toBe(1);

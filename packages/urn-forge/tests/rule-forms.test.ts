@@ -10,7 +10,7 @@ import { generatedFile } from '../src/generate/code.js';
 
 /** A manifest whose object `subject` keeps one rule, `the_rule`. */
 function manifest(rule: string): string {
-  return `manifest: {namespace: test, domain: forms, version: 0.1.0}
+  return `manifest: {namespace: test, domain: forms, description: A domain of a test, version: 0.1.0}
 definitions:
   key: {description: A key, type: string}
   word: {description: A word, type: string}

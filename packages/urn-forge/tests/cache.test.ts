@@ -92,7 +92,7 @@ describe('the cache of gate 1', () => {
     edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
     for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
     const domain = (name: string): string =>
-      `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+      `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features', shell: ['${name}/features/support'] }`;
     writeFileSync(
       join(dir, 'urn-forge.config.ts'),
       `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,

@@ -34,6 +34,9 @@ Correct the type error.
 - Call a function of the core directly from the shell (`core.x(…)`, `const { x } = core`).
 Gate 2 fails.
 Call `runOperation(core, 'x', input)`.
+- Import the core or its generated file in a file that is not in the shell of the domain.
+Gate 2 fails with `outside-shell`.
+Add the file, or its folder, to `shell` of the domain in the config, which a person reviews.
 - Remove or weaken a rule, an output or a scenario to make a check pass.
 Gate 5 (`verify --base <ref>`) fails.
 Correct the core or the scenario.
@@ -53,6 +56,7 @@ Each definition, rule and operation has a `description`. `deprecated: true` mark
 manifest:
   namespace: acme            # required; a URN namespace: lowercase letters, digits and hyphens
   domain: bookings           # required
+  description: The bookings of a restaurant  # required; what the domain is for, in the generated file too
   version: 0.1.0             # required; semver, read by diff and gate 5
   compatibility:             # optional
     callers: ignore-unknown  # callers ignore a property or an output they do not know
@@ -222,7 +226,7 @@ A gap in the scenarios is always an error: there is no option for it.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `domains` | one domain at the default paths | The domains of the project, each with the options below |
+| `domains` | necessary | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
@@ -230,6 +234,16 @@ A gap in the scenarios is always an error: there is no option for it.
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core |
 | `features` | `features` | The folder of the `.feature` files |
+| `shell` | necessary | The files and the folders that can import the core and its generated file. `[]` when no file uses the core |
+
+`verify` needs the config, as gate 2 checks the shell of each domain.
+`compile` and `test` run with no config, with one domain at the default paths.
+
+Gate 2 checks each file of the shell, also a file that the tsconfig does not include.
+A file of the tsconfig that imports the core or the generated file, and is not in the shell, fails with `outside-shell`.
+An import through a file that exports the core again is an import of the core.
+A file that imports only a file that the core imports, for example a file of constants, is not a shell file.
+Thus each file that can use the core is in the config, and a change of the shell is a change of the config.
 
 With several domains, `compile`, `verify` and `test` handle each one in one run, and start each with its URN.
 Each domain has its own `features` folder.
@@ -253,7 +267,7 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | Gate | It fails when |
 | --- | --- |
 | 1. completeness | `tsc` fails over the core, or no export `satisfies DomainCore` |
-| 2. boundary | A file that imports the core calls it without `runOperation`, or a file of the core or such a file suppresses a type check |
+| 2. boundary | A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check |
 | 3. gherkin | A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist |
 | 4. drift | A generated file is not what `compile` writes now |
 | 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
@@ -299,9 +313,10 @@ The fix is the same as the `fix` of `--format json`.
 | `core-not-found` | Gate 1, or test: the file of the core does not exist | error | verify, test | Create the core file, or give --core, or core in the config, its path. |
 | `type-error` | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project | error | verify | Correct the type error at the line that the problem gives; do not suppress it. |
 | `core-not-satisfying` | Gate 1: no export of the core `satisfies DomainCore` | error | verify | Export the core as export const core = { … } satisfies DomainCore, with one function for each operation. |
-| `direct-call` | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
-| `suppressed-check` | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
-| `missing-input` | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct features in the config, or --features, to a .feature file or a folder that exists. |
+| `direct-call` | Gate 2: a file of the shell calls a function of the core directly, without `runOperation` | error | verify | Call the core through runOperation(core, operation, input), which checks the input and the answer. |
+| `suppressed-check` | Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | error | verify | Remove the @ts- comment and correct the type error that it hides. |
+| `outside-shell` | Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain | error | verify | Add the file, or its folder, to shell of the domain in the config, so that gate 2 checks it, or remove the import. |
+| `missing-input` | Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it | error | verify, test | Correct the path in shell or features of the config, or in --features, to a file or a folder that exists and has what the gate reads. |
 | `feature-syntax` | Gate 3, or test: a `.feature` file does not parse | error | verify, test | Correct the Gherkin of the feature file at the line that the message gives. |
 | `unknown-name` | Gate 3: a step names a part that the manifest does not have | error | verify | Use in the step the name of an operation, a definition, an output or a rule of the manifest, as the message says. |
 | `uncovered-operation` | Gate 3: no scenario runs an operation | error | verify | Add a scenario with When I run "<operation>" with:. |

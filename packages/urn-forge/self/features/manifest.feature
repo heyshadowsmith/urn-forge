@@ -7,7 +7,7 @@ Feature: The language of a manifest
   Scenario: A manifest with each form of its language is accepted
     When I check a "manifest" with:
       | manifest                                                                                          | definitions | rules | operations |
-      | {"namespace": "shop", "domain": "orders", "version": "1.0.0", "compatibility": {"callers": "ignore-unknown"}} | {"sku": {"description": "A product", "type": "string", "rules": [{"pattern": "^[A-Z]+$"}, "short"]}, "line": {"description": "A line", "type": "object", "properties": ["sku", {"count": "quantity"}], "identifier": "sku", "rules": [{"required": ["sku"]}]}, "quantity": {"description": "A count", "type": "integer", "rules": [{"minimum": 1}, {"between": {"low": 1, "high": 9}}, {"const": true}, {"enum": [1, 2]}]}, "lines": {"description": "Lines", "type": "array", "items": "line"}, "stock": {"description": "Stock", "type": "map", "keys": "sku", "values": "quantity"}, "value": {"description": "A value", "type": "union", "variants": ["sku", "quantity"]}, "shape": {"description": "A shape", "type": "union", "tag": "kind", "variants": {"line": "line"}}} | {"short": {"description": "Short", "parameters": [], "rule": "size(self) < 9", "failure_message": "Must be short", "deprecated": false}} | {"order": {"description": "Order", "input": "line", "output": ["line", {"lines": ["short"]}], "rules": ["short"]}} |
+      | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0", "compatibility": {"callers": "ignore-unknown"}} | {"sku": {"description": "A product", "type": "string", "rules": [{"pattern": "^[A-Z]+$"}, "short"]}, "line": {"description": "A line", "type": "object", "properties": ["sku", {"count": "quantity"}], "identifier": "sku", "rules": [{"required": ["sku"]}]}, "quantity": {"description": "A count", "type": "integer", "rules": [{"minimum": 1}, {"between": {"low": 1, "high": 9}}, {"const": true}, {"enum": [1, 2]}]}, "lines": {"description": "Lines", "type": "array", "items": "line"}, "stock": {"description": "Stock", "type": "map", "keys": "sku", "values": "quantity"}, "value": {"description": "A value", "type": "union", "variants": ["sku", "quantity"]}, "shape": {"description": "A shape", "type": "union", "tag": "kind", "variants": {"line": "line"}}} | {"short": {"description": "Short", "parameters": [], "rule": "size(self) < 9", "failure_message": "Must be short", "deprecated": false}} | {"order": {"description": "Order", "input": "line", "output": ["line", {"lines": ["short"]}], "rules": ["short"]}} |
     Then the value is accepted
 
   Scenario Outline: A header that breaks a rule is rejected
@@ -20,16 +20,16 @@ Feature: The language of a manifest
       | rule     | definition      | header                                                                                     |
       | required | manifest        |                                                                                            |
       | required | manifest_header | {"namespace": "shop", "domain": "orders"}                                                  |
-      | pattern  | namespace_name  | {"namespace": "Shop", "domain": "orders", "version": "1.0.0"}                              |
-      | pattern  | domain_name     | {"namespace": "shop", "domain": "Orders", "version": "1.0.0"}                              |
-      | pattern  | version         | {"namespace": "shop", "domain": "orders", "version": "1.0"}                                |
-      | required | compatibility   | {"namespace": "shop", "domain": "orders", "version": "1.0.0", "compatibility": {}}         |
-      | enum     | callers         | {"namespace": "shop", "domain": "orders", "version": "1.0.0", "compatibility": {"callers": "all"}} |
+      | pattern  | namespace_name  | {"namespace": "Shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0"}                              |
+      | pattern  | domain_name     | {"namespace": "shop", "domain": "Orders", "description": "The orders of a shop", "version": "1.0.0"}                              |
+      | pattern  | version         | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0"}                                |
+      | required | compatibility   | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0", "compatibility": {}}         |
+      | enum     | callers         | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0", "compatibility": {"callers": "all"}} |
 
   Scenario Outline: A definition that breaks a rule is rejected
     When I check a "manifest" with:
       | manifest                                                       | definitions   |
-      | {"namespace": "shop", "domain": "orders", "version": "1.0.0"} | <definitions> |
+      | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0"} | <definitions> |
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
@@ -54,7 +54,7 @@ Feature: The language of a manifest
   Scenario Outline: A rule that breaks a rule is rejected
     When I check a "manifest" with:
       | manifest                                                       | rules   |
-      | {"namespace": "shop", "domain": "orders", "version": "1.0.0"} | <rules> |
+      | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0"} | <rules> |
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
@@ -67,7 +67,7 @@ Feature: The language of a manifest
   Scenario Outline: An operation that breaks a rule is rejected
     When I check a "manifest" with:
       | manifest                                                       | operations   |
-      | {"namespace": "shop", "domain": "orders", "version": "1.0.0"} | <operations> |
+      | {"namespace": "shop", "domain": "orders", "description": "The orders of a shop", "version": "1.0.0"} | <operations> |
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:

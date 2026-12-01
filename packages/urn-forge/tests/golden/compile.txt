@@ -1,7 +1,7 @@
 $ urn-forge compile
 exit 0
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 unchanged  generated/booking.generated.ts
 compile passed: 0 written, 1 unchanged, 0 removed
@@ -10,15 +10,15 @@ compile passed: 0 written, 1 unchanged, 0 removed
 $ urn-forge compile --format json
 exit 0
 --- stdout
-{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"generated/booking.generated.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"generated/booking.generated.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
 --- stderr
 
 $ urn-forge compile
 exit 1
 --- stdout
-booking.manifest.yaml:23  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with
+booking.manifest.yaml:24  error  rule-argument  minimum: "one" is not a number; bound is a number that a value is compared with
   fix: Give the rule an argument that its parameters accept, or no argument when the rule has no parameters.
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 compile failed: the manifest does not compile
 --- stderr
@@ -26,7 +26,7 @@ compile failed: the manifest does not compile
 $ urn-forge compile --format json
 exit 1
 --- stdout
-{"ok":false,"files":[],"problems":[{"code":"rule-argument","severity":"error","file":"booking.manifest.yaml","line":23,"path":["definitions","party_size","rules",0,"minimum"],"domain":"urn:demo:booking","message":"minimum: \"one\" is not a number; bound is a number that a value is compared with","fix":"Give the rule an argument that its parameters accept, or no argument when the rule has no parameters."},{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+{"ok":false,"files":[],"problems":[{"code":"rule-argument","severity":"error","file":"booking.manifest.yaml","line":24,"path":["definitions","party_size","rules",0,"minimum"],"domain":"urn:demo:booking","message":"minimum: \"one\" is not a number; bound is a number that a value is compared with","fix":"Give the rule an argument that its parameters accept, or no argument when the rule has no parameters."},{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
 --- stderr
 
 $ urn-forge compile --manifest generated

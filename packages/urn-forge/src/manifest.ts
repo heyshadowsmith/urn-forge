@@ -20,6 +20,8 @@ export interface RuleUse {
 export interface ManifestHeader {
   readonly namespace: string;
   readonly domain: string;
+  /** What the domain is for, for a reader of the manifest and of its generated file. */
+  readonly description: string;
   readonly version: string;
   readonly compatibility?: { readonly callers: 'ignore-unknown' };
 }
@@ -283,7 +285,7 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
 
 function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
   const path = ['manifest'];
-  const header = read.map(value, path, ['namespace', 'domain', 'version', 'compatibility'], ['namespace', 'domain', 'version']);
+  const header = read.map(value, path, ['namespace', 'domain', 'description', 'version', 'compatibility'], ['namespace', 'domain', 'description', 'version']);
   if (!header) return undefined;
   const namespace = typeof header['namespace'] === 'string' && NAMESPACE.test(header['namespace']) ? header['namespace'] : undefined;
   if (namespace === undefined) {
@@ -302,8 +304,9 @@ function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
     if (map && map['callers'] === 'ignore-unknown') compatibility = { callers: 'ignore-unknown' };
     else if (map) read.shape([...at, 'callers'], `${show([...at, 'callers'])} must be ignore-unknown`);
   }
-  if (namespace === undefined || domain === undefined || version === undefined) return undefined;
-  return { namespace, domain, version, ...(compatibility ? { compatibility } : {}) };
+  const description = header['description'] === undefined ? undefined : read.text(header['description'], [...path, 'description']);
+  if (namespace === undefined || domain === undefined || description === undefined || version === undefined) return undefined;
+  return { namespace, domain, description, version, ...(compatibility ? { compatibility } : {}) };
 }
 
 /** The definition of a property of an object: the one that the object names, or the one of its name. */

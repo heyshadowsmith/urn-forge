@@ -55,7 +55,7 @@ function twoDomains(): string {
   edit(join(dir, 'second', 'second.manifest.yaml'), (t) => t.replace('domain: booking', 'domain: second'));
   for (const file of ['core.ts', 'features/support/steps.ts']) edit(join(dir, 'second', file), (t) => t.replace('booking.generated', 'second.generated'));
   const domain = (name: string): string =>
-    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features', shell: ['${name}/features/support', 'shell.ts'] }`;
   writeFileSync(
     join(dir, 'urn-forge.config.ts'),
     `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,
@@ -100,11 +100,13 @@ describe('the output of verify', () => {
     await golden('verify-pass', await both(copy(), ['verify']));
   });
 
+  // Eight runs of verify, two for each of four projects: under coverage in CI it takes up to the default limit.
   it('each gate that fails', async () => {
     const gate1 = copy();
     edit(join(gate1, 'core.ts'), (t) => t.replace('} satisfies DomainCore;', '};'));
     const gate2 = copy();
     writeFileSync(join(gate2, 'shell.ts'), "import { core } from './core.js';\n\nexport const seated = core.seat_booking;\n");
+    edit(join(gate2, 'urn-forge.config.ts'), (t) => t.replace("shell: ['features/support']", "shell: ['features/support', 'shell.ts']"));
     const gate3 = copy();
     edit(join(gate3, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maxLength .*\n/m, ''));
     const gate4 = copy();
@@ -113,7 +115,7 @@ describe('the output of verify', () => {
     let text = '';
     for (const dir of [gate1, gate2, gate3, gate4]) text += `${await both(dir, ['verify'])}\n`;
     await golden('verify-gates', text);
-  });
+  }, 60_000);
 
   it('a config, a manifest and an input that cannot be used', async () => {
     const dir = copy();

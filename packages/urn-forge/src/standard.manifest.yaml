@@ -4,6 +4,7 @@
 manifest:
   namespace: urn-forge
   domain: standard
+  description: The standard rules, which each manifest can apply by name, and the types of their parameters
   version: 0.2.0
 
 definitions:

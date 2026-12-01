@@ -44,7 +44,7 @@ function twoDomains(): string {
     );
   }
   const domain = (name: string): string =>
-    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features' }`;
+    `{ manifest: '${name}/${name}.manifest.yaml', out: '${name}/generated', core: '${name}/core.ts', features: '${name}/features', shell: ['${name}/features/support'] }`;
   writeFileSync(
     path.join(dir, 'urn-forge.config.ts'),
     `import { defineConfig } from '../../../src/config.js';\n\nexport default defineConfig({\n  domains: [${domain('booking')}, ${domain('second')}],\n});\n`,

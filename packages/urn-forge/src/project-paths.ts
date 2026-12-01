@@ -3,7 +3,7 @@
  * no file. A path of the config is relative to the config; a path of a flag to the working directory.
  */
 import { dirname, resolve } from 'node:path';
-import type { UrnForgeConfig } from './config.js';
+import type { DomainConfig, UrnForgeConfig } from './config.js';
 
 /** One domain of a project, with its paths resolved. */
 export interface DomainProject {
@@ -13,6 +13,8 @@ export interface DomainProject {
   readonly outDir: string;
   readonly corePath: string;
   readonly featuresPath: string;
+  /** The files and the folders of the shell; undefined with no config, which declares no shell. */
+  readonly shellPaths?: readonly string[];
 }
 
 export interface Project {
@@ -58,8 +60,12 @@ export type ResolvedProject =
   | { readonly ok: false; readonly usage: string }
   | { readonly ok: false; readonly problems: readonly string[] };
 
-export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: ProjectPlace): ResolvedProject {
-  const domains = config.domains ?? [{}];
+/** A config, or the empty one of a project with no config: its domains, if any, have no shell. */
+export type ProjectConfig = UrnForgeConfig | { readonly tsconfig?: undefined; readonly domains?: undefined };
+
+export function resolveProject(config: ProjectConfig, flags: ProjectFlags, at: ProjectPlace): ResolvedProject {
+  // With no config (an empty one), one domain at the default paths, with no declared shell.
+  const domains: readonly Partial<DomainConfig>[] = config.domains ?? [{}];
   const given = DOMAIN_FLAGS.filter((flag) => flags[flag] !== undefined);
   if (given.length > 0 && domains.length > 1) {
     return { ok: false, usage: `--${given[0]} names the path of one domain, and the config has ${domains.length} domains: change the config` };
@@ -72,6 +78,7 @@ export function resolveProject(config: UrnForgeConfig, flags: ProjectFlags, at: 
     outDir: path(flags.out, d.out, 'src/generated'),
     corePath: path(flags.core, d.core, 'src/core.ts'),
     featuresPath: path(flags.features, d.features, 'features'),
+    ...(d.shell ? { shellPaths: d.shell.map((p) => resolve(base, p)) } : {}),
   }));
   // Two domains must not share a manifest, a folder of generated files or a folder of scenarios.
   const clashes: ['manifestPath' | 'outDir' | 'featuresPath', string][] = [

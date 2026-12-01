@@ -334,7 +334,7 @@ function definitionsTable(model: Model, applications: readonly Application[]): s
     return `  ${definition.name}: { urn: ${JSON.stringify(partUrn(model.header, 'definition', definition.name))}, ${parts.join(', ')} },`;
   });
   return [
-    `/** The URN of this domain. Each result of check and runOperation names it. */`,
+    `/**\n * ${docText(model.header.description)}\n *\n * The URN of this domain. Each result of check and runOperation names it.\n */`,
     `export const DOMAIN = ${JSON.stringify(domainUrn(model.header))};`,
     '',
     '/** Each definition: its URN, its base type, the parts of a list or an object, and the names of its own rules. */',

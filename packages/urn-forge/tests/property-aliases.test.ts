@@ -9,7 +9,7 @@ import { generatedFile } from '../src/generate/code.js';
 import type { Failure } from '../src/generate/runtime.js';
 import { tableValue } from '../src/gherkin/cells.js';
 
-const manifest = (shipProperty = 'address: street_address') => `manifest: {namespace: test, domain: aliases, version: 0.1.0}
+const manifest = (shipProperty = 'address: street_address') => `manifest: {namespace: test, domain: aliases, description: A domain of a test, version: 0.1.0}
 definitions:
   address: {description: An email address, type: string, rules: [{pattern: '^[^@]+@[^@]+$'}]}
   street_address: {description: A street address, type: string, rules: [{minLength: 3}]}

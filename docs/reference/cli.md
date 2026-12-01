@@ -5,7 +5,7 @@ With pnpm, let the build script of esbuild operate, as tsx needs it: add `onlyBu
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.4.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.5.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -86,7 +86,7 @@ A flag of the same name overrides the path.
 | Option | Default | Value |
 | --- | --- | --- |
 | `tsconfig` | `tsconfig.json` | The tsconfig of gate 1, for each domain |
-| `domains` | one domain at the default paths | The domains of the project, each with the options below |
+| `domains` | necessary | The domains of the project, each with the options below |
 
 | Option of a domain | Default | Value |
 | --- | --- | --- |
@@ -94,6 +94,23 @@ A flag of the same name overrides the path.
 | `out` | `src/generated` | The folder of the generated files |
 | `core` | `src/core.ts` | The core file, which exports a value that `satisfies DomainCore` |
 | `features` | `features` | The folder of the `.feature` files |
+| `shell` | necessary | The files and the folders that can import the core and its generated file. `[]` when no file uses the core |
+
+For example, a project with two domains:
+
+```ts
+import { defineConfig } from 'urn-forge/config';
+
+export default defineConfig({
+  domains: [
+    { manifest: 'billing/billing.manifest.yaml', out: 'src/billing/generated', core: 'src/billing/core.ts', features: 'billing/features', shell: ['src/routes/billing.ts'] },
+    { manifest: 'shipping/shipping.manifest.yaml', out: 'src/shipping/generated', core: 'src/shipping/core.ts', features: 'shipping/features', shell: [] },
+  ],
+});
+```
+
+`verify` needs the config, as gate 2 checks the shell of each domain.
+With no config, `compile` and `test` use one domain at the default paths.
 
 A gap in the scenarios is always an error, so there is no option for it. `--manifest`, `--out`, `--core` and `--features` work only when the config has one domain.
 Two domains with one manifest, one `out`, one `features` or one URN fail with `config-invalid`.
@@ -198,7 +215,7 @@ With several domains, the gates of each domain follow its URN, and the last line
 | Gate | It fails when | Codes |
 | --- | --- | --- |
 | 1. Completeness | `tsc` fails over the core with the tsconfig of the project, or no export of the core `satisfies DomainCore` | `type-error`, `core-not-satisfying`, `core-not-found`, `tsconfig-unreadable` |
-| 2. Boundary | A file of the tsconfig that imports the core calls a function of the core directly, or a file of the core or such a file has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `tsconfig-unreadable` |
+| 2. Boundary | A file of the tsconfig imports the core and is not in the declared shell. A shell path does not exist, or has no TypeScript file. A shell file calls a function of the core directly. A file of the core or of the shell has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `outside-shell`, `missing-input`, `tsconfig-unreadable` |
 | 3. Gherkin (the scenarios) | A step names a part that the manifest does not have. A `.feature` file does not parse. No scenario runs an operation, ends with an output, reaches a variant of a union, or breaks a rule of a definition. The features path does not exist. | `unknown-name`, `feature-syntax`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule`, `missing-input` |
 | 4. Drift | A generated file is not the same as the file that `compile` writes now. A generated file is not there. A generated file is there, but `compile` does not write it now | `drift` |
 | 5. Contract | Compared with the manifest and the features at the git ref: a rule, an output or a scenario is not there, or a rule accepts more, and the version does not allow it. A new major version, a pre-release or another `0.x` version allows it; then each change is a warning | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`, `base-unreadable` |
@@ -256,9 +273,10 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `core-not-found` | error | verify, test | Gate 1, or test: the file of the core does not exist |
 | `type-error` | error | verify | Gate 1: `tsc` finds a type error in the core, with the tsconfig of the project |
 | `core-not-satisfying` | error | verify | Gate 1: no export of the core `satisfies DomainCore` |
-| `direct-call` | error | verify | Gate 2: a file that imports the core calls a function of the core directly, without `runOperation` |
-| `suppressed-check` | error | verify | Gate 2: a file of the core, or a file that imports it, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
-| `missing-input` | error | verify, test | Gate 3 or test: the features path does not exist, or is a file that is not a `.feature` file, so the command would check nothing of it |
+| `direct-call` | error | verify | Gate 2: a file of the shell calls a function of the core directly, without `runOperation` |
+| `suppressed-check` | error | verify | Gate 2: a file of the core, or of the shell, has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` |
+| `outside-shell` | error | verify | Gate 2: a file of the tsconfig imports the core or the generated file, directly or through a file that exports it again, and is not in the shell of the domain |
+| `missing-input` | error | verify, test | Gate 2, gate 3 or test: a shell path does not exist or has no TypeScript file, or the features path does not exist or is a file that is not a `.feature` file, so the command would check nothing of it |
 | `feature-syntax` | error | verify, test | Gate 3, or test: a `.feature` file does not parse |
 | `unknown-name` | error | verify | Gate 3: a step names a part that the manifest does not have |
 | `uncovered-operation` | error | verify | Gate 3: no scenario runs an operation |

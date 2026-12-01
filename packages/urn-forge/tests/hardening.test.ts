@@ -47,12 +47,12 @@ const withDefinitions = (lines: string): string => MANIFEST.replace(/^definition
 
 describe('the YAML of a manifest', () => {
   const cases: [string, string, number, RegExp][] = [
-    ['a tag that is not of the core schema', '  wrong: !!binary aGVsbG8=\n', 13, /!!binary is not a tag of a manifest/],
-    ['a key that is not a scalar', '  ? [a, b]\n  : {description: X, type: string}\n', 13, /a key must be a name/],
+    ['a tag that is not of the core schema', '  wrong: !!binary aGVsbG8=\n', 14, /!!binary is not a tag of a manifest/],
+    ['a key that is not a scalar', '  ? [a, b]\n  : {description: X, type: string}\n', 14, /a key must be a name/],
     [
       'a merge key',
       '  base: &base {description: B, type: string}\n  other: {<<: *base}\n',
-      14,
+      15,
       /YAML merge keys \(<<\) are not allowed in a manifest; write the keys out/,
     ],
   ];

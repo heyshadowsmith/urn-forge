@@ -10,6 +10,7 @@ import { allowsBreaking } from '../src/diff/versions.js';
 const BASE = `manifest:
   namespace: demo
   domain: shop
+  description: A domain of a test
   version: 1.0.0
 definitions:
   quantity:
@@ -70,6 +71,12 @@ function changes(edit: (text: string) => string): string[] {
   expect(next.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   return classify(old as never, next as never).map((c) => `${c.class} ${c.place}: ${c.message}`);
 }
+
+describe('the description of the domain', () => {
+  it('is no change of the contract, as each other description', () => {
+    expect(changes((t) => t.replace('description: A domain of a test', 'description: The orders of a shop'))).toEqual([]);
+  });
+});
 
 const ignoreUnknown = (t: string): string => t.replace('  version: 1.0.0\n', '  version: 1.0.0\n  compatibility:\n    callers: ignore-unknown\n');
 

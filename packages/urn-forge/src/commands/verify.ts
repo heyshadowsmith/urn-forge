@@ -4,6 +4,7 @@ import { generatedFileName } from '../compile.js';
 import { gitTree } from '../git.js';
 import { parseOptions, UsageError } from '../options.js';
 import { compileProject, project, stopped } from '../project.js';
+import type { DomainProject, Project } from '../project-paths.js';
 import { display, lineOf, type CliIo, type Report } from '../report.js';
 import { boundaryGate } from '../verify/boundary.js';
 import { completenessGate, coreProgram, type SourceFiles } from '../verify/completeness.js';
@@ -16,11 +17,26 @@ import { summarizeVerify, type DomainOutcomes } from '../verify/summary.js';
 import { cacheFolder, gatherFeatures, stateOf } from '../verify/inputs.js';
 import type { GateOutcome } from '../verify/types.js';
 
+/** Gate 2 checks the shell that each domain declares, so verify needs a config: false, with its problem, without one. */
+function declaresShell(io: CliIo, report: Report, p: Project): boolean {
+  if (p.domains.every((d) => d.shellPaths !== undefined)) return true;
+  report.problem({
+    code: 'config-invalid',
+    severity: 'error',
+    file: display(io, p.configPath),
+    message: `verify needs ${display(io, p.configPath)}, with the shell of each domain: export default defineConfig({ domains: [{ shell: [] }] })`,
+  });
+  return false;
+}
+
+/** The declared shell of a domain, which declaresShell has checked. */
+const shellOf = (d: DomainProject): readonly string[] => d.shellPaths ?? [];
+
 export async function verifyCommand(io: CliIo, report: Report, argv: readonly string[]): Promise<number> {
   const { values, positionals } = parseOptions('verify', argv);
   if (positionals.length > 0) throw new UsageError(`takes no argument: ${positionals.join(' ')}`);
   const p = await project(io, report, values);
-  if (!p) {
+  if (!p || !declaresShell(io, report, p)) {
     report.out(`verify failed: ${stopped(report, 'config')}`);
     return report.end(1, { gates: [], domains: [] });
   }
@@ -44,7 +60,7 @@ export async function verifyCommand(io: CliIo, report: Report, argv: readonly st
     const featureFiles = found.files;
     const outcomes: GateOutcome[] = [
       completenessGate(coreOptions, program),
-      boundaryGate(coreOptions, typeof program === 'string' ? program : program.program),
+      boundaryGate({ ...coreOptions, shell: shellOf(d) }, typeof program === 'string' ? program : program.program),
       gherkinGate({ model: result.compiled.model, applications: result.compiled.applications, features: featureFiles, inputProblems: found.problems }),
       driftGate(d.outDir, await readGenerated(d.outDir, result.files), result.files, show),
     ];

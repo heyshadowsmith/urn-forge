@@ -1,7 +1,7 @@
 $ urn-forge test
 exit 0
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  PASS  29 scenario(s), 58 step(s)
 test passed
@@ -10,13 +10,13 @@ test passed
 $ urn-forge test --format json
 exit 0
 --- stdout
-{"ok":true,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":29,"failed":0,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+{"ok":true,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":29,"failed":0,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  29 scenario(s): 28 passed, 1 failed
     features/seat.feature:3  error  contract-violation  A confirmed booking is seated: seat_booking broke is_seated of seat_booking: The booking is not seated
@@ -27,13 +27,13 @@ test failed: 1 of 29 scenario(s) failed
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"contract-violation","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: seat_booking broke is_seated of seat_booking: The booking is not seated","fix":"Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"contract-violation","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: seat_booking broke is_seated of seat_booking: The booking is not seated","fix":"Correct the core so that its answer keeps the rule that the message names, and do not weaken the rule."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  29 scenario(s): 24 passed, 5 failed
     features/seat.feature:3  error  core-threw  A confirmed booking is seated: seat_booking threw: no table
@@ -52,13 +52,13 @@ test failed: 5 of 29 scenario(s) failed
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":24,"failed":5,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":21,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":22,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":23,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":25,"domain":"urn:demo:booking","message":"A seated booking is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":24,"failed":5,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":21,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":22,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":23,"domain":"urn:demo:booking","message":"A booking that is not confirmed is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."},{"code":"core-threw","severity":"error","file":"features/seat.feature","line":25,"domain":"urn:demo:booking","message":"A seated booking is refused: seat_booking threw: no table","fix":"Give each refusal as an output of the operation, correct the error that the message names, and do not throw from the core."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  29 scenario(s): 28 passed, 1 failed
     features/seat.feature:3  error  scenario-failed  A confirmed booking is seated: booking.party_size is 4, not 5
@@ -69,13 +69,13 @@ test failed: 1 of 29 scenario(s) failed
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"scenario-failed","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: booking.party_size is 4, not 5","fix":"Correct the core when the scenario states the contract, or else correct the scenario, and do not remove the scenario."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"scenario-failed","severity":"error","file":"features/seat.feature","line":3,"domain":"urn:demo:booking","message":"A confirmed booking is seated: booking.party_size is 4, not 5","fix":"Correct the core when the scenario states the contract, or else correct the scenario, and do not remove the scenario."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  29 scenario(s): 28 passed, 1 failed
     features/seat.feature:25  error  undefined-step  A seated booking is refused: the step "the table is set" is not a step of urn-forge
@@ -86,13 +86,13 @@ test failed: 1 of 29 scenario(s) failed
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"undefined-step","severity":"error","file":"features/seat.feature","line":25,"domain":"urn:demo:booking","message":"A seated booking is refused: the step \"the table is set\" is not a step of urn-forge","fix":"Write the step with one of the step texts of urn-forge, as AGENTS.md lists them, or remove it."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":29,"passed":28,"failed":1,"steps":58}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"undefined-step","severity":"error","file":"features/seat.feature","line":25,"domain":"urn:demo:booking","message":"A seated booking is refused: the step \"the table is set\" is not a step of urn-forge","fix":"Write the step with one of the step texts of urn-forge, as AGENTS.md lists them, or remove it."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  the generated file is not current
     generated/booking.generated.ts:2  error  drift  the generated file is not current; run urn-forge compile
@@ -103,13 +103,13 @@ test failed: the generated file is not current
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"drift","severity":"error","file":"generated/booking.generated.ts","line":2,"domain":"urn:demo:booking","message":"the generated file is not current; run urn-forge compile","fix":"Run urn-forge compile, and do not edit a generated file by hand."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"drift","severity":"error","file":"generated/booking.generated.ts","line":2,"domain":"urn:demo:booking","message":"the generated file is not current; run urn-forge compile","fix":"Run urn-forge compile, and do not edit a generated file by hand."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  the core did not load
     core.ts  error  core-load-failed  the core does not load: no database
@@ -120,13 +120,13 @@ test failed: the core did not load
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"core-load-failed","severity":"error","file":"core.ts","domain":"urn:demo:booking","message":"the core does not load: no database","fix":"Correct the error that the message names, so that the core and the generated file load, and export the core with a function for each operation."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"core-load-failed","severity":"error","file":"core.ts","domain":"urn:demo:booking","message":"the core does not load: no database","fix":"Correct the error that the message names, so that the core and the generated file load, and export the core with a function for each operation."}]}
 --- stderr
 
 $ urn-forge test
 exit 1
 --- stdout
-booking.manifest.yaml:124  warning  deprecated-use  booking uses the deprecated definition note
+booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 urn:demo:booking  FAIL  0 scenario(s): no scenario ran
     features  error  no-scenarios  the features have no scenario to run
@@ -137,5 +137,5 @@ test failed: no scenario ran
 $ urn-forge test --format json
 exit 1
 --- stdout
-{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":124,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"no-scenarios","severity":"error","file":"features","domain":"urn:demo:booking","message":"the features have no scenario to run","fix":"Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario."}]}
+{"ok":false,"domains":[{"domain":"urn:demo:booking","scenarios":0,"passed":0,"failed":0,"steps":0}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."},{"code":"no-scenarios","severity":"error","file":"features","domain":"urn:demo:booking","message":"the features have no scenario to run","fix":"Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario."}]}
 --- stderr
