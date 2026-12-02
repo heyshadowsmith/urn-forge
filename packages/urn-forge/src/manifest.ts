@@ -96,9 +96,13 @@ export interface OperationDecl {
 export interface ValueDecl {
   readonly name: string;
   readonly description: string;
-  /** The definition of the value. */
-  readonly type: string;
-  readonly value: unknown;
+  /** The definition of the value; for a shared value, its definition in the manifest of its domain. */
+  readonly type?: string;
+  readonly value?: unknown;
+  /** The URN of a value of another domain, whose type and value this value has. */
+  readonly from?: string;
+  /** The base of the definition of a shared value, which the manifest of its domain gives. */
+  readonly base?: BaseType;
   readonly path: Path;
 }
 
@@ -336,11 +340,22 @@ function readSection<T>(
 
 /** A named value: its definition and the value. */
 function readValue(read: Reader, name: string, value: unknown, path: Path): ValueDecl | undefined {
-  const decl = read.map(value, path, ['description', 'type', 'value'], ['description', 'type', 'value']);
+  const decl = read.map(value, path, ['description', 'type', 'value', 'from'], ['description']);
   if (!decl) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
+  if (description === undefined) return undefined;
+  // A value of another domain: `from: urn:acme:sound:value:clap_base`, with no type and no value of its own.
+  if (decl['from'] !== undefined) {
+    const from = read.text(decl['from'], [...path, 'from']);
+    if (decl['type'] !== undefined || decl['value'] !== undefined) read.shape(path, `${show(path)} has from: give no type and no value`);
+    return from === undefined ? undefined : { name, description, from, path };
+  }
+  if (decl['type'] === undefined || decl['value'] === undefined) {
+    read.shape(path, `${show(path)} needs type and value, or from`);
+    return undefined;
+  }
   const type = read.name(decl['type'], [...path, 'type']);
-  return description === undefined || type === undefined ? undefined : { name, description, type, value: decl['value'], path };
+  return type === undefined ? undefined : { name, description, type, value: decl['value'], path };
 }
 
 /** A named condition: its parameters and its bool expression. */

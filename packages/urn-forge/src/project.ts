@@ -3,6 +3,7 @@
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { sharedValues, type Shared } from './shared.js';
 import { compileManifest, generate, manifestFileName, type Compiled } from './compile.js';
 import { CONFIG_FILE, loadConfig } from './config.js';
 import { UsageError } from './options.js';
@@ -72,7 +73,12 @@ function manifestsIn(dir: string): string[] {
 }
 
 /** Reads and compiles the manifest of a domain; shows its diagnostics. Undefined when it cannot be read or has an error. */
-function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject): CompiledDomain | undefined {
+function compileDomain(
+  io: CliIo,
+  report: Report,
+  d: DomainProject,
+  { p, shared }: { readonly p: Project; readonly shared: Shared },
+): CompiledDomain | undefined {
   if (d.manifestProblem !== undefined) {
     report.problem({ code: 'manifest-unreadable', severity: 'error', file: display(io, d.manifestPath), message: d.manifestProblem });
     return undefined;
@@ -84,7 +90,7 @@ function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject):
     report.problem({ code: 'manifest-unreadable', severity: 'error', file: display(io, d.manifestPath), message: unreadable('manifest', error) });
     return undefined;
   }
-  const compiled = compileManifest(text);
+  const compiled = compileManifest(text, { shared });
   showDiagnostics(report, display(io, d.manifestPath), text, compiled.diagnostics, compiled.header ? domainUrn(compiled.header) : undefined);
   if (!compiled.model) return undefined;
   // The file is named for its domain, so that a reader and a tool find a domain by its name.
@@ -106,9 +112,24 @@ function compileDomain(io: CliIo, report: Report, p: Project, d: DomainProject):
   return { domain: d, urn: domainUrn(compiled.model.header), compiled: model, files, text };
 }
 
+/** The values of every domain of the config, by URN, for a value with from. */
+function sharedOf(p: Project): Shared {
+  const texts: string[] = [];
+  for (const d of p.domains) {
+    if (d.manifestProblem !== undefined) continue;
+    try {
+      texts.push(readFileSync(d.manifestPath, 'utf8'));
+    } catch {
+      // compileDomain reports a manifest that cannot be read.
+    }
+  }
+  return sharedValues(texts);
+}
+
 /** Compiles each domain. Undefined when one of them has an error, or when two have one URN. */
 export function compileProject(io: CliIo, report: Report, p: Project): CompiledDomain[] | undefined {
-  const results = p.domains.map((d) => compileDomain(io, report, p, d));
+  const shared = sharedOf(p);
+  const results = p.domains.map((d) => compileDomain(io, report, d, { p, shared }));
   if (results.some((r) => r === undefined)) return undefined;
   const compiled = results as CompiledDomain[];
   const seen = new Set<string>();

@@ -296,3 +296,17 @@ Changes from the plan:
 - **`diff` and gate 5 report a change of a value at each rule that reads it, not once.**
   Each of these is a real change of a rule, with the direction of its bound; one line for the value would hide which rule accepts more.
 - **A condition is checked where a rule calls it.** It has no type of its own until a rule gives it `input` or `output`; a condition that no rule calls is not checked.
+
+### Step 9
+
+`sharedValues` in `src/shared.ts` reads the manifests of the config, or of the tree at the base for gate 5, and gives the value of a URN.
+`compileManifest(text, { shared })` gives it to the model, which puts the number in place as for a local value.
+The base of the definition in the other manifest makes the literal an int or a double, and that manifest checks the number against its rules.
+
+Changes from the plan:
+
+- **`diff` of two files reports a value with `from` as `unknown-definition`.**
+  It has no other manifest; a comparison of the URN only would say nothing about the number, and could hide a change.
+  Gate 5 and `verify` see the whole tree, and compare the numbers.
+- **An unknown URN also leaves the name of the value unknown in each rule that reads it.**
+  That is a second problem at the rule, with its own path.

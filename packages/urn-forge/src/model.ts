@@ -19,6 +19,7 @@ import {
   propertyType,
 } from './manifest.js';
 import { namedParts } from './named.js';
+import type { Shared } from './shared.js';
 
 export interface Definition extends DefinitionDecl {
   /** One of JSON Schema's six types. */
@@ -59,7 +60,7 @@ export function requiredOf(definition: Pick<DefinitionDecl, 'rules'>): ReadonlyS
 }
 
 /** Checks the names between the parts of a manifest, and gives its model. */
-export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model {
+export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?: Shared): Model {
   const declared: Record<string, DefinitionDecl> = {};
   for (const definition of decl.definitions) declared[definition.name] = definition;
   const known = (name: string): boolean => Object.hasOwn(declared, name);
@@ -126,7 +127,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     if (definition.identifier !== undefined) checkIdentifier(definition, definitions, diagnostics);
   }
 
-  const named = namedParts(decl, definitions, diagnostics);
+  const named = namedParts(decl, definitions, diagnostics, shared);
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {

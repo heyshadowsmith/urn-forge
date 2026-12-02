@@ -754,14 +754,15 @@ definitions:
     values: value_declaration
 
   value_declaration:
-    description: "A named value: its definition, and the value, which keeps the rules of the definition"
+    description: "A named value: its definition and the value, which keeps the rules of the definition; or from, the URN of a value of another domain of the config"
     type: object
     properties:
       - description
       - type: definition_name
       - value: json_value
+      - from: urn
     rules:
-      - required: [description, type, value]
+      - required: [description]
 
   condition_declarations:
     description: The named conditions of a manifest, by name, which a rule can call

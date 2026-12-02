@@ -190,6 +190,23 @@ conditions:
 - `Arguments.values` of the arguments file has each value.
 - A value cannot have the name of a parameter, `input`, `output` or `self`.
 
+A value can come from another domain of the config.
+Give `from` with the URN of that value, and no `type` and no `value`:
+
+```yaml
+values:
+  clap:
+    description: The speed of a clap
+    from: urn:demo:sound:value:clap_base
+```
+
+- The value has the number and the definition that the manifest of its domain gives.
+- The manifest of that domain checks the value against its definition.
+- A value with `from` can name a value that also has `from`, but not itself.
+- An unknown URN is `unknown-definition` at `from`.
+- `diff` of two files has no other manifest, thus a value with `from` is `unknown-definition` there.
+  Gate 5 finds the other manifests in the tree at the base.
+
 `diff` and gate 5 compare each rule with its values and conditions in place.
 Thus a number that moves into a value is no change, and a new value is a change of each rule that reads it.
 

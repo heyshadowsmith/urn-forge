@@ -48,6 +48,13 @@ describe('the contract at a git ref', () => {
     expect(baseContract(gone, { ...paths, urn }, 'HEAD', show)).toEqual({ nothing: 'the manifest is new since HEAD' });
   });
 
+  it('gives a value with from the value of another manifest in the tree at the ref', () => {
+    const other = `${MANIFEST.replace('domain: booking', 'domain: venue')}values:\n  most: { description: The largest party, type: party_size, value: 8 }\n`;
+    const own = `${MANIFEST}values:\n  most: { description: The largest party, from: "urn:demo:venue:value:most" }\n`;
+    const old = baseContract(tree({ 'app/booking.manifest.yaml': own, 'venue/venue.manifest.yaml': other }), paths, 'HEAD', show);
+    expect('side' in old && old.side.model.values['most']).toMatchObject({ type: 'party_size', value: 8 });
+  });
+
   it('finds a manifest that moved to another folder, and one from before the description of the domain', () => {
     const urn = 'urn:demo:booking';
     const older = MANIFEST.replace(/\n {2}description: [^\n]*/, '');

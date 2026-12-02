@@ -9,6 +9,7 @@ import { checksModule, argumentsFile, generatedFile, type GeneratedFile } from '
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
+import type { Shared } from './shared.js';
 import { checkRules, standard, standardApplications, type Application } from './rules.js';
 
 export interface Compiled {
@@ -37,13 +38,14 @@ function checkValues(model: Model, applications: readonly Application[], diagnos
   const checks = checksOf(model, applications);
   for (const value of values) {
     const failures: Failure[] = [];
-    const check = checks[value.type];
+    // A shared value is checked in the manifest of its own domain.
+    const check = value.from === undefined ? checks[value.type ?? ''] : undefined;
     if (!check || check(value.value, '', failures)) continue;
     for (const failure of failures) {
       diagnostics.error(
         'rule-argument',
         [...value.path, 'value'],
-        `${value.name}: ${JSON.stringify(value.value)} breaks ${failure.rule} of ${value.type}: ${failure.failure_message}`,
+        `${value.name}: ${JSON.stringify(value.value)} breaks ${failure.rule} of ${value.type ?? ''}: ${failure.failure_message}`,
       );
     }
   }
@@ -107,10 +109,10 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
 }
 
 /** Reads a manifest, checks it, and gives its model and the uses of its rules. */
-export function compileManifest(text: string, options: { readonly base?: boolean } = {}): Compiled {
+export function compileManifest(text: string, options: { readonly base?: boolean; readonly shared?: Shared } = {}): Compiled {
   const diagnostics = new Diagnostics();
   const decl = readManifest(text, diagnostics, options);
-  const model = decl ? buildModel(decl, diagnostics) : undefined;
+  const model = decl ? buildModel(decl, diagnostics, options.shared) : undefined;
   let applications: Application[] = [];
   if (model) {
     applications = checkRules(model, standard(), diagnostics);
