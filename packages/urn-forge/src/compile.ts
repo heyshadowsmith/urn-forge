@@ -40,7 +40,9 @@ function checkArguments(model: Model, applications: readonly Application[], diag
     const checks = application.owner === model ? (ownChecks ??= checksOf(model, applications)) : standardChecks;
     for (const [parameter, value] of Object.entries(application.arguments)) {
       const failures: Failure[] = [];
-      if (checks[parameter]!(value, '', failures)) continue;
+      // The checks of the definition of the parameter: its own name, or the one of a map of parameters.
+      const definition = application.rule.parameterTypes[parameter] ?? parameter;
+      if (checks[definition]!(value, '', failures)) continue;
       const path =
         application.rule.parameters.length === 1
           ? [...application.use.path, application.rule.name]
@@ -49,7 +51,7 @@ function checkArguments(model: Model, applications: readonly Application[], diag
         diagnostics.error(
           'rule-argument',
           path,
-          `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${parameter}: ${failure.failure_message}`,
+          `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${definition}: ${failure.failure_message}`,
         );
       }
     }
@@ -77,7 +79,7 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
     if (operation.deprecated) continue;
     if (deprecated(operation.input)) warn([...operation.path, 'input'], operation.name, operation.input, 'definition');
     for (const output of operation.outputs) {
-      if (deprecated(output.object)) warn(output.path, operation.name, output.object, 'definition');
+      if (output.definition !== undefined && deprecated(output.definition)) warn(output.path, operation.name, output.definition, 'definition');
       for (const use of output.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');
     }
     for (const use of operation.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');

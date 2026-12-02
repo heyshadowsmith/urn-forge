@@ -432,14 +432,16 @@ function operationsCode(model: Model, applications: readonly Application[]): str
     `  readonly value: V;`,
     `}`,
     '',
-    `/** An answer of the core: answer('booking', booking). */`,
-    `export function answer<O extends string, V>(output: O, value: V): Answer<O, V> {`,
+    `/** An answer of the core: answer('booking', booking), or answer('harmless') for an output with no value. */`,
+    `export function answer<O extends string>(output: O): Answer<O, undefined>;`,
+    `export function answer<O extends string, V>(output: O, value: V): Answer<O, V>;`,
+    `export function answer<O extends string, V>(output: O, value?: V): Answer<O, V | undefined> {`,
     `  return { output, value };`,
     `}`,
     '',
   ];
   for (const operation of operations) {
-    const outputs = operation.outputs.map((o) => `Answer<${JSON.stringify(o.object)}, ${typeName(o.object)}>`);
+    const outputs = operation.outputs.map((o) => `Answer<${JSON.stringify(o.object)}, ${o.definition === undefined ? 'undefined' : typeName(o.definition)}>`);
     lines.push(`/** The answers of ${operation.name}. */`, `export type ${pascal(operation.name)}Answer = ${outputs.join(' | ')};`, '');
   }
   lines.push(`/** The core: a function for each operation, from its input to one of its answers. */`, `export interface DomainCore {`);
@@ -452,7 +454,7 @@ function operationsCode(model: Model, applications: readonly Application[]): str
   for (const operation of operations) {
     const urn = JSON.stringify(partUrn(model.header, 'operation', operation.name));
     lines.push(
-      `  ${operation.name}: { urn: ${urn}, input: ${JSON.stringify(operation.input)}, outputs: ${JSON.stringify(operation.outputs.map((o) => o.object))} },`,
+      `  ${operation.name}: { urn: ${urn}, input: ${JSON.stringify(operation.input)}, outputs: ${JSON.stringify(operation.outputs.map((o) => o.object))}, values: ${JSON.stringify(Object.fromEntries(operation.outputs.map((o) => [o.object, o.definition ?? null])))} },`,
     );
   }
   lines.push('} as const;', '', `/** The name of an operation. */`, `export type OperationName = keyof typeof Operations;`, '');
@@ -533,8 +535,14 @@ function operationsCode(model: Model, applications: readonly Application[]): str
     `    const message = \`Must answer one of the outputs of \${operation}: \${outputs.join(', ')}\`;`,
     `    return { ok: false, domain: DOMAIN, operation, kind: 'ContractViolation', failures: [{ definition: operation, rule: 'output', path: '', failure_message: message }] };`,
     `  }`,
-    `  const output = answered['output'] as DefinitionName;`,
-    `  if (!CHECKS[output](answered['value'], 'output', failures) || !OPERATION_RULES[operation](input, output, answered['value'], failures)) {`,
+    `  const output = answered['output'];`,
+    `  // The definition of the value of the output; null for an output with no value.`,
+    `  const definition = (contract.values as Readonly<Record<string, DefinitionName | null>>)[output] ?? null;`,
+    `  if (definition === null && answered['value'] !== undefined) {`,
+    `    const message = \`\${output} of \${operation} has no value\`;`,
+    `    return { ok: false, domain: DOMAIN, operation, kind: 'ContractViolation', failures: [{ definition: operation, rule: 'output', path: 'output', failure_message: message }] };`,
+    `  }`,
+    `  if ((definition !== null && !CHECKS[definition](answered['value'], 'output', failures)) || !OPERATION_RULES[operation](input, output, answered['value'], failures)) {`,
     `    return { ok: false, domain: DOMAIN, operation, kind: 'ContractViolation', failures };`,
     `  }`,
     `  return { ok: true, domain: DOMAIN, operation, output, value: answered['value'] } as OperationResult<N>;`,

@@ -52,7 +52,10 @@ function sides(model: Model): { readonly sent: ReadonlySet<string>; readonly rec
     return seen;
   };
   const operations = Object.values(model.operations);
-  return { sent: reach(operations.map((o) => o.input)), received: reach(operations.flatMap((o) => o.outputs.map((out) => out.object))) };
+  return {
+    sent: reach(operations.map((o) => o.input)),
+    received: reach(operations.flatMap((o) => o.outputs.flatMap((out) => (out.definition === undefined ? [] : [out.definition])))),
+  };
 }
 
 /** For a rule `self op p` or `p op self` (or `size(self) op p`): whether a larger p accepts less or more. */
@@ -246,6 +249,12 @@ export function classify(old: Side, next: Side): Change[] {
       add(ignoreUnknown ? 'compatible' : 'breaking', place, `the output ${output} is new: callers can get an answer that they do not handle`);
     }
     for (const output of oldOutputs.filter((o) => !newOutputs.includes(o))) add('compatible', place, `the output ${output} is removed`);
+    // An output whose value has another definition, or now has a value or none: callers read another value.
+    for (const output of after.outputs) {
+      const was = before.outputs.find((o) => o.object === output.object);
+      if (was && was.definition !== output.definition)
+        add('breaking', place, `the value of the output ${output.object} is now ${output.definition ?? 'none'}, not ${was.definition ?? 'none'}`);
+    }
   }
 
   // Rules of operations and outputs: a new one promises more (compatible), a removed one promises less.

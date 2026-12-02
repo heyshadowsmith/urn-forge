@@ -99,7 +99,7 @@ operations:
 | Key | Required | Value |
 | --- | --- | --- |
 | `input` | Yes | One object definition |
-| `output` | Yes | One or more entries, `- <object>: [rule names]`. Each entry is an object that the operation can give as an answer, and the rules that are true for that answer. `- quote` is an output with no rule |
+| `output` | Yes | One or more entries. `- <object>: [rule names]` is an answer with a value of that object, and the rules that are true for that answer. `- quote` is an output with no rule. With no definition of its name, `- harmless` is an output with no value. `- run: velocity` has one value of a definition of any type, and `- run: { value: velocity, rules: [rule names] }` has rules too |
 | `rules` | No | Rules that are true for each answer |
 
 There is no key for errors, states, callers or events.
@@ -127,7 +127,7 @@ rules:
 | `description` | Yes | What the rule checks, and why, for a reader of the manifest |
 | `rule` | Yes | An expression that gives `true` if the value keeps the rule |
 | `failure_message` | Yes | What a failure says when the rule breaks: the `failure_message` of each failure in a result. `{name}` puts the argument of a parameter in the text. A list gets `, ` between its items |
-| `parameters` | No | Names of definitions. Each is a parameter, with the type of its definition |
+| `parameters` | No | Names of definitions, each a parameter with the type of its definition. Or a map of names to definitions: `{ rise: velocity, push: velocity }`, so that two parameters can have one definition |
 
 Apply a rule with no parameter by its name only (`- uniqueItems`).
 Apply a rule with one parameter as `- minimum: 1`, and a rule with more parameters as a map: `- between: { low: 1, high: 9 }`.
@@ -139,6 +139,8 @@ Your own rule cannot have the name of a standard rule.
 | --- | --- |
 | A definition | `self`: the value |
 | An output: `- quote: [fits_express]` | `input`, and `output`: that object |
+| An output with one value: `- run: { value: velocity, rules: [...] }` | `input`, and `output`: the value |
+| An output with no value: `- harmless` | `input` only |
 | The `rules` of an operation | `input`, and `output` if the operation has one output |
 
 ### The standard rules

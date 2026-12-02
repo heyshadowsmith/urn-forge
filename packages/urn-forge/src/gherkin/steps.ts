@@ -19,7 +19,7 @@
  */
 import { Before, Then, When, type DataTable } from '@cucumber/cucumber';
 import type { Failure } from '../generate/runtime.js';
-import { tableValue, type DefinitionsTable } from './cells.js';
+import { cellValue, tableValue, type DefinitionsTable } from './cells.js';
 
 /** The step texts, which gate 3 and self/ read from patterns.ts. */
 export { STEPS } from './patterns.js';
@@ -32,7 +32,9 @@ export type StepResult =
 
 export interface StepOptions {
   readonly Definitions: DefinitionsTable;
-  readonly Operations: Readonly<Record<string, { readonly input: string; readonly outputs: readonly string[] }>>;
+  readonly Operations: Readonly<
+    Record<string, { readonly input: string; readonly outputs: readonly string[]; readonly values?: Readonly<Record<string, string | null>> }>
+  >;
   readonly check: (definition: never, value: unknown) => StepResult;
   readonly run: (operation: never, input: unknown) => StepResult;
 }
@@ -55,6 +57,21 @@ function canonical(value: unknown): string {
 
 function show(failures: readonly Failure[]): string {
   return failures.map((f) => `${f.rule} of ${f.definition}${f.path ? ` at ${f.path}` : ''}: ${f.failure_message}`).join('; ');
+}
+
+/** An output with one value that is not an object: a table of one column, value, and one row. */
+function oneValue(
+  output: { readonly object: string; readonly definition: string; readonly actual: unknown },
+  rows: readonly (readonly string[])[],
+  definitions: DefinitionsTable,
+): void {
+  const { object, definition, actual } = output;
+  const [header, values] = rows;
+  if (rows.length !== 2 || header?.length !== 1 || header[0]?.trim() !== 'value') {
+    throw new Error(`the value of ${object} is one ${definition}: give a table with one column, value, and one row`);
+  }
+  const expected = cellValue(values?.[0] ?? '', definition, definitions);
+  if (canonical(actual) !== canonical(expected)) throw new Error(`${object} is ${JSON.stringify(actual)}, not ${JSON.stringify(expected)}`);
 }
 
 /** Registers the steps for a domain. Call it once, in the support code. */
@@ -87,7 +104,15 @@ export function registerSteps(options: StepOptions): void {
     if (!result.ok) throw new Error(`${name} did not answer: ${result.kind ?? 'refused'}: ${show(result.failures)}`);
     if (result.output !== object) throw new Error(`${name} answered ${result.output}, not ${object}`);
     if (!table) return;
-    const expected = tableValue(table.raw(), object, options.Definitions);
+    // The definition of the value of the output: null for an output with no value. A file of 0.5 has no values.
+    const values = options.Operations[name]?.values;
+    const definition: string | null = values && Object.hasOwn(values, object) ? (values[object] ?? null) : object;
+    if (definition === null) throw new Error(`${object} has no value: write Then the output is "${object}", with no table`);
+    if (!options.Definitions[definition]?.properties) {
+      oneValue({ object, definition, actual: result.value }, table.raw(), options.Definitions);
+      return;
+    }
+    const expected = tableValue(table.raw(), definition, options.Definitions);
     const actual = result.value as Record<string, unknown>;
     for (const [key, value] of Object.entries(expected)) {
       if (canonical(actual[key]) !== canonical(value)) {

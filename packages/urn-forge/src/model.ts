@@ -125,7 +125,9 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {
-      if (!known(name)) unknown(name, [...rule.path, 'parameters', index]);
+      const type = rule.parameterTypes[name] ?? name;
+      // A list names a definition at its index; a map names it at its parameter.
+      if (!known(type)) unknown(type, [...rule.path, 'parameters', type === name ? index : name]);
     });
     try {
       rules[rule.name] = { ...rule, expr: parseRule(rule.text) };
@@ -146,12 +148,20 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     };
     object(operation.input, [...operation.path, 'input'], 'input');
     const seen = new Set<string>();
-    for (const output of operation.outputs) {
-      object(output.object, output.path, 'output');
+    const outputs = operation.outputs.map((output) => {
       if (seen.has(output.object)) diagnostics.error('duplicate-output', output.path, `${operation.name} lists the output ${output.object} two times`);
       seen.add(output.object);
-    }
-    operations[operation.name] = operation;
+      // `- run: velocity`: one value of any definition.
+      if (output.value !== undefined) {
+        if (!known(output.value)) unknown(output.value, [...output.path, output.object]);
+        return { ...output, definition: output.value };
+      }
+      // `- booking`: the object of that name, as in 0.5; with no definition of that name, an output with no value.
+      if (!known(output.object)) return output;
+      object(output.object, output.path, 'output');
+      return { ...output, definition: output.object };
+    });
+    operations[operation.name] = { ...operation, outputs };
   }
 
   return { header: decl.header, definitions, rules, operations };

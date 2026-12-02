@@ -268,3 +268,14 @@ A test imports the generated harness of a small manifest and runs each function:
 
 As the plan says, with decision 1: the `kind` of a failed result stays `InputRejected` or `ContractViolation`.
 The generated file exports `ValueOf<N>` and `Settled<N>`, the type of the result with `otherwise`.
+
+### Step 6
+
+As the plan says, with decisions 5 to 7.
+The generated `Operations` has the definition of the value of each output, `null` for no value, so the harness checks each output against its own definition, and the step `Then the output is` reads a table of one column, `value`, for a value that is not an object.
+`diff` reports a new definition of the value of an output as breaking.
+The language of `self/` describes each form, and its scenario of each form of the language has them.
+
+Changes from the plan:
+
+- **`eslint --fix` is not a tool for this repository.** It rewrote more of `manifest.ts` than the finding, and the file came back from the last commit.

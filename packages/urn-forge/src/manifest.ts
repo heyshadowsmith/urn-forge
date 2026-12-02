@@ -59,6 +59,8 @@ export interface RuleDecl {
   readonly name: string;
   readonly description: string;
   readonly parameters: readonly string[];
+  /** The definition of each parameter: its own name, or the definition of a map of parameters (`{ rise: velocity }`). */
+  readonly parameterTypes: Readonly<Record<string, string>>;
   readonly text: string;
   /** What a failure says when the rule breaks, with `{parameter}` for an argument. */
   readonly failureMessage: string;
@@ -67,7 +69,15 @@ export interface RuleDecl {
 }
 
 interface OutputDecl {
+  /** The name of the output. */
   readonly object: string;
+  /**
+   * The definition of its value: `- run: velocity`, or `- run: { value: velocity }`. Absent for `- booking` or
+   * `- booking: [rules]`, where the model takes the definition of that name, or no value when there is none.
+   */
+  readonly value?: string;
+  /** The definition of the value, as the model resolves it; absent for an output with no value. */
+  readonly definition?: string;
   readonly rules: readonly RuleUse[];
   readonly path: Path;
 }
@@ -428,6 +438,58 @@ function readDefinition(read: Reader, name: string, value: unknown, path: Path):
   };
 }
 
+/**
+ * An output of an operation: `- booking` or `- booking: [rules]` (the definition of its name, or no value when
+ * there is none), `- run: velocity` (one value of a definition), or `- run: { value: velocity, rules: [rules] }`.
+ */
+function readOutput(read: Reader, entry: unknown, at: Path): OutputDecl | undefined {
+  if (typeof entry === 'string') {
+    const object = read.name(entry, at);
+    return object === undefined ? undefined : { object, rules: [], path: at };
+  }
+  const [key, form] = isRecord(entry) && Object.keys(entry).length === 1 ? Object.entries(entry)[0]! : [];
+  const object = key === undefined ? undefined : read.name(key, at);
+  if (object === undefined) {
+    read.shape(at, `${show(at)} must be the name of an output, or a map of one output name to its rules, its definition, or both`);
+    return undefined;
+  }
+  if (typeof form === 'string') {
+    const value = read.name(form, [...at, object]);
+    return value === undefined ? undefined : { object, value, rules: [], path: at };
+  }
+  return isRecord(form) ? readOutputMap(read, object, form, at) : { object, rules: read.ruleUses(form, [...at, object]), path: at };
+}
+
+/** `- run: { value: velocity, rules: [rules] }`: an output with a definition, its rules, or both. */
+function readOutputMap(read: Reader, object: string, form: Record<string, unknown>, at: Path): OutputDecl | undefined {
+  const where = [...at, object];
+  const map = read.map(form, where, ['value', 'rules'], []);
+  if (!map) return undefined;
+  const value = map['value'] === undefined ? undefined : read.name(map['value'], [...where, 'value']);
+  const rules = map['rules'] === undefined ? [] : read.ruleUses(map['rules'], [...where, 'rules']);
+  return { object, ...(value === undefined ? {} : { value }), rules, path: at };
+}
+
+/** The parameters of a rule, each with its definition: a list of definitions, or a map of names to definitions. */
+function readParameters(read: Reader, value: unknown, path: Path): Record<string, string> | undefined {
+  if (value === undefined) return {};
+  if (isRecord(value)) return typedParameters(read, value, path);
+  const names = read.names(value, path);
+  return names && Object.fromEntries(names.map((n) => [n, n]));
+}
+
+/** `parameters: { rise: velocity, push: velocity }`: each name to its definition. */
+function typedParameters(read: Reader, value: Record<string, unknown>, path: Path): Record<string, string> | undefined {
+  const typed: Record<string, string> = {};
+  for (const [key, type] of Object.entries(value)) {
+    const name = read.name(key, [...path, key]);
+    const definition = read.name(type, [...path, key]);
+    if (name === undefined || definition === undefined) return undefined;
+    typed[name] = definition;
+  }
+  return typed;
+}
+
 function readRule(read: Reader, name: string, value: unknown, path: Path): RuleDecl | undefined {
   // message is the name of urn-forge 0.2 for failure_message: say what to write.
   const renamed = isRecord(value) && Object.hasOwn(value, 'message');
@@ -441,12 +503,13 @@ function readRule(read: Reader, name: string, value: unknown, path: Path): RuleD
   );
   if (!decl || renamed) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
-  const parameters = decl['parameters'] === undefined ? [] : read.names(decl['parameters'], [...path, 'parameters']);
+  const typed = readParameters(read, decl['parameters'], [...path, 'parameters']);
+  const parameters = typed && Object.keys(typed);
   const text = read.text(decl['rule'], [...path, 'rule']);
   const failureMessage = read.text(decl['failure_message'], [...path, 'failure_message']);
   const deprecated = read.flag(decl['deprecated'], [...path, 'deprecated']);
   if (description === undefined || parameters === undefined || text === undefined || failureMessage === undefined) return undefined;
-  return { name, description, parameters, text, failureMessage, deprecated, path };
+  return { name, description, parameters, parameterTypes: typed ?? {}, text, failureMessage, deprecated, path };
 }
 
 function readOperation(read: Reader, name: string, value: unknown, path: Path): OperationDecl | undefined {
@@ -463,18 +526,8 @@ function readOperation(read: Reader, name: string, value: unknown, path: Path): 
   } else {
     decl['output'].forEach((entry, index) => {
       const at = [...outputPath, index];
-      // `- booking: [rules]`, or `- booking` with no rules of its own.
-      if (typeof entry === 'string') {
-        const object = read.name(entry, at);
-        if (object !== undefined) outputs.push({ object, rules: [], path: at });
-      } else if (isRecord(entry) && Object.keys(entry).length === 1) {
-        const [key, uses] = Object.entries(entry)[0]!;
-        const object = read.name(key, at);
-        const rules = read.ruleUses(uses, [...at, key]);
-        if (object !== undefined) outputs.push({ object, rules, path: at });
-      } else {
-        read.shape(at, `${show(at)} must be the name of an object, or a map of one object name to its rules`);
-      }
+      const output = readOutput(read, entry, at);
+      if (output) outputs.push(output);
     });
   }
   if (description === undefined || input === undefined) return undefined;

@@ -762,7 +762,7 @@ definitions:
     type: object
     properties:
       - description
-      - parameters: parameter_names
+      - parameters: rule_parameters
       - rule: rule_text
       - failure_message: failure_text
       - deprecated
@@ -812,12 +812,35 @@ definitions:
     variants: [definition_name, output_with_rules]
 
   output_with_rules:
-    description: "An output with its rules, such as booked: [deposit_paid]"
+    description: "An output with its rules, the definition of its value, or both, such as booked: [deposit_paid], run: velocity, or run: { value: velocity, rules: [rises] }"
     type: map
     keys: definition_name
-    values: rule_uses
+    values: output_form
     rules:
       - one_entry
+
+  output_form:
+    description: "What follows the name of an output: its rules, the definition of its value, or a map of both"
+    type: union
+    variants: [rule_uses, definition_name, output_value]
+
+  output_value:
+    description: "An output with the definition of its value and its rules, such as { value: velocity, rules: [rises] }"
+    type: object
+    properties:
+      - value: definition_name
+      - rules: rule_uses
+
+  rule_parameters:
+    description: "The parameters of a rule: a list of definitions, each the name of its parameter, or a map of each name to its definition"
+    type: union
+    variants: [parameter_names, named_parameters]
+
+  named_parameters:
+    description: "Parameters with names of their own, such as { rise: velocity, push: velocity }"
+    type: map
+    keys: definition_name
+    values: definition_name
 
   # 4. The results
   # What check and runOperation of a generated file give, and the report of a command with --format json.

@@ -192,11 +192,11 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     }
     const { rule, owner } = found;
     // A rule that does not parse, or names a parameter that is not a definition, is reported where it is declared.
-    if (!rule.expr || rule.parameters.some((p) => !Object.hasOwn(owner.definitions, p))) return;
+    if (!rule.expr || rule.parameters.some((p) => !Object.hasOwn(owner.definitions, rule.parameterTypes[p] ?? p))) return;
     const parameters = checkArgument(use, rule, owner, diagnostics);
     if (!parameters) return;
     const scope: Scope = {
-      names: { ...names, ...Object.fromEntries(parameters.map((p) => [p, celType(owner.definitions[p]!, owner)])) },
+      names: { ...names, ...Object.fromEntries(parameters.map((p) => [p, celType(parameterDefinition(rule, p, owner), owner)])) },
       properties,
       union: (name) => {
         const root = model.definitions[name];
@@ -223,18 +223,20 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     for (const use of definition.rules)
       apply(use, { self: celType(definition, model) }, `the definition ${definition.name}`, { kind: 'definition', definition: definition.name });
   }
-  for (const operation of Object.values(model.operations)) {
+  // The rules of each output, and of the operation, which read the input and the value of the output.
+  const applyOperation = (operation: Model['operations'][string]): void => {
     const object = (name: string): CelType | undefined => {
       const definition = model.definitions[name];
       return definition ? celType(definition, model) : undefined;
     };
     const input = object(operation.input);
-    if (!input) continue;
+    if (!input) return;
     for (const output of operation.outputs) {
-      const type = object(output.object);
-      if (!type) continue;
+      // An output with no value has no output name: its rules read the input only.
+      const type = output.definition === undefined ? undefined : object(output.definition);
+      if (output.definition !== undefined && !type) continue;
       for (const use of output.rules) {
-        apply(use, { input, output: type }, `the output ${output.object} of ${operation.name}`, {
+        apply(use, { input, ...(type ? { output: type } : {}) }, `the output ${output.object} of ${operation.name}`, {
           kind: 'output',
           operation: operation.name,
           object: output.object,
@@ -242,12 +244,19 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       }
     }
     // The operation's own rules hold whichever output comes back: they read output only when there is one.
-    const only = operation.outputs.length === 1 ? object(operation.outputs[0]!.object) : undefined;
+    const single = operation.outputs.length === 1 ? operation.outputs[0]!.definition : undefined;
+    const only = single === undefined ? undefined : object(single);
     for (const use of operation.rules) {
       apply(use, { input, ...(only ? { output: only } : {}) }, `the operation ${operation.name}`, { kind: 'operation', operation: operation.name });
     }
-  }
+  };
+  for (const operation of Object.values(model.operations)) applyOperation(operation);
   return applications;
+}
+
+/** The definition of a parameter of a rule: the one of a map of parameters, or the one of its name. */
+function parameterDefinition(rule: Rule, parameter: string, owner: Model): Definition {
+  return owner.definitions[rule.parameterTypes[parameter] ?? parameter]!;
 }
 
 /** The parameters of a use, when its argument fits them: none, one value, or a map by parameter name. */
@@ -258,8 +267,9 @@ function checkArgument(use: RuleUse, rule: Rule, owner: Model, diagnostics: Diag
     return undefined;
   };
   const fits = (value: unknown, parameter: string, path: Path): boolean => {
-    const why = notAValue(value, owner.definitions[parameter]!, owner);
-    if (why) wrong(path, `${why}; ${parameter} is ${owner.definitions[parameter]!.description.toLowerCase()}`);
+    const definition = parameterDefinition(rule, parameter, owner);
+    const why = notAValue(value, definition, owner);
+    if (why) wrong(path, `${why}; ${parameter} is ${definition.description.toLowerCase()}`);
     return why === undefined;
   };
   const { parameters } = rule;

@@ -92,6 +92,11 @@ rules:
     parameters: [limit]                         # names of definitions: the type of each parameter
     rule: self <= limit
     failure_message: Must be at most {limit}
+  rises_at:
+    description: A jump rises at its speed
+    parameters: { rise: velocity }              # or a map: the name of each parameter, and its definition
+    rule: output == -rise
+    failure_message: A jump must rise at {rise}
 
 operations:
   seat_booking:
@@ -101,7 +106,20 @@ operations:
       - booking: [was_confirmed, is_seated]     # with the rules true of this answer
       - invalid_state: [was_not_confirmed]
     rules: [keeps_the_reference]                # true of each answer
+  take_off:
+    description: Decide if a press starts a jump
+    input: take_off_request
+    output:
+      - jump: { value: velocity, rules: [{ rises_at: { rise: 700 } }] }   # one value of any definition
+      - stay                                    # no value: the core answers answer('stay')
 ```
+
+An output is one of these:
+
+- `- booking`, or `- booking: [rules]`: a value of the object `booking`.
+  With no definition of that name, it is an output with no value, and its rules read `input` only.
+- `- run: velocity`, or `- run: { value: velocity, rules: [rules] }`: one value of the definition `velocity`, of any type.
+  Its rules read the value as `output`.
 
 | Section | Keys |
 | --- | --- |
@@ -211,7 +229,7 @@ A failure is `{ definition, rule, path, failure_message }`, such as `{ definitio
 | `When I run "<operation>" with:` | Runs the operation through the harness with the table as input |
 | `When I check a "<definition>" with:` | Checks the table as a value of the definition (also `an`) |
 | `Then the output is "<object>"` | The operation answered this output |
-| `Then the output is "<object>":` | The same, and the answer has the values of the table |
+| `Then the output is "<object>":` | The same, and the answer has the values of the table. For one value that is not an object, the table has one column, `value`, and one row |
 | `Then the input is rejected by "<rule>" of "<definition>"` | The harness rejected the input with this rule |
 | `Then the value is rejected by "<rule>" of "<definition>"` | The check rejected the value with this rule |
 | `Then the value is accepted` | The check accepted the value |
