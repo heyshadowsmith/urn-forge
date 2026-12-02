@@ -31,11 +31,7 @@ it('init writes a project that compiles, verifies with no warning, and passes it
 
   const compile = await run(['compile']);
   expect(compile.err).toEqual([]);
-  expect(compile.out).toEqual([
-    'wrote      src/generated/bills.generated.ts',
-    'wrote      src/generated/bills.arguments.ts',
-    'compile passed: 2 written, 0 unchanged, 0 removed',
-  ]);
+  expect(compile.out).toEqual(['wrote      src/generated/bills.generated.ts', 'compile passed: 1 written, 0 unchanged, 0 removed']);
 
   const verify = await run(['verify']);
   expect(verify.err).toEqual([]);

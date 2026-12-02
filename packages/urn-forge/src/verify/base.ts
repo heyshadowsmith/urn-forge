@@ -4,7 +4,6 @@
  */
 import { dirname, join } from 'node:path';
 import { compileManifest } from '../compile.js';
-import { sharedValues, type Shared } from '../shared.js';
 import { parse } from 'yaml';
 import type { ContractGateInput } from './contract.js';
 
@@ -52,15 +51,6 @@ function manifestAt(reader: TreeReader, ref: string, path: string, urn: string |
   return undefined;
 }
 
-/** The values of every manifest in the tree at a ref, by URN, for a value with from. */
-function sharedAt(reader: TreeReader, ref: string): Shared {
-  const names = reader.list(ref, '.').filter((file) => file.endsWith('.manifest.yaml'));
-  return sharedValues(
-    names.map((name) => reader.show(ref, name)).filter((t): t is string => t !== undefined),
-    { base: true },
-  );
-}
-
 export function baseContract(
   reader: TreeReader,
   paths: { readonly manifest: string; readonly features: string; readonly urn?: string },
@@ -73,7 +63,7 @@ export function baseContract(
     if (!reader.hasCommit(ref)) return { problem: `${ref} is not a commit of this repository: fetch it, with enough history, or give another ref` };
     const text = manifestAt(reader, ref, reader.inTree(paths.manifest), paths.urn);
     if (text === undefined) return { nothing: `the manifest is new since ${ref}` };
-    const compiled = compileManifest(text, { base: true, ...(text.includes('from:') ? { shared: sharedAt(reader, ref) } : {}) });
+    const compiled = compileManifest(text, { base: true });
     if (!compiled.model) return { nothing: `the manifest at ${ref} does not compile` };
     const names = reader.list(ref, reader.inTree(paths.features)).filter((name) => name.endsWith('.feature'));
     const features = names.map((name) => {

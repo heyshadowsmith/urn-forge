@@ -24,15 +24,13 @@ const MANIFEST = [
   'definitions:',
   '  fall_speed: { description: A fall speed, type: number, rules: [{ minimum: 0 }] }',
   '  landing_request: { description: A landing, type: object, properties: [fall_speed], rules: [{ required: [fall_speed] }] }',
-  'values:',
-  '  hard_fall: { description: The fall speed of a hard landing, type: fall_speed, value: 600 }',
   'operations:',
   '  land:',
   '    description: Decide how the wanderer lands',
   '    input: landing_request',
   '    output:',
-  '      - splat: { when: input.fall_speed > 2.0 * hard_fall }',
-  '      - thud: { when: input.fall_speed > hard_fall }',
+  '      - splat: { when: input.fall_speed > 1200.0 }',
+  '      - thud: { when: input.fall_speed > 600.0 }',
   '      - soft_landing: otherwise',
   '',
 ].join('\n');
@@ -62,7 +60,7 @@ describe('outputs with when and otherwise', () => {
     expect(run('thud', 1300)).toMatchObject({
       ok: false,
       kind: 'ContractViolation',
-      failures: [{ rule: 'when', failure_message: 'land must answer thud when input.fall_speed > hard_fall' }],
+      failures: [{ rule: 'when', failure_message: 'land must answer thud when input.fall_speed > 600.0' }],
     });
     expect(run('soft_landing', 700)).toMatchObject({ ok: false, kind: 'ContractViolation', failures: [{ rule: 'when' }] });
     expect(run('splat', 100).ok).toBe(false);
@@ -70,13 +68,11 @@ describe('outputs with when and otherwise', () => {
 
   it('report a mix of outputs with when and without, an otherwise that is not last, and a when that reads output', () => {
     expect(codes(MANIFEST.replace('      - soft_landing: otherwise', '      - soft_landing'))).toEqual(['manifest-shape operations.land.output.2']);
-    expect(codes(MANIFEST.replace('      - thud: { when: input.fall_speed > hard_fall }', '      - thud'))).toEqual([
-      'manifest-shape operations.land.output.1',
-    ]);
-    const early = MANIFEST.replace('      - splat: { when: input.fall_speed > 2.0 * hard_fall }', '      - splat: otherwise');
+    expect(codes(MANIFEST.replace('      - thud: { when: input.fall_speed > 600.0 }', '      - thud'))).toEqual(['manifest-shape operations.land.output.1']);
+    const early = MANIFEST.replace('      - splat: { when: input.fall_speed > 1200.0 }', '      - splat: otherwise');
     expect(codes(early)).toContain('manifest-shape operations.land.output.0');
-    expect(codes(MANIFEST.replace('> hard_fall }', '> output.fall_speed }'))).toContain('rule-scope operations.land.output.1.thud.when');
-    expect(codes(MANIFEST.replace('> hard_fall }', '> }'))).toContain('rule-syntax operations.land.output.1.thud.when');
+    expect(codes(MANIFEST.replace('> 600.0 }', '> output.fall_speed }'))).toContain('rule-scope operations.land.output.1.thud.when');
+    expect(codes(MANIFEST.replace('> 600.0 }', '> }'))).toContain('rule-syntax operations.land.output.1.thud.when');
     const single = MANIFEST.replace(/ {6}- splat[^\n]*\n {6}- thud[^\n]*\n/, '');
     expect(codes(single)).toContain('manifest-shape operations.land.output');
   });
@@ -87,11 +83,11 @@ describe('outputs with when and otherwise', () => {
       if (!c.model) throw new Error('the manifest does not compile');
       return { model: c.model, applications: c.applications };
     };
-    expect(classify(side(MANIFEST), side(MANIFEST.replace('value: 600', 'value: 600.0')))).toEqual([]);
-    expect(classify(side(MANIFEST), side(MANIFEST.replace('value: 600', 'value: 500'))).map((c) => c.class)).toContain('breaking');
+    expect(classify(side(MANIFEST), side(MANIFEST.replace('> 600.0', '> 600')))).toEqual([]);
+    expect(classify(side(MANIFEST), side(MANIFEST.replace('> 600.0', '> 500.0'))).map((c) => c.class)).toContain('breaking');
     const swapped = MANIFEST.replace(
-      '      - splat: { when: input.fall_speed > 2.0 * hard_fall }\n      - thud: { when: input.fall_speed > hard_fall }',
-      '      - thud: { when: input.fall_speed > hard_fall }\n      - splat: { when: input.fall_speed > 2.0 * hard_fall }',
+      '      - splat: { when: input.fall_speed > 1200.0 }\n      - thud: { when: input.fall_speed > 600.0 }',
+      '      - thud: { when: input.fall_speed > 600.0 }\n      - splat: { when: input.fall_speed > 1200.0 }',
     );
     expect(classify(side(MANIFEST), side(swapped)).map((c) => c.class)).toContain('breaking');
   });

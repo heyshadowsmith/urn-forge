@@ -4,14 +4,13 @@ exit 0
 booking.manifest.yaml:125  warning  deprecated-use  booking uses the deprecated definition note
   fix: Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one.
 unchanged  generated/booking.generated.ts
-unchanged  generated/booking.arguments.ts
-compile passed: 0 written, 2 unchanged, 0 removed
+compile passed: 0 written, 1 unchanged, 0 removed
 --- stderr
 
 $ urn-forge compile --format json
 exit 0
 --- stdout
-{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"generated/booking.generated.ts"},{"domain":"urn:demo:booking","status":"unchanged","path":"generated/booking.arguments.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
+{"ok":true,"files":[{"domain":"urn:demo:booking","status":"unchanged","path":"generated/booking.generated.ts"}],"problems":[{"code":"deprecated-use","severity":"warning","file":"booking.manifest.yaml","line":125,"path":["definitions","booking","properties",6],"domain":"urn:demo:booking","message":"booking uses the deprecated definition note","fix":"Use a definition or a rule that is not deprecated, or remove deprecated: true if it is still the right one."}]}
 --- stderr
 
 $ urn-forge compile

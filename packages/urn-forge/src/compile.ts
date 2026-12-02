@@ -5,11 +5,10 @@
 import { createHash } from 'node:crypto';
 import { ts } from './ts.js';
 import { Diagnostics, type Diagnostic } from './diagnostics.js';
-import { checksModule, argumentsFile, generatedFile, type GeneratedFile } from './generate/code.js';
+import { checksModule, generatedFile, type GeneratedFile } from './generate/code.js';
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
-import type { Shared } from './shared.js';
 import { checkRules, standard, standardApplications, type Application } from './rules.js';
 
 export interface Compiled {
@@ -31,29 +30,8 @@ export function checksOf(model: Model, applications: readonly Application[]): Ch
 
 let standardChecks: Checks | undefined;
 
-/** A named value breaks no rule of its definition. */
-function checkValues(model: Model, applications: readonly Application[], diagnostics: Diagnostics): void {
-  const values = Object.values(model.values);
-  if (values.length === 0) return;
-  const checks = checksOf(model, applications);
-  for (const value of values) {
-    const failures: Failure[] = [];
-    // A shared value is checked in the manifest of its own domain.
-    const check = value.from === undefined ? checks[value.type ?? ''] : undefined;
-    if (!check || check(value.value, '', failures)) continue;
-    for (const failure of failures) {
-      diagnostics.error(
-        'rule-argument',
-        [...value.path, 'value'],
-        `${value.name}: ${JSON.stringify(value.value)} breaks ${failure.rule} of ${value.type ?? ''}: ${failure.failure_message}`,
-      );
-    }
-  }
-}
-
 /** An argument breaks no rule of its parameter's definition, such as a count of 0 or more. */
 function checkArguments(model: Model, applications: readonly Application[], diagnostics: Diagnostics): void {
-  checkValues(model, applications, diagnostics);
   const withArguments = applications.filter((a) => a.rule.parameters.length > 0);
   if (withArguments.length === 0) return;
   standardChecks ??= checksOf(standard(), standardApplications());
@@ -109,10 +87,10 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
 }
 
 /** Reads a manifest, checks it, and gives its model and the uses of its rules. */
-export function compileManifest(text: string, options: { readonly base?: boolean; readonly shared?: Shared } = {}): Compiled {
+export function compileManifest(text: string, options: { readonly base?: boolean } = {}): Compiled {
   const diagnostics = new Diagnostics();
   const decl = readManifest(text, diagnostics, options);
-  const model = decl ? buildModel(decl, diagnostics, options.shared) : undefined;
+  const model = decl ? buildModel(decl, diagnostics) : undefined;
   let applications: Application[] = [];
   if (model) {
     applications = checkRules(model, standard(), diagnostics);
@@ -137,17 +115,8 @@ export function fingerprint(body: string): string {
   return `sha256:${createHash('sha256').update(body).digest('hex')}`;
 }
 
-/** The name of the arguments file of a domain: `<domain>.arguments.ts`. */
-export function argumentsFileName(domain: string): string {
-  return `${domain}.arguments.ts`;
-}
-
-/** The generated files of a compiled manifest: the harness and the arguments. `source` is the manifest's path, for the header. */
+/** The generated files of a compiled manifest: the harness. `source` is the manifest's path, for the header. */
 export function generate(compiled: Compiled & { readonly model: Model }, source: string): GeneratedFile[] {
   const { model, applications } = compiled;
-  const args = argumentsFileName(model.header.domain);
-  return [
-    { path: generatedFileName(model.header.domain), content: generatedFile(model, applications, source, fingerprint) },
-    { path: args, content: argumentsFile(model, applications, source, fingerprint) },
-  ];
+  return [{ path: generatedFileName(model.header.domain), content: generatedFile(model, applications, source, fingerprint) }];
 }

@@ -1,8 +1,7 @@
 /**
- * The named values and conditions of a manifest, in place in each rule: a call of a condition is its
- * expression with each argument in place of its parameter, and the name of a value is the value. Thus the type
- * checker, the generated code, gate 5 and `diff` read plain rules, and a change of a value or a condition is a
- * change of each rule that reads it.
+ * The named conditions of a manifest, in place in each rule: a call of a condition is its expression with each
+ * argument in place of its parameter. Thus the type checker, the generated code, gate 5 and `diff` read plain rules,
+ * and a change of a condition is a change of each rule that calls it.
  */
 import type { Expr } from './cel/parse.js';
 
@@ -15,7 +14,7 @@ function without(bindings: ReadonlyMap<string, Expr>, names: readonly (string | 
 }
 
 /** `expr` with each name of `bindings` in place, except where a macro or cel.bind gives the name another value. */
-export function substitute(expr: Expr, bindings: ReadonlyMap<string, Expr>): Expr {
+function substitute(expr: Expr, bindings: ReadonlyMap<string, Expr>): Expr {
   if (bindings.size === 0) return expr;
   const sub = (e: Expr): Expr => substitute(e, bindings);
   switch (expr.kind) {

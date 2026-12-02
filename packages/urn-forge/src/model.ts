@@ -16,11 +16,9 @@ import {
   type OutputDecl,
   type RuleDecl,
   type RuleUse,
-  type ValueDecl,
   propertyType,
 } from './manifest.js';
 import { namedParts, type Named } from './named.js';
-import type { Shared } from './shared.js';
 
 export interface Definition extends DefinitionDecl {
   /** One of JSON Schema's six types. */
@@ -39,8 +37,6 @@ export interface Model {
   readonly definitions: Readonly<Record<string, Definition>>;
   readonly rules: Readonly<Record<string, Rule>>;
   readonly operations: Readonly<Record<string, OperationDecl>>;
-  /** The named values, which an argument or a rule can name. */
-  readonly values: Readonly<Record<string, ValueDecl>>;
 }
 
 /** The standard rule that lists the properties an object must have. */
@@ -61,7 +57,7 @@ export function requiredOf(definition: Pick<DefinitionDecl, 'rules'>): ReadonlyS
 }
 
 /** Checks the names between the parts of a manifest, and gives its model. */
-export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?: Shared): Model {
+export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model {
   const declared: Record<string, DefinitionDecl> = {};
   for (const definition of decl.definitions) declared[definition.name] = definition;
   const known = (name: string): boolean => Object.hasOwn(declared, name);
@@ -128,7 +124,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?
     if (definition.identifier !== undefined) checkIdentifier(definition, definitions, diagnostics);
   }
 
-  const named = namedParts(decl, definitions, diagnostics, shared);
+  const named = namedParts(decl, diagnostics);
   // The harness checks the guard of an output as a rule of that output, by the name when.
   for (const rule of decl.rules.filter((r) => r.name === WHEN))
     diagnostics.error('manifest-shape', rule.path, `when is the guard of an output; give the rule another name`);
@@ -174,7 +170,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?
     operations[operation.name] = { ...operation, outputs: guarded(operation.name, outputs, named, diagnostics) };
   }
 
-  return { header: decl.header, definitions, rules, operations, values: named.values };
+  return { header: decl.header, definitions, rules, operations };
 }
 
 /** The identifier is a required property of the object, with one value: not an object or a list. */

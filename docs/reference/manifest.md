@@ -186,18 +186,11 @@ The text of your own rules follows [the rule syntax](./syntax).
 Each standard rule has a failure message, such as `Must be at least {bound}`.
 For a set of permitted numbers, use `minimum` and `maximum`, or your own rule.
 
-## Values and conditions
+## Conditions
 
-A value of the design that some rules share has a name in `values`.
 A condition that some rules share has a name in `conditions`.
 
 ```yaml
-values:
-  kick_fall:
-    description: The fall speed over which a wanderer on a wall can kick
-    type: fall_speed          # a definition: the value must keep its rules
-    value: 100
-
 conditions:
   can_kick:
     description: A wanderer beside a wall kicks when it clings or falls fast
@@ -205,31 +198,12 @@ conditions:
     condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
 ```
 
-- An argument can name a value: `- minimum: kick_fall`, or `- kicks: { speed: kick_fall }`.
-- A rule or a condition can read a value by its name, and use a condition: `can_kick(kick_fall) && input.pressed`.
+- A rule or a `when` can use a condition: `can_kick(100.0) && input.pressed`.
 - A condition can use another condition, but not itself.
-- `Arguments.values` of the arguments file has each value.
-- A value cannot have the name of a parameter, `input`, `output` or `self`.
 
-A value can come from another domain of the config.
-Give `from` with the URN of that value, and no `type` and no `value`:
-
-```yaml
-values:
-  clap:
-    description: The speed of a clap
-    from: urn:demo:sound:value:clap_base
-```
-
-- The value has the number and the definition that the manifest of its domain gives.
-- The manifest of that domain checks the value against its definition.
-- A value with `from` can name a value that also has `from`, but not itself.
-- An unknown URN is `unknown-definition` at `from`.
-- `diff` of two files has no other manifest, thus a value with `from` is `unknown-definition` there.
-  Gate 5 finds the other manifests in the tree at the base.
-
-`diff` and gate 5 compare each rule with its values and conditions in place.
-Thus a number that moves into a value is no change, and a new value is a change of each rule that reads it.
+`diff` and gate 5 compare each rule with its conditions in place.
+Thus an expression that moves into a condition is no change.
+A change of a condition is a change of each rule that uses it.
 
 ## Retire a part
 

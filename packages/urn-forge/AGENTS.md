@@ -170,18 +170,11 @@ A date is a `string` with `format: date`; a time is a `string` with `format: dat
 The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`.
 It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
 
-## Values and conditions
+## Conditions
 
-A value of the design that some rules share has a name in `values`.
 A condition that some rules share has a name in `conditions`.
 
 ```yaml
-values:
-  kick_fall:
-    description: The fall speed over which a wanderer on a wall can kick
-    type: fall_speed          # a definition: the value must keep its rules
-    value: 100
-
 conditions:
   can_kick:
     description: A wanderer beside a wall kicks when it clings or falls fast
@@ -189,31 +182,12 @@ conditions:
     condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
 ```
 
-- An argument can name a value: `- minimum: kick_fall`, or `- kicks: { speed: kick_fall }`.
-- A rule or a condition can read a value by its name, and use a condition: `can_kick(kick_fall) && input.pressed`.
+- A rule or a `when` can use a condition: `can_kick(100.0) && input.pressed`.
 - A condition can use another condition, but not itself.
-- `Arguments.values` of the arguments file has each value.
-- A value cannot have the name of a parameter, `input`, `output` or `self`.
 
-A value can come from another domain of the config.
-Give `from` with the URN of that value, and no `type` and no `value`:
-
-```yaml
-values:
-  clap:
-    description: The speed of a clap
-    from: urn:demo:sound:value:clap_base
-```
-
-- The value has the number and the definition that the manifest of its domain gives.
-- The manifest of that domain checks the value against its definition.
-- A value with `from` can name a value that also has `from`, but not itself.
-- An unknown URN is `unknown-definition` at `from`.
-- `diff` of two files has no other manifest, thus a value with `from` is `unknown-definition` there.
-  Gate 5 finds the other manifests in the tree at the base.
-
-`diff` and gate 5 compare each rule with its values and conditions in place.
-Thus a number that moves into a value is no change, and a new value is a change of each rule that reads it.
+`diff` and gate 5 compare each rule with its conditions in place.
+Thus an expression that moves into a condition is no change.
+A change of a condition is a change of each rule that uses it.
 
 ## The standard rules
 
@@ -261,9 +235,8 @@ Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.qu
 
 ## The generated file
 
-`compile` writes two files in `<out>` (default `src/generated`): `<domain>.generated.ts`, the harness, and `<domain>.arguments.ts`, the arguments of the rules.
-The core and the shell import the harness for `runOperation`.
-A file that only reads a value of the contract imports the arguments file: gate 2 does not count it as a shell file.
+`compile` writes one file in `<out>` (default `src/generated`): `<domain>.generated.ts`, the harness.
+The core and the shell import it for `runOperation`.
 
 | Export | What it is |
 | --- | --- |
@@ -275,14 +248,16 @@ A file that only reads a value of the contract imports the arguments file: gate 
 | `runOperation(core, operation, input, { otherwise })` | The same checks, but it does not give a failed result: `{ value, output, faults }`. On a failure, `value` is `otherwise`, `output` is `undefined`, and `faults` has one text for each failure: `<operation>: <failure message>`. A caller needs no branch of its own |
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
-| `Arguments` | In the arguments file, and exported again by the harness. The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |
 
 Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN.
 The manifest and the scenarios use short names.
 
-When the code needs a value of the contract, for example a bound or a rate, read it from `Arguments` of the arguments file: `Arguments.definitions.party_size.maximum.bound`.
-Do not write the value again in the core.
-For a value of an operation, give the rule a parameter, and apply it with the value: `- quote: [{ costs_at_most: 500 }]`.
+Write a number in the manifest only when it is a promise.
+A number is a promise when a caller or a scenario breaks if it changes.
+Keep a tuning value in the core, for example the speed of a jump.
+In the manifest, write the property that stays true: `output.rise < 0.0`.
+The core does not read numbers from the contract.
+It states the design again, and the harness checks each answer.
 
 A failure is `{ definition, rule, path, failure_message }`, such as `{ definition: 'party_size', rule: 'minimum', path: 'party_size', failure_message: 'Must be at least 1' }`. `InputRejected` is the caller's fault. `ContractViolation` is a bug in the core.
 

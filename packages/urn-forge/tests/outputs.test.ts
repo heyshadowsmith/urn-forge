@@ -54,9 +54,10 @@ const MANIFEST = [
   '',
 ].join('\n');
 
-const CORE = `import { answer, Arguments, type DomainCore } from './generated/leap.generated.js';
+const CORE = `import { answer, type DomainCore } from './generated/leap.generated.js';
 
-const { rise } = Arguments.outputs.take_off.jump.rises_at;
+// The core keeps its own numbers; the harness checks each answer against the rules of the contract.
+const rise = 700;
 
 export const core = {
   take_off: ({ grounded }) => (grounded ? answer('jump', -rise) : answer('stay')),

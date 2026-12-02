@@ -552,56 +552,9 @@ function operationsCode(model: Model, applications: readonly Application[]): str
   return lines.join('\n');
 }
 
-/**
- * The arguments of the rules, by the place where the manifest applies each rule: a core reads a number
- * of the contract here, so that the number is in one place. Only a rule with a parameter has an entry.
- */
-function argumentsCode(applications: readonly Application[], values: Model['values']): string {
-  type Tree = Record<string, unknown>;
-  // The map under a key of a tree, made when it is not there.
-  const under = (tree: Tree, key: string): Tree => {
-    const found = tree[key] as Tree | undefined;
-    if (found) return found;
-    const made: Tree = {};
-    tree[key] = made;
-    return made;
-  };
-  const definitions: Tree = {};
-  const outputs: Tree = {};
-  const operations: Tree = {};
-  for (const a of applications) {
-    if (Object.keys(a.arguments).length === 0) continue;
-    if (a.place.kind === 'definition') under(definitions, a.place.definition)[a.rule.name] = a.arguments;
-    else if (a.place.kind === 'output') under(under(outputs, a.place.operation), a.place.object)[a.rule.name] = a.arguments;
-    else under(operations, a.place.operation)[a.rule.name] = a.arguments;
-  }
-  const named = Object.fromEntries(Object.values(values).map((v) => [v.name, v.value]));
-  const value = JSON.stringify({ definitions, outputs, operations, ...(Object.keys(named).length > 0 ? { values: named } : {}) }, undefined, 2);
-  return [
-    '/**',
-    ' * The argument of each parameter of each rule, where the manifest applies the rule: by definition, by',
-    ' * output of an operation, and by operation. Read a number of the contract here, not from a copy.',
-    ' */',
-    `export const Arguments = ${value} as const;`,
-    '',
-  ].join('\n');
-}
-
-/** The generated file of a model. It exports `Arguments` again from the arguments file, so that each import of 0.5 works. */
+/** The generated file of a model. */
 export function generatedFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
-  const argumentsName = `${model.header.domain}.arguments.ts`;
   const code = [definitionsCode(model, applications), operationsCode(model, applications)].join('\n');
-  const again = [
-    '/** The arguments of the rules. A file that reads only a number imports the arguments file, which is not the harness. */',
-    `export { Arguments } from './${argumentsName.replace(/\.ts$/u, '.js')}';`,
-    '',
-  ].join('\n');
-  const body = [runtimeSource(code), code, again].join('\n');
-  return header(source, fingerprint(body), domainUrn(model.header)) + body;
-}
-
-/** The arguments file of a model: `Arguments`, data only, with no import and no function. */
-export function argumentsFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
-  const body = argumentsCode(applications, model.values);
+  const body = [runtimeSource(code), code].join('\n');
   return header(source, fingerprint(body), domainUrn(model.header)) + body;
 }

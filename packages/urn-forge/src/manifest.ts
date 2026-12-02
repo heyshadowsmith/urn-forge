@@ -109,20 +109,6 @@ export interface OperationDecl {
   readonly path: Path;
 }
 
-/** A named value: `kick_fall: { description, type: velocity, value: 100 }`, which an argument or a rule can name. */
-export interface ValueDecl {
-  readonly name: string;
-  readonly description: string;
-  /** The definition of the value; for a shared value, its definition in the manifest of its domain. */
-  readonly type?: string;
-  readonly value?: unknown;
-  /** The URN of a value of another domain, whose type and value this value has. */
-  readonly from?: string;
-  /** The base of the definition of a shared value, which the manifest of its domain gives. */
-  readonly base?: BaseType;
-  readonly path: Path;
-}
-
 /** A named condition: a bool expression with parameters, which a rule, a condition or a `when` can call. */
 interface ConditionDecl {
   readonly name: string;
@@ -138,7 +124,6 @@ export interface ManifestDecl {
   readonly definitions: readonly DefinitionDecl[];
   readonly rules: readonly RuleDecl[];
   readonly operations: readonly OperationDecl[];
-  readonly values: readonly ValueDecl[];
   readonly conditions: readonly ConditionDecl[];
 }
 
@@ -310,7 +295,7 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: Re
     return undefined;
   }
   const read = new Reader(diagnostics);
-  const top = read.map(root, [], ['manifest', 'values', 'conditions', 'definitions', 'rules', 'operations'], ['manifest']);
+  const top = read.map(root, [], ['manifest', 'conditions', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;
 
   const header = readHeader(read, top['manifest'], options.base === true);
@@ -320,7 +305,6 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: Re
     definitions: readSection(read, top['definitions'], { section: 'definitions', pattern: NAME }, readDefinition),
     rules: readSection(read, top['rules'], { section: 'rules', pattern: options.ruleName ?? NAME }, readRule),
     operations: readSection(read, top['operations'], { section: 'operations', pattern: NAME }, readOperation),
-    values: readSection(read, top['values'], { section: 'values', pattern: NAME }, readValue),
     conditions: readSection(read, top['conditions'], { section: 'conditions', pattern: NAME }, readCondition),
   };
   return { header, ...sections };
@@ -353,26 +337,6 @@ function readSection<T>(
     const found = part(read, name, decl, path);
     return found === undefined ? [] : [found];
   });
-}
-
-/** A named value: its definition and the value. */
-function readValue(read: Reader, name: string, value: unknown, path: Path): ValueDecl | undefined {
-  const decl = read.map(value, path, ['description', 'type', 'value', 'from'], ['description']);
-  if (!decl) return undefined;
-  const description = read.text(decl['description'], [...path, 'description']);
-  if (description === undefined) return undefined;
-  // A value of another domain: `from: urn:acme:sound:value:clap_base`, with no type and no value of its own.
-  if (decl['from'] !== undefined) {
-    const from = read.text(decl['from'], [...path, 'from']);
-    if (decl['type'] !== undefined || decl['value'] !== undefined) read.shape(path, `${show(path)} has from: give no type and no value`);
-    return from === undefined ? undefined : { name, description, from, path };
-  }
-  if (decl['type'] === undefined || decl['value'] === undefined) {
-    read.shape(path, `${show(path)} needs type and value, or from`);
-    return undefined;
-  }
-  const type = read.name(decl['type'], [...path, 'type']);
-  return type === undefined ? undefined : { name, description, type, value: decl['value'], path };
 }
 
 /** A named condition: its parameters and its bool expression. */
