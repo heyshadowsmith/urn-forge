@@ -24,7 +24,7 @@ It answers `breaking_allowed` or `breaking_refused`, each with the reason.
 - `match_step` tells which step of urn-forge a step text is, or that it is none.
 - `judge_gate` tells if a gate passes, from the problems that it found: it passes when none of them is an error.
 - `fill_message` gives the failure message of a rule use, with its arguments in place.
-- `find_uncovered_rules` gives the rules that gate 3 reports as `uncovered-rule`: each rule of a definition that no scenario breaks, and no other.
+- `find_uncovered_rules` gives the rules that gate 3 reports as `uncovered-rule`: each rule of a definition that no scenario breaks, but `required`, and no other.
 
 Its definitions are also the vocabulary of urn-forge: each code, each standard rule, each function of the rule language, each step and each gate, as an enum. [`tests/self.test.ts`](../packages/urn-forge/tests/self.test.ts) keeps each list equal to its source in the package, and to the pages that name it: `AGENTS.md`, the skill and the reference.
 

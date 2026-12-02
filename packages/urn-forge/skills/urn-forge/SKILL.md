@@ -39,7 +39,7 @@ In `features/`, make sure that:
 
 - a scenario runs each operation: `When I run "<operation>" with:`;
 - a scenario ends with each output: `Then the output is "<output>":`;
-- a scenario breaks each rule of a definition: `Then the input is rejected by "<rule>" of "<definition>"`.
+- a scenario breaks each rule of a definition but `required`: `Then the input is rejected by "<rule>" of "<definition>"`.
 For a rule that no input reaches, such as a rule of an output, use `When I check a "<definition>" with:` and `Then the value is rejected by "<rule>" of "<definition>"`.
 
 Then add a scenario at each edge of each rule: the last value that the rule accepts, and the first value that it rejects.

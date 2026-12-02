@@ -190,7 +190,7 @@ Each gate gives a `GateOutcome` (`verify/types.ts`): a pass or a fail, a summary
 | --- | --- | --- |
 | 1 completeness | `verify/completeness.ts` | `tsc` type-checks the core with the project's tsconfig, and the core exports a value that `satisfies DomainCore` |
 | 2 boundary | `verify/boundary.ts` | Each file of the tsconfig that imports the core or the generated file, also through a file that exports it again, is in the declared shell (`outside-shell`), and each shell path has a file (`missing-input`). No shell file calls a function of the core directly (`direct-call`), and no file of the core or the shell has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` (`suppressed-check`). It reads the program of gate 1 |
-| 3 Gherkin | `verify/gherkin.ts` | Each step names a part that exists. The scenarios run each operation, give each output, and break each rule that a definition applies. A gap is an error |
+| 3 Gherkin | `verify/gherkin.ts` | Each step names a part that exists. The scenarios run each operation, give each output, and break each rule that a definition applies, other than `required`. A gap is an error |
 | 4 drift | `verify/drift.ts` | The generated files are the files that `compile` gives now, byte for byte |
 
 Gate 3 and the steps read the step texts from `STEPS` in `src/gherkin/patterns.ts`, which imports nothing.

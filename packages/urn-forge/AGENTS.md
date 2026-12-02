@@ -15,6 +15,7 @@ If the manifest has an error, it writes nothing.
 3. Write the core (`src/core.ts`): one function for each operation, `export const core = { … } satisfies DomainCore`.
 The generated types tell you what to write.
 4. Write scenarios (`features/*.feature`) with the steps below: one for each operation, each output, and each rule of a definition.
+   The rule `required` needs no scenario.
 5. Run `npx urn-forge verify`, then `npx urn-forge test`.
 `verify` proves that the scenarios cover the contract.
 `test` starts the scenarios with the core.

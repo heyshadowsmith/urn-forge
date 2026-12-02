@@ -279,3 +279,9 @@ The language of `self/` describes each form, and its scenario of each form of th
 Changes from the plan:
 
 - **`eslint --fix` is not a tool for this repository.** It rewrote more of `manifest.ts` than the finding, and the file came back from the last commit.
+
+### Step 7
+
+As the plan says, with decision 4.
+Only the standard rule `required` is left out: a rule of the manifest with that name cannot exist, as it is a standard name.
+A test deletes each scenario of the booking fixture that breaks `required`, and gate 3 passes.
