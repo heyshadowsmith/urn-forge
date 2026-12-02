@@ -39,7 +39,7 @@ export const core = {
       standard_rule_name,
       parameter_names: rule.parameters,
       rule_description: rule.description,
-      failure_text: rule.failureMessage,
+      failure_text: rule.failureMessage ?? '',
     });
   },
   signatures_of: ({ function_name }) => answer('function_signatures', { function_name, signature_text: signatures(function_name) }),

@@ -60,7 +60,7 @@ Feature: The language of a manifest
     Examples:
       | rule     | definition       | rules                                                                                          |
       | pattern  | rule_name        | {"Short": {"description": "Short", "rule": "size(self) < 9", "failure_message": "Too long"}}  |
-      | required | rule_declaration | {"short": {"description": "Short", "rule": "size(self) < 9"}}                                  |
+      | required | rule_declaration | {"short": {"description": "Short", "failure_message": "Too long"}}                             |
       | pattern  | rule_text        | {"short": {"description": "Short", "rule": " ", "failure_message": "Too long"}}               |
       | pattern  | failure_text     | {"short": {"description": "Short", "rule": "size(self) < 9", "failure_message": " "}}         |
 

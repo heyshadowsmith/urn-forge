@@ -131,7 +131,7 @@ An output can have a guard, `when`, which tells the harness which output the cor
       - soft_landing: otherwise
 ```
 
-- `when` is a condition on `input`, the values and the conditions.
+- `when` is a condition on `input`, and it can use rules.
   It cannot read `output`.
 - The core must answer the first output whose `when` is true, and `otherwise` when no `when` is true.
 - If the core answers another output, the result is a `ContractViolation` with the rule `when`.
@@ -150,6 +150,7 @@ An output can have a guard, `when`, which tells the harness which output the cor
 
 A rule's `description` says what it checks and why, for a reader of the manifest.
 Its `failure_message` is what a failure says when it breaks; `{parameter}` puts in an argument.
+A rule that is only in other rules needs no `failure_message`.
 
 - `properties` and `identifier` are only for `type: object`; `properties` is required there.
 A property is the name of its definition, or a name with its own definition: `- address: street_address`. `items` is only for `type: array`, and required there. `values` is only for `type: map`, and required there; `keys`, a `string` definition, gives the rules of each key. `variants` is only for `type: union`, and required there: a list of definitions of different JSON types, or, with `tag`, each value of the tag to its object variant (`variants: { circle: circle }`, `tag: kind`).
@@ -170,24 +171,33 @@ A date is a `string` with `format: date`; a time is a `string` with `format: dat
 The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`.
 It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
 
-## Conditions
+## Rules that a rule uses
 
-A condition that some rules share has a name in `conditions`.
+A rule or a `when` can use a rule by its name, with an argument for each parameter, in their order:
 
 ```yaml
-conditions:
+rules:
   can_kick:
-    description: A wanderer beside a wall kicks when it clings or falls fast
+    description: A wanderer beside a wall can kick when it clings or falls fast
     parameters: { speed: velocity }
-    condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+    rule: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+  kicks:
+    description: A kick needs a press against a wall
+    rule: input.pressed && can_kick(100.0)
+    failure_message: A kick needs a press against a wall
 ```
 
-- A rule or a `when` can use a condition: `can_kick(100.0) && input.pressed`.
-- A condition can use another condition, but not itself.
+- The compiler puts the rule that it uses in place, with each argument in place of its parameter.
+- A rule can be in another rule where its own text can be.
+  A rule that reads `output` cannot be in a `when`, and a rule that reads `self` can only be in a rule of a definition.
+- A rule of a definition can use a standard rule: `maximum(2000.0)`.
+- A rule cannot use itself, and cannot have the name of a function of the rule language, for example `size`.
+- A rule that is only in other rules needs no `failure_message`.
+- A deprecated rule in another rule gives the warning `deprecated-use`.
 
-`diff` and gate 5 compare each rule with its conditions in place.
-Thus an expression that moves into a condition is no change.
-A change of a condition is a change of each rule that uses it.
+`diff` and gate 5 compare each rule with the rules that it uses in place.
+Thus an expression that moves into a rule that another rule uses is no change.
+A change of such a rule is a change of each rule that uses it.
 
 ## The standard rules
 

@@ -63,8 +63,8 @@ export interface RuleDecl {
   /** The definition of each parameter: its own name, or the definition of a map of parameters (`{ rise: velocity }`). */
   readonly parameterTypes: Readonly<Record<string, string>>;
   readonly text: string;
-  /** What a failure says when the rule breaks, with `{parameter}` for an argument. */
-  readonly failureMessage: string;
+  /** What a failure says when the rule breaks, with `{parameter}` for an argument; absent for a rule that is only called. */
+  readonly failureMessage?: string;
   readonly deprecated: boolean;
   readonly path: Path;
 }
@@ -91,7 +91,12 @@ export interface OutputDecl {
 
 /** The condition on the input under which an operation answers an output. */
 interface Guard {
+  /** The full guard: its `when`, and the negation of each earlier `when`. */
   readonly expr: Expr;
+  /** Its own `when`, with each call in place; absent for `otherwise`. */
+  readonly when?: Expr;
+  /** The rules of the manifest that its `when` calls, as it is written. */
+  readonly calls?: readonly string[];
   /** What the failure says: `land must answer thud when input.fall_speed > hard_fall`. */
   readonly message: string;
 }
@@ -109,22 +114,11 @@ export interface OperationDecl {
   readonly path: Path;
 }
 
-/** A named condition: a bool expression with parameters, which a rule, a condition or a `when` can call. */
-interface ConditionDecl {
-  readonly name: string;
-  readonly description: string;
-  readonly parameters: readonly string[];
-  readonly parameterTypes: Readonly<Record<string, string>>;
-  readonly text: string;
-  readonly path: Path;
-}
-
 export interface ManifestDecl {
   readonly header: ManifestHeader;
   readonly definitions: readonly DefinitionDecl[];
   readonly rules: readonly RuleDecl[];
   readonly operations: readonly OperationDecl[];
-  readonly conditions: readonly ConditionDecl[];
 }
 
 /** The name of a part, and of a namespace and a domain. */
@@ -295,7 +289,7 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: Re
     return undefined;
   }
   const read = new Reader(diagnostics);
-  const top = read.map(root, [], ['manifest', 'conditions', 'definitions', 'rules', 'operations'], ['manifest']);
+  const top = read.map(root, [], ['manifest', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;
 
   const header = readHeader(read, top['manifest'], options.base === true);
@@ -305,7 +299,6 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: Re
     definitions: readSection(read, top['definitions'], { section: 'definitions', pattern: NAME }, readDefinition),
     rules: readSection(read, top['rules'], { section: 'rules', pattern: options.ruleName ?? NAME }, readRule),
     operations: readSection(read, top['operations'], { section: 'operations', pattern: NAME }, readOperation),
-    conditions: readSection(read, top['conditions'], { section: 'conditions', pattern: NAME }, readCondition),
   };
   return { header, ...sections };
 }
@@ -337,17 +330,6 @@ function readSection<T>(
     const found = part(read, name, decl, path);
     return found === undefined ? [] : [found];
   });
-}
-
-/** A named condition: its parameters and its bool expression. */
-function readCondition(read: Reader, name: string, value: unknown, path: Path): ConditionDecl | undefined {
-  const decl = read.map(value, path, ['description', 'parameters', 'condition'], ['description', 'condition']);
-  if (!decl) return undefined;
-  const description = read.text(decl['description'], [...path, 'description']);
-  const typed = readParameters(read, decl['parameters'], [...path, 'parameters']);
-  const text = read.text(decl['condition'], [...path, 'condition']);
-  const ok = description !== undefined && typed !== undefined && text !== undefined;
-  return ok ? { name, description, parameters: Object.keys(typed), parameterTypes: typed, text, path } : undefined;
 }
 
 function readHeader(read: Reader, value: unknown, base: boolean): ManifestHeader | undefined {
@@ -560,21 +542,18 @@ function readRule(read: Reader, name: string, value: unknown, path: Path): RuleD
   const renamed = isRecord(value) && Object.hasOwn(value, 'message');
   if (renamed) read.shape([...path, 'message'], `${show([...path, 'message'])} is now failure_message: rename the key`);
   const fields = renamed ? Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => key !== 'message')) : value;
-  const decl = read.map(
-    fields,
-    path,
-    ['description', 'parameters', 'rule', 'failure_message', 'deprecated'],
-    renamed ? ['description', 'rule'] : ['description', 'rule', 'failure_message'],
-  );
+  const decl = read.map(fields, path, ['description', 'parameters', 'rule', 'failure_message', 'deprecated'], ['description', 'rule']);
   if (!decl || renamed) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
   const typed = readParameters(read, decl['parameters'], [...path, 'parameters']);
   const parameters = typed && Object.keys(typed);
   const text = read.text(decl['rule'], [...path, 'rule']);
-  const failureMessage = read.text(decl['failure_message'], [...path, 'failure_message']);
+  // A rule that is only called needs no failure message; the model asks for one where the rule is applied.
+  const failureMessage = decl['failure_message'] === undefined ? undefined : read.text(decl['failure_message'], [...path, 'failure_message']);
   const deprecated = read.flag(decl['deprecated'], [...path, 'deprecated']);
-  if (description === undefined || parameters === undefined || text === undefined || failureMessage === undefined) return undefined;
-  return { name, description, parameters, parameterTypes: typed ?? {}, text, failureMessage, deprecated, path };
+  if (description === undefined || parameters === undefined || text === undefined) return undefined;
+  if (decl['failure_message'] !== undefined && failureMessage === undefined) return undefined;
+  return { name, description, parameters, parameterTypes: typed ?? {}, text, ...(failureMessage === undefined ? {} : { failureMessage }), deprecated, path };
 }
 
 function readOperation(read: Reader, name: string, value: unknown, path: Path): OperationDecl | undefined {

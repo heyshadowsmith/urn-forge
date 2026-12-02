@@ -220,12 +220,12 @@ class Parser {
 
   private readonly tokens: readonly Token[];
 
-  /** The conditions of the manifest that a rule can call, by name, with the count of their parameters. */
-  private readonly conditions: ReadonlyMap<string, number>;
+  /** The rules that a rule can call, by name, with the count of their parameters. */
+  private readonly callable: ReadonlyMap<string, number>;
 
-  constructor(tokens: readonly Token[], conditions: ReadonlyMap<string, number> = new Map()) {
+  constructor(tokens: readonly Token[], callable: ReadonlyMap<string, number> = new Map()) {
     this.tokens = tokens;
-    this.conditions = conditions;
+    this.callable = callable;
   }
 
   private get next(): Token {
@@ -444,9 +444,9 @@ class Parser {
           if (args.length !== 1) throw new CelSyntaxError('duration() takes one argument', at);
           return { kind: 'call', fn: 'duration', args, at };
         default: {
-          const arity = this.conditions.get(token.text);
+          const arity = this.callable.get(token.text);
           if (arity !== undefined) {
-            if (args.length !== arity) throw new CelSyntaxError(`the condition ${token.text}() takes ${arity} argument(s), not ${args.length}`, at);
+            if (args.length !== arity) throw new CelSyntaxError(`the rule ${token.text}() takes ${arity} argument(s), not ${args.length}`, at);
             return { kind: 'call', fn: token.text, args, at };
           }
           if (!isFunction(token.text, false)) throw new CelSyntaxError(`the function ${token.text}() is not in the subset`, at);
@@ -474,7 +474,7 @@ function describe(token: Token): string {
 }
 
 /** Parses a rule. Throws a CelSyntaxError when it does not parse, or is outside the subset. */
-/** A rule as an expression. `conditions`: the conditions of the manifest that it can call, with the count of their parameters. */
-export function parseRule(text: string, conditions: ReadonlyMap<string, number> = new Map()): Expr {
-  return new Parser(lex(text), conditions).parseRule();
+/** A rule as an expression. `callable`: the rules that it can call, with the count of their parameters. */
+export function parseRule(text: string, callable: ReadonlyMap<string, number> = new Map()): Expr {
+  return new Parser(lex(text), callable).parseRule();
 }

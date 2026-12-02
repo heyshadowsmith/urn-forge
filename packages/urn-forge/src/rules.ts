@@ -7,6 +7,7 @@
 import { asset } from './assets.js';
 import { BOOL, checkRule, DOUBLE, INT, STRING, type CelType, type PropertyType, type Scope } from './cel/check.js';
 import type { Expr } from './cel/parse.js';
+import type { Expanded } from './expand.js';
 import { Diagnostics, type Path } from './diagnostics.js';
 import { propertyType, readManifest, RULE_NAME, type RuleUse } from './manifest.js';
 import { variantsOf, buildModel, requiredOf, WHEN, type Definition, type Model, type Rule } from './model.js';
@@ -32,6 +33,18 @@ function loadStandard(): NonNullable<typeof standardSet> {
 /** The standard set of rules: the keywords of JSON Schema. */
 export function standard(): Model {
   return loadStandard().model;
+}
+
+const callables = new WeakMap<Model, ReadonlyMap<string, Expanded>>();
+
+/** The standard rules that a rule of a manifest can call, such as minimum(1) in a rule of a definition. */
+export function standardCallables(): ReadonlyMap<string, Expanded> {
+  const set = standard();
+  const known = callables.get(set);
+  if (known) return known;
+  const made = new Map(Object.values(set.rules).flatMap((rule) => (rule.expr ? [[rule.name, { parameters: rule.parameters, expr: rule.expr }] as const] : [])));
+  callables.set(set, made);
+  return made;
 }
 
 /** The uses of rules in the standard set's own definitions, such as a count of 0 or more. */
@@ -150,7 +163,7 @@ type Place =
 /** A use of a rule that checks: the rule, its arguments by parameter, and the type of each node. */
 export interface Application {
   readonly use: RuleUse;
-  readonly rule: Rule & { readonly expr: Expr };
+  readonly rule: Rule & { readonly expr: Expr; readonly failureMessage: string };
   /** The model that declares the rule: the manifest, or the standard set. */
   readonly owner: Model;
   readonly place: Place;
@@ -197,6 +210,7 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
 
   // A rule applied two times at one place is one promise written two times, maybe with two arguments.
   const applied = new Set<string>();
+  const unmessaged = new Set<string>();
   const apply = (use: RuleUse, names: Record<string, CelType>, where: string, place: Place): void => {
     const key = `${JSON.stringify(place)} ${use.rule}`;
     if (applied.has(key)) {
@@ -231,6 +245,11 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     if (problems.length > 0 || !type) return;
     if (type.kind !== 'bool') {
       diagnostics.error('rule-type', use.path, `${rule.name} gives the type ${type.kind}; a rule must give a bool`);
+      return;
+    }
+    if (rule.failureMessage === undefined) {
+      // A rule that is applied tells its failure: it needs a failure message, which a rule that is only called does not.
+      unmessaged.add(rule.name);
       return;
     }
     const args =
@@ -277,6 +296,10 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     }
   };
   for (const operation of Object.values(model.operations)) applyOperation(operation);
+  for (const name of unmessaged) {
+    const rule = model.rules[name];
+    if (rule) diagnostics.error('manifest-shape', rule.path, `${name} is applied, so it needs failure_message: what a failure of it says`);
+  }
   return applications;
 }
 
@@ -318,7 +341,7 @@ function checkArgument(use: RuleUse, rule: Rule, owner: Model, diagnostics: Diag
 
 /** A failure message names only the rule's parameters: `{bound}`. */
 function checkMessage(rule: Rule, diagnostics: Diagnostics): void {
-  for (const [, name] of rule.failureMessage.matchAll(/\{([^{}]*)\}/g)) {
+  for (const [, name] of (rule.failureMessage ?? '').matchAll(/\{([^{}]*)\}/g)) {
     if (!rule.parameters.includes(name!)) {
       const known = rule.parameters.length === 0 ? 'the rule has no parameter' : `the parameters are ${rule.parameters.join(', ')}`;
       diagnostics.error('invalid-message', [...rule.path, 'failure_message'], `{${name}} is not a parameter of ${rule.name}; ${known}`);

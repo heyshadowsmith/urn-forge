@@ -9,7 +9,7 @@ import { checksModule, generatedFile, type GeneratedFile } from './generate/code
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
-import { checkRules, standard, standardApplications, type Application } from './rules.js';
+import { checkRules, standard, standardApplications, standardCallables, type Application } from './rules.js';
 
 export interface Compiled {
   /** The model, when the manifest has no error. */
@@ -83,6 +83,15 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
       for (const use of output.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');
     }
     for (const use of operation.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');
+    for (const output of operation.outputs) {
+      for (const callee of output.guard?.calls ?? [])
+        if (model.rules[callee]?.deprecated) warn([...output.path, output.object, 'when'], operation.name, callee, 'rule');
+    }
+  }
+  // A rule that calls a deprecated rule uses it, as an application does.
+  for (const rule of Object.values(model.rules)) {
+    if (rule.deprecated) continue;
+    for (const callee of rule.calls ?? []) if (model.rules[callee]?.deprecated) warn([...rule.path, 'rule'], rule.name, callee, 'rule');
   }
 }
 
@@ -90,7 +99,7 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
 export function compileManifest(text: string, options: { readonly base?: boolean } = {}): Compiled {
   const diagnostics = new Diagnostics();
   const decl = readManifest(text, diagnostics, options);
-  const model = decl ? buildModel(decl, diagnostics) : undefined;
+  const model = decl ? buildModel(decl, diagnostics, standardCallables()) : undefined;
   let applications: Application[] = [];
   if (model) {
     applications = checkRules(model, standard(), diagnostics);

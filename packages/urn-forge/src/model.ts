@@ -18,7 +18,8 @@ import {
   type RuleUse,
   propertyType,
 } from './manifest.js';
-import { namedParts, type Named } from './named.js';
+import { callableRules, type Callables } from './named.js';
+import type { Expanded } from './expand.js';
 
 export interface Definition extends DefinitionDecl {
   /** One of JSON Schema's six types. */
@@ -28,8 +29,10 @@ export interface Definition extends DefinitionDecl {
 }
 
 export interface Rule extends RuleDecl {
-  /** The parsed rule, or undefined when it does not parse (rule-syntax). */
+  /** The parsed rule, with each call of a rule in place; undefined when it does not parse (rule-syntax). */
   readonly expr: Expr | undefined;
+  /** The rules of the manifest that it calls, as it is written: for the warning of a deprecated rule. */
+  readonly calls?: readonly string[];
 }
 
 export interface Model {
@@ -57,7 +60,7 @@ export function requiredOf(definition: Pick<DefinitionDecl, 'rules'>): ReadonlyS
 }
 
 /** Checks the names between the parts of a manifest, and gives its model. */
-export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model {
+export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, standard: ReadonlyMap<string, Expanded> = new Map()): Model {
   const declared: Record<string, DefinitionDecl> = {};
   for (const definition of decl.definitions) declared[definition.name] = definition;
   const known = (name: string): boolean => Object.hasOwn(declared, name);
@@ -124,7 +127,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     if (definition.identifier !== undefined) checkIdentifier(definition, definitions, diagnostics);
   }
 
-  const named = namedParts(decl, diagnostics);
+  const named = callableRules(decl.rules, standard, diagnostics);
   // The harness checks the guard of an output as a rule of that output, by the name when.
   for (const rule of decl.rules.filter((r) => r.name === WHEN))
     diagnostics.error('manifest-shape', rule.path, `when is the guard of an output; give the rule another name`);
@@ -135,13 +138,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
       // A list names a definition at its index; a map names it at its parameter.
       if (!known(type)) unknown(type, [...rule.path, 'parameters', type === name ? index : name]);
     });
-    try {
-      rules[rule.name] = { ...rule, expr: named.inPlace(parseRule(rule.text, named.arity)) };
-    } catch (error) {
-      if (!(error instanceof CelSyntaxError)) throw error;
-      rules[rule.name] = { ...rule, expr: undefined };
-      diagnostics.error('rule-syntax', [...rule.path, 'rule'], `${rule.name}: ${error.message}, at column ${error.at + 1} of the rule`);
-    }
+    rules[rule.name] = { ...rule, expr: named.expanded.get(rule.name), calls: named.called.get(rule.name) ?? [] };
   }
 
   const operations: Record<string, OperationDecl> = {};
@@ -181,7 +178,7 @@ export const WHEN = 'when';
  * The outputs, each with its guard: its `when` and the negation of each earlier `when`; `otherwise` is the
  * negation of each. Thus the outputs exclude each other, and cover each input.
  */
-function guarded(operation: string, outputs: readonly OutputDecl[], named: Named, diagnostics: Diagnostics): OutputDecl[] {
+function guarded(operation: string, outputs: readonly OutputDecl[], named: Callables, diagnostics: Diagnostics): OutputDecl[] {
   if (outputs.every((o) => o.when === undefined)) return [...outputs];
   const earlier: Expr[] = [];
   const texts: string[] = [];
@@ -193,18 +190,20 @@ function guarded(operation: string, outputs: readonly OutputDecl[], named: Named
       const message = `${operation} must answer ${output.object} when no other output holds: not ${texts.join(', not ')}`;
       return { ...output, guard: { expr: all(not), message } };
     }
-    let expr: Expr;
+    let written: Expr;
     try {
-      expr = named.inPlace(parseRule(output.when, named.arity));
+      written = parseRule(output.when, named.arity);
     } catch (error) {
       if (!(error instanceof CelSyntaxError)) throw error;
       diagnostics.error('rule-syntax', [...output.path, output.object, WHEN], `${output.object}: ${error.message}, at column ${error.at + 1} of when`);
       broken = true;
       return output;
     }
+    const expr = named.inPlace(written);
     earlier.push(expr);
     texts.push(output.when);
-    return { ...output, guard: { expr: all([expr, ...not]), message: `${operation} must answer ${output.object} when ${output.when}` } };
+    const message = `${operation} must answer ${output.object} when ${output.when}`;
+    return { ...output, guard: { expr: all([expr, ...not]), when: expr, message, calls: named.callsOf(written) } };
   });
 }
 

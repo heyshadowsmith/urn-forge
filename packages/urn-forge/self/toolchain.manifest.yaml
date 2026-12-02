@@ -578,7 +578,6 @@ definitions:
     type: object
     properties:
       - manifest: manifest_header
-      - conditions: condition_declarations
       - definitions: definition_declarations
       - rules: rule_declarations
       - operations: operation_declarations
@@ -746,22 +745,6 @@ definitions:
     type: map
     values: json_value
 
-  condition_declarations:
-    description: The named conditions of a manifest, by name, which a rule can call
-    type: map
-    keys: definition_name
-    values: condition_declaration
-
-  condition_declaration:
-    description: "A named condition: a bool expression of the rule language, with its parameters"
-    type: object
-    properties:
-      - description
-      - parameters: rule_parameters
-      - condition: rule_text
-    rules:
-      - required: [description, condition]
-
   rule_declarations:
     description: The rules of a manifest, by name
     type: map
@@ -775,7 +758,7 @@ definitions:
       - pattern: '^[a-z][a-z0-9_]{0,62}$'
 
   rule_declaration:
-    description: "A rule: an expression of the rule language, its parameters, and what its failure says"
+    description: "A rule: an expression of the rule language, its parameters, and what its failure says. A rule or a when can call it by name, and a rule that is only called needs no failure message"
     type: object
     properties:
       - description
@@ -784,7 +767,7 @@ definitions:
       - failure_message: failure_text
       - deprecated
     rules:
-      - required: [description, rule, failure_message]
+      - required: [description, rule]
 
   rule_text:
     description: An expression of the rule language that gives true when the value keeps the rule

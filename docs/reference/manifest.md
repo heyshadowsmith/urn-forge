@@ -119,7 +119,7 @@ An output can have a guard, `when`, which tells the harness which output the cor
       - soft_landing: otherwise
 ```
 
-- `when` is a condition on `input`, the values and the conditions.
+- `when` is a condition on `input`, and it can use rules.
   It cannot read `output`.
 - The core must answer the first output whose `when` is true, and `otherwise` when no `when` is true.
 - If the core answers another output, the result is a `ContractViolation` with the rule `when`.
@@ -147,7 +147,7 @@ rules:
 | --- | --- | --- |
 | `description` | Yes | What the rule checks, and why, for a reader of the manifest |
 | `rule` | Yes | An expression that gives `true` if the value keeps the rule |
-| `failure_message` | Yes | What a failure says when the rule breaks: the `failure_message` of each failure in a result. `{name}` puts the argument of a parameter in the text. A list gets `, ` between its items |
+| `failure_message` | Yes, for a rule that is applied | What a failure says when the rule breaks: the `failure_message` of each failure in a result. `{name}` puts the argument of a parameter in the text. A list gets `, ` between its items |
 | `parameters` | No | Names of definitions, each a parameter with the type of its definition. Or a map of names to definitions: `{ rise: velocity, push: velocity }`, so that two parameters can have one definition |
 
 Apply a rule with no parameter by its name only (`- uniqueItems`).
@@ -186,24 +186,33 @@ The text of your own rules follows [the rule syntax](./syntax).
 Each standard rule has a failure message, such as `Must be at least {bound}`.
 For a set of permitted numbers, use `minimum` and `maximum`, or your own rule.
 
-## Conditions
+## Rules that a rule uses
 
-A condition that some rules share has a name in `conditions`.
+A rule or a `when` can use a rule by its name, with an argument for each parameter, in their order:
 
 ```yaml
-conditions:
+rules:
   can_kick:
-    description: A wanderer beside a wall kicks when it clings or falls fast
+    description: A wanderer beside a wall can kick when it clings or falls fast
     parameters: { speed: velocity }
-    condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+    rule: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+  kicks:
+    description: A kick needs a press against a wall
+    rule: input.pressed && can_kick(100.0)
+    failure_message: A kick needs a press against a wall
 ```
 
-- A rule or a `when` can use a condition: `can_kick(100.0) && input.pressed`.
-- A condition can use another condition, but not itself.
+- The compiler puts the rule that it uses in place, with each argument in place of its parameter.
+- A rule can be in another rule where its own text can be.
+  A rule that reads `output` cannot be in a `when`, and a rule that reads `self` can only be in a rule of a definition.
+- A rule of a definition can use a standard rule: `maximum(2000.0)`.
+- A rule cannot use itself, and cannot have the name of a function of the rule language, for example `size`.
+- A rule that is only in other rules needs no `failure_message`.
+- A deprecated rule in another rule gives the warning `deprecated-use`.
 
-`diff` and gate 5 compare each rule with its conditions in place.
-Thus an expression that moves into a condition is no change.
-A change of a condition is a change of each rule that uses it.
+`diff` and gate 5 compare each rule with the rules that it uses in place.
+Thus an expression that moves into a rule that another rule uses is no change.
+A change of such a rule is a change of each rule that uses it.
 
 ## Retire a part
 

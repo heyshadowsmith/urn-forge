@@ -678,7 +678,7 @@
       "count": 1
     },
     "unicorn/prefer-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/urn-forge/src/model.ts": {

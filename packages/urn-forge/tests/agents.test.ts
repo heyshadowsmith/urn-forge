@@ -155,7 +155,6 @@ describe('the language of a manifest', () => {
       { manifest: header, definitions: { x: { description: 'X', type: 'string', tag: 'y' } } },
       { manifest: header, definitions: { x: { description: 'X', type: 'string', rules: [{ minLength: 1, maxLength: 2 }] } } },
       { manifest: header, definitions: { x: { description: 'X', type: 'object', properties: [{ a: 'b', c: 'd' }] } } },
-      { manifest: header, rules: { r: { description: 'R', rule: 'true' } } },
       { manifest: header, operations: { o: { description: 'O', input: 'x', output: [] } } },
       { manifest: header, operations: { o: { description: 'O', input: 'x', output: [{ x: null }] } } },
     ];
