@@ -85,6 +85,7 @@ It gives one of three results:
 In production, the shell uses the harness for each request, as the scenarios do.
 The cost is small: less than one microsecond for each call in a game that calls it at each frame.
 When the result is not the answer, the shell keeps the last correct value.
+`runOperation(core, operation, input, { otherwise })` does this for the shell: it gives `otherwise` and the faults in place of a failure.
 It reports the failure, for example as an event or a log.
 Thus a bug is visible, and it does not stop the application.
 

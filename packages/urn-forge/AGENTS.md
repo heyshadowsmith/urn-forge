@@ -189,6 +189,7 @@ A file that only reads a value of the contract imports the arguments file: gate 
 | `answer(output, value)` | What a function of the core returns |
 | `DomainCore` | The type of the core: one function for each operation |
 | `runOperation(core, operation, input)` | Checks the input, runs the core, checks the answer. Gives `{ ok: true, domain, operation, output, value }`, or `{ ok: false, domain, operation, kind: 'InputRejected' \| 'ContractViolation', failures }` |
+| `runOperation(core, operation, input, { otherwise })` | The same checks, but it does not give a failed result: `{ value, output, faults }`. On a failure, `value` is `otherwise`, `output` is `undefined`, and `faults` has one text for each failure: `<operation>: <failure message>`. A caller needs no branch of its own |
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
 | `Arguments` | In the arguments file, and exported again by the harness. The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |

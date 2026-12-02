@@ -263,3 +263,8 @@ The sabotage, caught: the arguments file as a door to the core.
 
 As the plan says.
 A test imports the generated harness of a small manifest and runs each function: `math.near(output.speed, math.hypot(input.x, input.y) * 0.659)` at 240 and 320 passes for the core's own answer and for `263.6`, and fails for `263.61`.
+
+### Step 5
+
+As the plan says, with decision 1: the `kind` of a failed result stays `InputRejected` or `ContractViolation`.
+The generated file exports `ValueOf<N>` and `Settled<N>`, the type of the result with `otherwise`.
