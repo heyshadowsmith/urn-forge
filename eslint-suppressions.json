@@ -645,7 +645,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-depth": {
       "count": 1
@@ -657,7 +657,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/concise-regex": {
       "count": 1

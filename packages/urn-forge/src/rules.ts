@@ -178,7 +178,8 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
 
   // A rule applied two times at one place would have two arguments under one key of Arguments.
   const applied = new Set<string>();
-  const apply = (use: RuleUse, names: Record<string, CelType>, where: string, place: Place): void => {
+  const apply = (written: RuleUse, names: Record<string, CelType>, where: string, place: Place): void => {
+    const use = withValues(written, model.values);
     const key = `${JSON.stringify(place)} ${use.rule}`;
     if (applied.has(key)) {
       diagnostics.error('manifest-shape', use.path, `${use.rule} is applied two times to ${where}; apply it once`);
@@ -252,6 +253,21 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
   };
   for (const operation of Object.values(model.operations)) applyOperation(operation);
   return applications;
+}
+
+/**
+ * A use whose argument names values: each name of a value is the value. `- minimum: kick_fall`, or a map of
+ * parameters with `{ speed: kick_fall }`. A name that no value has stays the text that it is.
+ */
+function withValues(use: RuleUse, values: Model['values']): RuleUse {
+  const argument = use.argument;
+  if (!argument) return use;
+  const valueOf = (v: unknown): unknown => {
+    const named = typeof v === 'string' && Object.hasOwn(values, v) ? values[v] : undefined;
+    return named ? named.value : v;
+  };
+  const value = isRecord(argument.value) ? Object.fromEntries(Object.entries(argument.value).map(([key, v]) => [key, valueOf(v)])) : valueOf(argument.value);
+  return { ...use, argument: { ...argument, value } };
 }
 
 /** The definition of a parameter of a rule: the one of a map of parameters, or the one of its name. */

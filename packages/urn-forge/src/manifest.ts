@@ -92,11 +92,33 @@ export interface OperationDecl {
   readonly path: Path;
 }
 
+/** A named value: `kick_fall: { description, type: velocity, value: 100 }`, which an argument or a rule can name. */
+export interface ValueDecl {
+  readonly name: string;
+  readonly description: string;
+  /** The definition of the value. */
+  readonly type: string;
+  readonly value: unknown;
+  readonly path: Path;
+}
+
+/** A named condition: a bool expression with parameters, which a rule, a condition or a `when` can call. */
+interface ConditionDecl {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: readonly string[];
+  readonly parameterTypes: Readonly<Record<string, string>>;
+  readonly text: string;
+  readonly path: Path;
+}
+
 export interface ManifestDecl {
   readonly header: ManifestHeader;
   readonly definitions: readonly DefinitionDecl[];
   readonly rules: readonly RuleDecl[];
   readonly operations: readonly OperationDecl[];
+  readonly values: readonly ValueDecl[];
+  readonly conditions: readonly ConditionDecl[];
 }
 
 /** The name of a part, and of a namespace and a domain. */
@@ -267,35 +289,19 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: Re
     return undefined;
   }
   const read = new Reader(diagnostics);
-  const top = read.map(root, [], ['manifest', 'definitions', 'rules', 'operations'], ['manifest']);
+  const top = read.map(root, [], ['manifest', 'values', 'conditions', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;
 
   const header = readHeader(read, top['manifest'], options.base === true);
   if (!header) return undefined;
 
-  const sections = { definitions: [] as DefinitionDecl[], rules: [] as RuleDecl[], operations: [] as OperationDecl[] };
-  for (const section of ['definitions', 'rules', 'operations'] as const) {
-    const value = top[section];
-    if (value === undefined) continue;
-    if (!isRecord(value)) {
-      diagnostics.error('manifest-shape', [section], `${section} must be a map of names to their parts`);
-      continue;
-    }
-    for (const [name, decl] of Object.entries(value)) {
-      const path: Path = [section, name];
-      if (read.name(name, path, section === 'rules' ? (options.ruleName ?? NAME) : NAME) === undefined) continue;
-      if (section === 'definitions') {
-        const definition = readDefinition(read, name, decl, path);
-        if (definition) sections.definitions.push(definition);
-      } else if (section === 'rules') {
-        const rule = readRule(read, name, decl, path);
-        if (rule) sections.rules.push(rule);
-      } else {
-        const operation = readOperation(read, name, decl, path);
-        if (operation) sections.operations.push(operation);
-      }
-    }
-  }
+  const sections = {
+    definitions: readSection(read, top['definitions'], { section: 'definitions', pattern: NAME }, readDefinition),
+    rules: readSection(read, top['rules'], { section: 'rules', pattern: options.ruleName ?? NAME }, readRule),
+    operations: readSection(read, top['operations'], { section: 'operations', pattern: NAME }, readOperation),
+    values: readSection(read, top['values'], { section: 'values', pattern: NAME }, readValue),
+    conditions: readSection(read, top['conditions'], { section: 'conditions', pattern: NAME }, readCondition),
+  };
   return { header, ...sections };
 }
 
@@ -306,6 +312,46 @@ const neededKeys = (base: boolean): string[] => (base ? ['namespace', 'domain', 
 function descriptionOf(read: Reader, value: unknown, base: boolean): string | undefined {
   if (value === undefined) return base ? '' : undefined;
   return read.text(value, ['manifest', 'description']);
+}
+
+/** A section of the manifest: a map of names to their parts, each read by `part`. */
+function readSection<T>(
+  read: Reader,
+  value: unknown,
+  { section, pattern }: { readonly section: string; readonly pattern: RegExp },
+  part: (read: Reader, name: string, value: unknown, path: Path) => T | undefined,
+): T[] {
+  if (value === undefined) return [];
+  if (!isRecord(value)) {
+    read.shape([section], `${section} must be a map of names to their parts`);
+    return [];
+  }
+  return Object.entries(value).flatMap(([name, decl]) => {
+    const path: Path = [section, name];
+    if (read.name(name, path, pattern) === undefined) return [];
+    const found = part(read, name, decl, path);
+    return found === undefined ? [] : [found];
+  });
+}
+
+/** A named value: its definition and the value. */
+function readValue(read: Reader, name: string, value: unknown, path: Path): ValueDecl | undefined {
+  const decl = read.map(value, path, ['description', 'type', 'value'], ['description', 'type', 'value']);
+  if (!decl) return undefined;
+  const description = read.text(decl['description'], [...path, 'description']);
+  const type = read.name(decl['type'], [...path, 'type']);
+  return description === undefined || type === undefined ? undefined : { name, description, type, value: decl['value'], path };
+}
+
+/** A named condition: its parameters and its bool expression. */
+function readCondition(read: Reader, name: string, value: unknown, path: Path): ConditionDecl | undefined {
+  const decl = read.map(value, path, ['description', 'parameters', 'condition'], ['description', 'condition']);
+  if (!decl) return undefined;
+  const description = read.text(decl['description'], [...path, 'description']);
+  const typed = readParameters(read, decl['parameters'], [...path, 'parameters']);
+  const text = read.text(decl['condition'], [...path, 'condition']);
+  const ok = description !== undefined && typed !== undefined && text !== undefined;
+  return ok ? { name, description, parameters: Object.keys(typed), parameterTypes: typed, text, path } : undefined;
 }
 
 function readHeader(read: Reader, value: unknown, base: boolean): ManifestHeader | undefined {

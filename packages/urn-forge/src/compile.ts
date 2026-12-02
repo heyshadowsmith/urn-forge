@@ -30,8 +30,28 @@ export function checksOf(model: Model, applications: readonly Application[]): Ch
 
 let standardChecks: Checks | undefined;
 
+/** A named value breaks no rule of its definition. */
+function checkValues(model: Model, applications: readonly Application[], diagnostics: Diagnostics): void {
+  const values = Object.values(model.values);
+  if (values.length === 0) return;
+  const checks = checksOf(model, applications);
+  for (const value of values) {
+    const failures: Failure[] = [];
+    const check = checks[value.type];
+    if (!check || check(value.value, '', failures)) continue;
+    for (const failure of failures) {
+      diagnostics.error(
+        'rule-argument',
+        [...value.path, 'value'],
+        `${value.name}: ${JSON.stringify(value.value)} breaks ${failure.rule} of ${value.type}: ${failure.failure_message}`,
+      );
+    }
+  }
+}
+
 /** An argument breaks no rule of its parameter's definition, such as a count of 0 or more. */
 function checkArguments(model: Model, applications: readonly Application[], diagnostics: Diagnostics): void {
+  checkValues(model, applications, diagnostics);
   const withArguments = applications.filter((a) => a.rule.parameters.length > 0);
   if (withArguments.length === 0) return;
   standardChecks ??= checksOf(standard(), standardApplications());

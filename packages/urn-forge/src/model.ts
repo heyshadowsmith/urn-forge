@@ -15,8 +15,10 @@ import {
   type OperationDecl,
   type RuleDecl,
   type RuleUse,
+  type ValueDecl,
   propertyType,
 } from './manifest.js';
+import { namedParts } from './named.js';
 
 export interface Definition extends DefinitionDecl {
   /** One of JSON Schema's six types. */
@@ -35,6 +37,8 @@ export interface Model {
   readonly definitions: Readonly<Record<string, Definition>>;
   readonly rules: Readonly<Record<string, Rule>>;
   readonly operations: Readonly<Record<string, OperationDecl>>;
+  /** The named values, which an argument or a rule can name. */
+  readonly values: Readonly<Record<string, ValueDecl>>;
 }
 
 /** The standard rule that lists the properties an object must have. */
@@ -122,6 +126,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     if (definition.identifier !== undefined) checkIdentifier(definition, definitions, diagnostics);
   }
 
+  const named = namedParts(decl, definitions, diagnostics);
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {
@@ -130,7 +135,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
       if (!known(type)) unknown(type, [...rule.path, 'parameters', type === name ? index : name]);
     });
     try {
-      rules[rule.name] = { ...rule, expr: parseRule(rule.text) };
+      rules[rule.name] = { ...rule, expr: named.inPlace(parseRule(rule.text, named.arity)) };
     } catch (error) {
       if (!(error instanceof CelSyntaxError)) throw error;
       rules[rule.name] = { ...rule, expr: undefined };
@@ -164,7 +169,7 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     operations[operation.name] = { ...operation, outputs };
   }
 
-  return { header: decl.header, definitions, rules, operations };
+  return { header: decl.header, definitions, rules, operations, values: named.values };
 }
 
 /** The identifier is a required property of the object, with one value: not an object or a list. */

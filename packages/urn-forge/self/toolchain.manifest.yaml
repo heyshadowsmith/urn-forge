@@ -578,6 +578,8 @@ definitions:
     type: object
     properties:
       - manifest: manifest_header
+      - values: value_declarations
+      - conditions: condition_declarations
       - definitions: definition_declarations
       - rules: rule_declarations
       - operations: operation_declarations
@@ -744,6 +746,38 @@ definitions:
     description: A JSON value that is a map, such as the arguments of the parameters of a rule by name
     type: map
     values: json_value
+
+  value_declarations:
+    description: The named values of a manifest, by name, which an argument or a rule can name
+    type: map
+    keys: definition_name
+    values: value_declaration
+
+  value_declaration:
+    description: "A named value: its definition, and the value, which keeps the rules of the definition"
+    type: object
+    properties:
+      - description
+      - type: definition_name
+      - value: json_value
+    rules:
+      - required: [description, type, value]
+
+  condition_declarations:
+    description: The named conditions of a manifest, by name, which a rule can call
+    type: map
+    keys: definition_name
+    values: condition_declaration
+
+  condition_declaration:
+    description: "A named condition: a bool expression of the rule language, with its parameters"
+    type: object
+    properties:
+      - description
+      - parameters: rule_parameters
+      - condition: rule_text
+    rules:
+      - required: [description, condition]
 
   rule_declarations:
     description: The rules of a manifest, by name

@@ -151,6 +151,34 @@ A date is a `string` with `format: date`; a time is a `string` with `format: dat
 The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`.
 It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
 
+## Values and conditions
+
+A value of the design that some rules share has a name in `values`.
+A condition that some rules share has a name in `conditions`.
+
+```yaml
+values:
+  kick_fall:
+    description: The fall speed over which a wanderer on a wall can kick
+    type: fall_speed          # a definition: the value must keep its rules
+    value: 100
+
+conditions:
+  can_kick:
+    description: A wanderer beside a wall kicks when it clings or falls fast
+    parameters: { speed: velocity }
+    condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+```
+
+- An argument can name a value: `- minimum: kick_fall`, or `- kicks: { speed: kick_fall }`.
+- A rule or a condition can read a value by its name, and use a condition: `can_kick(kick_fall) && input.pressed`.
+- A condition can use another condition, but not itself.
+- `Arguments.values` of the arguments file has each value.
+- A value cannot have the name of a parameter, `input`, `output` or `self`.
+
+`diff` and gate 5 compare each rule with its values and conditions in place.
+Thus a number that moves into a value is no change, and a new value is a change of each rule that reads it.
+
 ## The standard rules
 
 | Rule | For | Argument |

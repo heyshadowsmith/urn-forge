@@ -556,7 +556,7 @@ function operationsCode(model: Model, applications: readonly Application[]): str
  * The arguments of the rules, by the place where the manifest applies each rule: a core reads a number
  * of the contract here, so that the number is in one place. Only a rule with a parameter has an entry.
  */
-function argumentsCode(applications: readonly Application[]): string {
+function argumentsCode(applications: readonly Application[], values: Model['values']): string {
   type Tree = Record<string, unknown>;
   // The map under a key of a tree, made when it is not there.
   const under = (tree: Tree, key: string): Tree => {
@@ -575,7 +575,8 @@ function argumentsCode(applications: readonly Application[]): string {
     else if (a.place.kind === 'output') under(under(outputs, a.place.operation), a.place.object)[a.rule.name] = a.arguments;
     else under(operations, a.place.operation)[a.rule.name] = a.arguments;
   }
-  const value = JSON.stringify({ definitions, outputs, operations }, undefined, 2);
+  const named = Object.fromEntries(Object.values(values).map((v) => [v.name, v.value]));
+  const value = JSON.stringify({ definitions, outputs, operations, ...(Object.keys(named).length > 0 ? { values: named } : {}) }, undefined, 2);
   return [
     '/**',
     ' * The argument of each parameter of each rule, where the manifest applies the rule: by definition, by',
@@ -601,6 +602,6 @@ export function generatedFile(model: Model, applications: readonly Application[]
 
 /** The arguments file of a model: `Arguments`, data only, with no import and no function. */
 export function argumentsFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
-  const body = argumentsCode(applications);
+  const body = argumentsCode(applications, model.values);
   return header(source, fingerprint(body), domainUrn(model.header)) + body;
 }

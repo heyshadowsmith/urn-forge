@@ -285,3 +285,14 @@ Changes from the plan:
 As the plan says, with decision 4.
 Only the standard rule `required` is left out: a rule of the manifest with that name cannot exist, as it is a standard name.
 A test deletes each scenario of the booking fixture that breaks `required`, and gate 3 passes.
+
+### Step 8
+
+Values and conditions are put in place when the model parses a rule: the type checker, the generated code, gate 5 and `diff` read plain rules, and need no case of their own.
+A value is a literal of the base of its definition, so `100` of an integer definition is an int, and of a number definition a double.
+
+Changes from the plan:
+
+- **`diff` and gate 5 report a change of a value at each rule that reads it, not once.**
+  Each of these is a real change of a rule, with the direction of its bound; one line for the value would hide which rule accepts more.
+- **A condition is checked where a rule calls it.** It has no type of its own until a rule gives it `input` or `output`; a condition that no rule calls is not checked.
