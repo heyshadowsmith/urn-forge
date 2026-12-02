@@ -37,7 +37,7 @@ function json(text: string): { value: unknown } | undefined {
 }
 
 /** A cell as a value of a definition. */
-function cellValue(text: string, definition: string, definitions: DefinitionsTable): unknown {
+export function cellValue(text: string, definition: string, definitions: DefinitionsTable): unknown {
   const meta = definitions[definition];
   const cell = text.trim();
   if (!meta) return cell;

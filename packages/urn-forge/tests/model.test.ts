@@ -120,7 +120,31 @@ describe('operations', () => {
         'operations:\n  add:\n    description: Add a line\n    input: line\n    output:\n      - line: [kept]\nrules:\n  kept:\n    description: The line is kept\n    rule: output == input\n    failure_message: The line changed\n',
     );
     expect(model?.operations['add']?.outputs).toEqual([
-      { object: 'line', rules: [{ rule: 'kept', path: ['operations', 'add', 'output', 0, 'line', 0] }], path: ['operations', 'add', 'output', 0] },
+      {
+        object: 'line',
+        definition: 'line',
+        rules: [{ rule: 'kept', path: ['operations', 'add', 'output', 0, 'line', 0] }],
+        path: ['operations', 'add', 'output', 0],
+      },
+    ]);
+  });
+
+  it('read an output with no value, one with a value of any definition, and one with a value and rules', () => {
+    const { model, diagnostics } = load(
+      objects +
+        'operations:\n  add:\n    description: Add a line\n    input: line\n    output:\n      - harmless\n      - count: sku\n      - rejected: { value: sku, rules: [] }\n',
+    );
+    expect(diagnostics).toEqual([]);
+    expect(model?.operations['add']?.outputs.map((o) => [o.object, o.definition])).toEqual([
+      ['harmless', undefined],
+      ['count', 'sku'],
+      ['rejected', 'sku'],
+    ]);
+    expect(codes(objects + 'operations:\n  add:\n    description: Add\n    input: line\n    output: [{ count: nope }]\n')).toEqual([
+      'unknown-definition operations.add.output.0.count',
+    ]);
+    expect(codes(objects + 'operations:\n  add:\n    description: Add\n    input: line\n    output: [{ count: { value: sku, then: x } }]\n')).toEqual([
+      'manifest-shape operations.add.output.0.count.then',
     ]);
   });
 

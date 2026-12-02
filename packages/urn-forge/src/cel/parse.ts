@@ -220,8 +220,12 @@ class Parser {
 
   private readonly tokens: readonly Token[];
 
-  constructor(tokens: readonly Token[]) {
+  /** The rules that a rule can call, by name, with the count of their parameters. */
+  private readonly callable: ReadonlyMap<string, number>;
+
+  constructor(tokens: readonly Token[], callable: ReadonlyMap<string, number> = new Map()) {
     this.tokens = tokens;
+    this.callable = callable;
   }
 
   private get next(): Token {
@@ -440,6 +444,11 @@ class Parser {
           if (args.length !== 1) throw new CelSyntaxError('duration() takes one argument', at);
           return { kind: 'call', fn: 'duration', args, at };
         default: {
+          const arity = this.callable.get(token.text);
+          if (arity !== undefined) {
+            if (args.length !== arity) throw new CelSyntaxError(`the rule ${token.text}() takes ${arity} argument(s), not ${args.length}`, at);
+            return { kind: 'call', fn: token.text, args, at };
+          }
           if (!isFunction(token.text, false)) throw new CelSyntaxError(`the function ${token.text}() is not in the subset`, at);
           if (!takes(token.text, false, args.length)) throw new CelSyntaxError(`${token.text}() takes ${arities(token.text, false)}`, at);
           return { kind: 'call', fn: token.text, args, at };
@@ -465,6 +474,7 @@ function describe(token: Token): string {
 }
 
 /** Parses a rule. Throws a CelSyntaxError when it does not parse, or is outside the subset. */
-export function parseRule(text: string): Expr {
-  return new Parser(lex(text)).parseRule();
+/** A rule as an expression. `callable`: the rules that it can call, with the count of their parameters. */
+export function parseRule(text: string, callable: ReadonlyMap<string, number> = new Map()): Expr {
+  return new Parser(lex(text), callable).parseRule();
 }

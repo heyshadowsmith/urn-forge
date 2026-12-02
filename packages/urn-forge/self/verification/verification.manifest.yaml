@@ -1,0 +1,263 @@
+# urn-forge's own contract, verification: the gates of verify. The core calls the functions that urn-forge
+# really uses, so the scenarios test the toolchain, not a copy. tests/self.test.ts keeps each definition that
+# another domain of self/ also declares equal to it, and each list of the vocabulary equal to the package.
+manifest:
+  namespace: urn-forge
+  domain: verification
+  description: "The gates of verify: when a gate passes, the rules that gate 3 reports, and the steps of a scenario"
+  version: 0.6.0
+
+definitions:
+  code:
+    description: A code of a problem that urn-forge reports. A tool or an agent acts on the code, not on the message. The meaning, the severity, the commands and the fix of each code are the argument of is_the_code, in the operation fix_of; the codes of each gate are the argument of reports_its_codes, in the operation judge_gate.
+    type: string
+    rules:
+      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, outside-shell, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, base-missing, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
+
+  step_kind:
+    description: A step of urn-forge, by its name in the steps of the package
+    type: string
+    rules:
+      - enum: [run, check, output, outputWith, inputRejected, valueRejected, accepted]
+
+  gate_number:
+    description: The number of a gate of verify, from 1 to 5
+    type: integer
+    rules:
+      - minimum: 1
+      - maximum: 5
+
+  gate_name:
+    description: The name of a gate, as verify prints it. What makes each gate fail, and its codes, are the argument of reports_its_codes, in the operation judge_gate
+    type: string
+    rules:
+      - enum: [completeness, boundary, gherkin, drift, contract]
+
+  severity:
+    description: Whether a problem fails its gate (error) or only shows it (warning)
+    type: string
+    rules:
+      - enum: [error, warning]
+
+  gate_check:
+    description: What makes a gate fail, in one line, as AGENTS.md says it
+    type: string
+    rules:
+      - pattern: '\S'
+
+  gate_codes:
+    description: The codes of the problems that a gate reports
+    type: array
+    items: code
+    rules:
+      - uniqueItems
+
+  gate_meaning:
+    description: "What a gate is: its name, what makes it fail, and the codes of the problems that it reports"
+    type: object
+    properties: [gate_name, gate_check, gate_codes]
+    rules:
+      - required: [gate_name, gate_check, gate_codes]
+
+  gate_meanings:
+    description: Each gate, by its number from 1 to 5, and what it is
+    type: map
+    values: gate_meaning
+
+  step_text:
+    description: The text of a step of a scenario, after Given, When, Then, And or But
+    type: string
+    rules:
+      - minLength: 1
+
+  step_request:
+    description: A step text to read
+    type: object
+    properties: [step_text]
+    rules:
+      - required: [step_text]
+
+  matched_step:
+    description: A step text that is a step of urn-forge, and its kind
+    type: object
+    properties: [step_text, step_kind]
+    rules:
+      - required: [step_text, step_kind]
+
+  unmatched_step:
+    description: A step text that is no step of urn-forge
+    type: object
+    properties: [step_text]
+    rules:
+      - required: [step_text]
+
+  gate_problem:
+    description: A problem that a gate found, by its code and its severity
+    type: object
+    properties: [code, severity]
+    rules:
+      - required: [code, severity]
+
+  gate_problems:
+    description: The problems that a gate found
+    type: array
+    items: gate_problem
+
+  gate_facts:
+    description: A gate and the problems that it found in a project
+    type: object
+    properties: [gate_number, gate_problems]
+    rules:
+      - required: [gate_number, gate_problems]
+
+  gate_passed:
+    description: The gate passes
+    type: object
+    properties: [gate_number, gate_name]
+    rules:
+      - required: [gate_number, gate_name]
+
+  gate_failed:
+    description: The gate fails
+    type: object
+    properties: [gate_number, gate_name]
+    rules:
+      - required: [gate_number, gate_name]
+
+  rule_place:
+    description: A rule of a definition, as the definition and the rule with a space, such as party_size minimum
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]* [a-z][A-Za-z0-9_]*$'
+
+  rule_places:
+    description: Rules of definitions
+    type: array
+    items: rule_place
+
+  coverage_facts:
+    description: The rules that the definitions apply, and the rules that a scenario breaks
+    type: object
+    properties:
+      - applied_rules: rule_places
+      - broken_rules: rule_places
+    rules:
+      - required: [applied_rules, broken_rules]
+
+  uncovered_rules:
+    description: The rules that no scenario breaks, each once
+    type: array
+    items: rule_place
+    rules:
+      - uniqueItems
+
+  rules_found:
+    description: The rules that gate 3 reports as uncovered-rule
+    type: object
+    properties: [uncovered_rules]
+    rules:
+      - required: [uncovered_rules]
+
+rules:
+  is_the_step_of_its_text:
+    description: >-
+      A step text is the step of urn-forge whose form it has, and of no other. The forms, in the order of the step
+      kinds: I run "<operation>" with:, I check a "<definition>" with: (or an), the output is "<object>", the output is "<object>": with a table, the input is rejected by "<rule>" of "<definition>", the value is rejected by "<rule>" of "<definition>", and the value is accepted
+    rule: >-
+      (output.step_kind == 'run') == input.step_text.matches(r'^I run "[^"]+" with:$') &&
+      (output.step_kind == 'check') == input.step_text.matches(r'^I check an? "[^"]+" with:$') &&
+      (output.step_kind == 'output') == input.step_text.matches(r'^the output is "[^"]+"$') &&
+      (output.step_kind == 'outputWith') == input.step_text.matches(r'^the output is "[^"]+":$') &&
+      (output.step_kind == 'inputRejected') == input.step_text.matches(r'^the input is rejected by "[^"]+" of "[^"]+"$') &&
+      (output.step_kind == 'valueRejected') == input.step_text.matches(r'^the value is rejected by "[^"]+" of "[^"]+"$') &&
+      (output.step_kind == 'accepted') == input.step_text.matches(r'^the value is accepted$')
+    failure_message: The kind of the step is not the form of its text
+
+  matches_no_step:
+    description: >-
+      A step text that has none of the seven forms of the steps of urn-forge is no step; is_the_step_of_its_text
+      lists them
+    rule: >-
+      !input.step_text.matches(r'^I run "[^"]+" with:$') &&
+      !input.step_text.matches(r'^I check an? "[^"]+" with:$') &&
+      !input.step_text.matches(r'^the output is "[^"]+"$') &&
+      !input.step_text.matches(r'^the output is "[^"]+":$') &&
+      !input.step_text.matches(r'^the input is rejected by "[^"]+" of "[^"]+"$') &&
+      !input.step_text.matches(r'^the value is rejected by "[^"]+" of "[^"]+"$') &&
+      !input.step_text.matches(r'^the value is accepted$')
+    failure_message: The step text has the form of a step of urn-forge
+
+  names_the_gate:
+    description: The answer names the gate by its number, in the order of verify
+    rule: output.gate_number == input.gate_number && output.gate_name == ['completeness', 'boundary', 'gherkin', 'drift', 'contract'][input.gate_number - 1]
+    failure_message: The answer names another gate
+
+  reports_its_codes:
+    description: Each problem of a gate has one of the codes of that gate, as the contract states them for each gate
+    parameters: [gate_meanings]
+    rule: input.gate_problems.all(p, p.code in gate_meanings[string(input.gate_number)].gate_codes)
+    failure_message: A problem of the gate has a code that the gate does not report
+
+  passes_with_no_error:
+    description: A gate passes when none of its problems is an error; a warning does not fail it
+    rule: "!input.gate_problems.exists(p, p.severity == 'error')"
+    failure_message: The gate passes with a problem that is an error
+
+  fails_with_an_error:
+    description: A gate fails only with a problem that is an error, so a failing gate names its problem
+    rule: input.gate_problems.exists(p, p.severity == 'error')
+    failure_message: The gate fails with no problem that is an error
+
+  each_unbroken_rule_once:
+    description: >-
+      Gate 3 reports each rule that a definition applies and no scenario breaks, and no other rule. A rule
+      that no scenario breaks is a gap, as an output that no scenario answers is. The standard rule required
+      needs no scenario: a missing property is a check of the harness, not of the domain
+    rule: >-
+      input.applied_rules.all(r, r in input.broken_rules || r.endsWith(' required') || r in output.uncovered_rules) &&
+      output.uncovered_rules.all(r, r in input.applied_rules && !(r in input.broken_rules) && !r.endsWith(' required'))
+    failure_message: Gate 3 must report each rule that no scenario breaks, and only these
+
+operations:
+  match_step:
+    description: Whether a step text is a step of urn-forge, and which one, as Cucumber reads it
+    input: step_request
+    output:
+      - matched_step: [is_the_step_of_its_text]
+      - unmatched_step: [matches_no_step]
+
+  judge_gate:
+    description: Whether a gate passes, from the problems that it found
+    input: gate_facts
+    output:
+      - gate_passed: [names_the_gate, passes_with_no_error]
+      - gate_failed: [names_the_gate, fails_with_an_error]
+    rules:
+      # Each gate: what makes it fail, and the codes of the problems that it reports.
+      - reports_its_codes:
+          "1":
+            gate_name: completeness
+            gate_check: "`tsc` fails over the core, or no export `satisfies DomainCore`"
+            gate_codes: [type-error, core-not-satisfying, core-not-found, tsconfig-unreadable]
+          "2":
+            gate_name: boundary
+            gate_check: "A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check"
+            gate_codes: [direct-call, suppressed-check, outside-shell, missing-input, tsconfig-unreadable]
+          "3":
+            gate_name: gherkin
+            gate_check: "A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist"
+            gate_codes: [unknown-name, feature-syntax, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, missing-input]
+          "4":
+            gate_name: drift
+            gate_check: "A generated file is not what `compile` writes now"
+            gate_codes: [drift]
+          "5":
+            gate_name: contract
+            gate_check: "Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it. A domain with no manifest at the ref is a warning"
+            gate_codes: [removed-rule, wider-rule, removed-output, removed-scenario, base-unreadable, base-missing]
+
+  find_uncovered_rules:
+    description: The rules of the definitions that gate 3 reports, because no scenario breaks them
+    input: coverage_facts
+    output:
+      - rules_found: [each_unbroken_rule_once]

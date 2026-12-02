@@ -41,7 +41,7 @@ It also fails when a change makes the contract weaker.
 - Each problem has a stable code and a fix, as text or JSON.
 - `urn-forge init` writes an `AGENTS.md` for the agent, and a skill for Claude Code.
 
-The version is 0.5.0.
+The version is 0.6.0.
 This version is not on npm yet.
 Read the [documentation](docs/index.md) and [the methodology](docs/methodology.md).
 The reference is [`AGENTS.md` of the package](packages/urn-forge/AGENTS.md).
@@ -50,10 +50,10 @@ The reference is [`AGENTS.md` of the package](packages/urn-forge/AGENTS.md).
 
 ```bash
 npm ci
-npm run pack:tarball                      # makes urn-forge-0.5.0.tgz
+npm run pack:tarball                      # makes urn-forge-0.6.0.tgz
 # then, in a new folder:
 npm init -y
-npm install /path/to/urn-forge-0.5.0.tgz
+npm install /path/to/urn-forge-0.6.0.tgz
 npx urn-forge init                        # a starter domain whose scenarios cover it
 npx urn-forge compile
 npx urn-forge verify

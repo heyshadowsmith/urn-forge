@@ -16,5 +16,6 @@ export function gatePasses(problems: readonly { readonly severity: 'error' | 'wa
  * once, in the order of the manifest. A rule is its definition and its name with a space: `party_size minimum`.
  */
 export function uncoveredRules(applied: readonly string[], broken: readonly string[]): string[] {
-  return [...new Set(applied)].filter((rule) => !broken.includes(rule));
+  // A missing property is a check of the harness, not of the domain: required needs no scenario.
+  return [...new Set(applied)].filter((rule) => !rule.endsWith(' required') && !broken.includes(rule));
 }

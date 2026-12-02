@@ -5,8 +5,8 @@ import type { GeneratedFile } from './generate/code.js';
 import { planGenerated } from './generate/plan.js';
 import { isLeftOver, temporaryOf } from './atomic.js';
 
-/** A file that urn-forge generates: `*.generated.ts` or `*.generated.sql`. */
-const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name);
+/** A file that urn-forge generates: `*.generated.ts` or `*.generated.sql`; or `*.arguments.ts` of 0.6 drafts, which compile removes. */
+const isGenerated = (name: string): boolean => /\.generated\.(ts|sql)$/.test(name) || name.endsWith('.arguments.ts');
 
 async function listGenerated(dir: string): Promise<string[]> {
   try {

@@ -28,7 +28,7 @@ $ urn-forge diff bad.yaml nope.yaml
 exit 1
 --- stdout
 bad.yaml:14  error  manifest-shape  definitions.wrong.colour is not a key here; the keys are description, type, properties, items, values, keys, tag, variants, identifier, rules, deprecated
-  fix: Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/toolchain.manifest.yaml of the package states each key.
+  fix: Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/contract_language/contract_language.manifest.yaml of the package states each key.
 nope.yaml  error  manifest-unreadable  the manifest does not exist
   fix: Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff.
 diff failed: a manifest cannot be read
@@ -37,5 +37,5 @@ diff failed: a manifest cannot be read
 $ urn-forge diff bad.yaml nope.yaml --format json
 exit 1
 --- stdout
-{"ok":false,"changes":[],"problems":[{"code":"manifest-shape","severity":"error","file":"bad.yaml","line":14,"path":["definitions","wrong","colour"],"message":"definitions.wrong.colour is not a key here; the keys are description, type, properties, items, values, keys, tag, variants, identifier, rules, deprecated","fix":"Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/toolchain.manifest.yaml of the package states each key."},{"code":"manifest-unreadable","severity":"error","file":"nope.yaml","message":"the manifest does not exist","fix":"Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff."}]}
+{"ok":false,"changes":[],"problems":[{"code":"manifest-shape","severity":"error","file":"bad.yaml","line":14,"path":["definitions","wrong","colour"],"message":"definitions.wrong.colour is not a key here; the keys are description, type, properties, items, values, keys, tag, variants, identifier, rules, deprecated","fix":"Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/contract_language/contract_language.manifest.yaml of the package states each key."},{"code":"manifest-unreadable","severity":"error","file":"nope.yaml","message":"the manifest does not exist","fix":"Give the path of a manifest file that exists: to --manifest, or manifest in the config, for compile and verify; as an argument of diff."}]}
 --- stderr

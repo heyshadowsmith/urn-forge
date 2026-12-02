@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
 import { compileManifest } from '../src/compile.js';
 import { contractGate } from '../src/verify/contract.js';
-import { check } from '../self/generated/toolchain.generated.js';
+import { check } from '../self/contract_language/generated/contract_language.generated.js';
 
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = { fixes: it, json: it, reference: it, schema: it, init: it, base: it };
@@ -155,7 +155,6 @@ describe('the language of a manifest', () => {
       { manifest: header, definitions: { x: { description: 'X', type: 'string', tag: 'y' } } },
       { manifest: header, definitions: { x: { description: 'X', type: 'string', rules: [{ minLength: 1, maxLength: 2 }] } } },
       { manifest: header, definitions: { x: { description: 'X', type: 'object', properties: [{ a: 'b', c: 'd' }] } } },
-      { manifest: header, rules: { r: { description: 'R', rule: 'true' } } },
       { manifest: header, operations: { o: { description: 'O', input: 'x', output: [] } } },
       { manifest: header, operations: { o: { description: 'O', input: 'x', output: [{ x: null }] } } },
     ];
@@ -262,6 +261,34 @@ describe('gate 5, without git', () => {
 
   it('passes the same contract', () => {
     expect(gate(booking)).toMatchObject({ gate: 5, pass: true, problems: [] });
+  });
+
+  it('compares the meaning of a rule: a number moved into a parameter, or a rule renamed, is no change', () => {
+    const parameter = booking
+      .replace(
+        'rule: self.party_size < 7 || (has(self.deposit) && self.deposit > 0)',
+        'parameters: [party_size]\n    rule: self.party_size < party_size || (has(self.deposit) && self.deposit > 0.0)',
+      )
+      .replace('      - large_party_pays_deposit\n', '      - large_party_pays_deposit: 7\n');
+    expect(compileManifest(parameter).diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(gate(parameter)).toMatchObject({ pass: true, problems: [] });
+    const renamed = booking.replace('  at_least:\n', '  not_below:\n').replace('      - at_least: 0\n', '      - not_below: 0\n');
+    expect(gate(renamed)).toMatchObject({ pass: true, problems: [] });
+    // Another number is still a change, with the direction of the bound.
+    expect(gate(parameter.replace('large_party_pays_deposit: 7', 'large_party_pays_deposit: 9')).problems.map((p) => p.code)).toEqual(['wider-rule']);
+  });
+
+  it('warns with base-missing, and passes, when the ref has no manifest of the domain', () => {
+    const outcome = contractGate({
+      base: 'main',
+      old: { nothing: 'the manifest is new since main' },
+      next: { side: side(booking), features: [] },
+      at: () => ({ file: 'booking.manifest.yaml' }),
+    });
+    expect(outcome).toMatchObject({ pass: true, summary: 'the manifest is new since main: nothing to compare' });
+    expect(outcome.problems).toEqual([
+      { code: 'base-missing', severity: 'warning', file: 'booking.manifest.yaml', message: 'the manifest is new since main: gate 5 compares nothing' },
+    ]);
   });
 
   it('fails a removed output and a required rule that lists fewer properties', () => {

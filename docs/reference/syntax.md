@@ -68,6 +68,11 @@ A position out of the string breaks the rule.
 | `math.abs(x)`, `math.sign(x)` | The value without its sign; `-1`, `0` or `1` |
 | `math.ceil(x)`, `math.floor(x)`, `math.trunc(x)` | A double rounded up, down, or toward 0 |
 | `math.isNaN(x)`, `math.isInf(x)`, `math.isFinite(x)` | Whether a double is not a number, infinite, or finite |
+| `math.sqrt(x)`, `math.exp(x)` | The square root, and e to the power x |
+| `math.pow(x, y)` | x to the power y |
+| `math.sin(x)`, `math.cos(x)` | The sine and the cosine, in radians |
+| `math.hypot(x, y)` | The length of the vector (x, y) |
+| `math.near(a, b)` | True when the difference is at most 1e-9 × the greatest of 1, \|a\| and \|b\| |
 
 ## Times
 

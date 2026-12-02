@@ -211,6 +211,7 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
       });
     }
   }
+  // find_uncovered_rules asks for no scenario of required; a scenario that breaks it still runs.
   const appliedRules = applications.flatMap((a) => (a.place.kind === 'definition' ? [`${a.place.definition} ${a.rule.name}`] : []));
   const { uncovered_rules } = decide('find_uncovered_rules', { applied_rules: appliedRules, broken_rules: [...broken] }).value;
   for (const key of uncovered_rules) {

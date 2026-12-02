@@ -185,10 +185,10 @@ const codeMarks: Record<Core, Mark[]> = {
   ],
 };
 
-// The language of a manifest, from urn-forge's own contract: section 3 of self/toolchain.manifest.yaml
+// The language of a manifest, from urn-forge's own contract: self/contract_language/contract_language.manifest.yaml
 // declares each key of a manifest as a definition, and the tests check each manifest with it. The schema
 // view of the file comes from it, so it changes when the language changes.
-const SELF = fileURLToPath(new URL('../../../packages/urn-forge/self/toolchain.manifest.yaml', import.meta.url));
+const SELF = fileURLToPath(new URL('../../../packages/urn-forge/self/contract_language/contract_language.manifest.yaml', import.meta.url));
 
 interface LanguageDefinition {
   type?: string;

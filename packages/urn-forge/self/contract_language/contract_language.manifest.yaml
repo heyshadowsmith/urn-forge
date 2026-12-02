@@ -1,0 +1,904 @@
+# urn-forge's own contract, contract_language: what a manifest of urn-forge can say. The core calls the functions that urn-forge
+# really uses, so the scenarios test the toolchain, not a copy. tests/self.test.ts keeps each definition that
+# another domain of self/ also declares equal to it, and each list of the vocabulary equal to the package.
+manifest:
+  namespace: urn-forge
+  domain: contract_language
+  description: "What a manifest of urn-forge can say: its keys, its rules that use rules, the guards of its outputs, and the standard rules and functions of its rule language"
+  version: 0.6.0
+
+definitions:
+  code:
+    description: A code of a problem that urn-forge reports. A tool or an agent acts on the code, not on the message. The meaning, the severity, the commands and the fix of each code are the argument of is_the_code, in the operation fix_of; the codes of each gate are the argument of reports_its_codes, in the operation judge_gate.
+    type: string
+    rules:
+      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, outside-shell, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, base-missing, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
+
+  standard_rule_name:
+    description: The name of a rule of the standard set, which a manifest uses with no declaration. The parameters and texts of each rule are the argument of is_the_standard_rule, in the operation describe_standard_rule
+    type: string
+    rules:
+      - enum: [enum, const, minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, minLength, maxLength, pattern, format, minItems, maxItems, uniqueItems, required]
+
+  parameter_name:
+    description: The name of a parameter of a rule, which is also the name of a definition of its argument
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  parameter_names:
+    description: The parameters of a rule, in their order
+    type: array
+    items: parameter_name
+
+  rule_description:
+    description: What a rule checks, and why
+    type: string
+    rules:
+      - minLength: 1
+
+  failure_text:
+    description: What a failure of a rule says, with each argument in braces, such as Must be at least {bound}
+    type: string
+    rules:
+      - minLength: 1
+      - pattern: '\S'
+
+  standard_rule_meaning:
+    description: "What a standard rule is: its parameters, what it checks and what its failure says"
+    type: object
+    properties: [parameter_names, rule_description, failure_text]
+    rules:
+      - required: [parameter_names, rule_description, failure_text]
+
+  standard_rule_meanings:
+    description: Each standard rule and what it is
+    type: map
+    keys: standard_rule_name
+    values: standard_rule_meaning
+
+  function_name:
+    description: The name of a function or a method of the rule language. A name with a dot is a function of a namespace, such as math.greatest. The signatures of each function are the argument of are_the_signatures, in the operation signatures_of
+    type: string
+    rules:
+      - enum: [size, sum, matches, startsWith, endsWith, contains, split, charAt, indexOf, lastIndexOf, substring, join, flatten, math.greatest, math.least, math.ceil, math.floor, math.trunc, math.abs, math.sign, math.isNaN, math.isInf, math.isFinite, math.sqrt, math.pow, math.exp, math.sin, math.cos, math.hypot, math.near, lowerAscii, upperAscii, int, double, string, bool, getFullYear, getMonth, getDate, getDayOfMonth, getDayOfWeek, getDayOfYear, getHours, getMinutes, getSeconds, getMilliseconds, timestamp]
+
+  signature_text:
+    description: The types that a function takes and gives, such as string.startsWith(string)
+    type: string
+    rules:
+      - minLength: 1
+
+  function_meanings:
+    description: The signatures of each function of the rule language
+    type: map
+    keys: function_name
+    values: signature_text
+
+  definition_name:
+    description: The name of a definition of a manifest, in lowercase snake_case, such as party_size
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  version:
+    description: A semver version of a manifest, such as 1.4.0 or 2.0.0-alpha.1, with the pattern that the manifest reader checks
+    type: string
+    rules:
+      - pattern: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$'
+
+  namespace_name:
+    description: The namespace of a manifest, which is also the namespace of its URNs
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9-]{1,31}$'
+
+  domain_name:
+    description: The domain of a manifest, such as booking
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  part_name:
+    description: The name of a part; a standard rule has a camelCase name, such as minLength
+    type: string
+    rules:
+      - pattern: '^[a-z][A-Za-z0-9_]{0,62}$'
+
+  candidate:
+    description: A text that can be the namespace of a manifest, or not
+    type: string
+    rules:
+      - minLength: 1
+
+  namespace_candidate:
+    description: A text to check as the namespace of a manifest
+    type: object
+    properties: [candidate]
+    rules:
+      - required: [candidate]
+
+  namespace_accepted:
+    description: The text is a URN namespace
+    type: object
+    properties: [candidate]
+    rules:
+      - required: [candidate]
+
+  namespace_refused:
+    description: The text is not a URN namespace
+    type: object
+    properties: [candidate]
+    rules:
+      - required: [candidate]
+
+  standard_rule_request:
+    description: A standard rule that is asked for
+    type: object
+    properties: [standard_rule_name]
+    rules:
+      - required: [standard_rule_name]
+
+  standard_rule:
+    description: A standard rule, with its parameters, what it checks and what its failure says
+    type: object
+    properties: [standard_rule_name, parameter_names, rule_description, failure_text]
+    rules:
+      - required: [standard_rule_name, parameter_names, rule_description, failure_text]
+
+  function_request:
+    description: A function of the rule language whose signatures are asked for
+    type: object
+    properties: [function_name]
+    rules:
+      - required: [function_name]
+
+  function_signatures:
+    description: A function of the rule language and its signatures
+    type: object
+    properties: [function_name, signature_text]
+    rules:
+      - required: [function_name, signature_text]
+
+  manifest:
+    description: "A manifest, the contract of a domain: its header, and its definitions, rules and operations by name"
+    type: object
+    properties:
+      - manifest: manifest_header
+      - definitions: definition_declarations
+      - rules: rule_declarations
+      - operations: operation_declarations
+    rules:
+      - required: [manifest]
+
+  manifest_header:
+    description: The header of a manifest, which names the domain and its version
+    type: object
+    properties:
+      - namespace: namespace_name
+      - domain: domain_name
+      - description
+      - version
+      - compatibility
+    rules:
+      - required: [namespace, domain, description, version]
+
+  compatibility:
+    description: What the callers of the domain do with a part that they do not know
+    type: object
+    properties: [callers]
+    rules:
+      - required: [callers]
+
+  callers:
+    description: "ignore-unknown: the callers ignore a property or an output that they do not know, so a new one is compatible"
+    type: string
+    rules:
+      - enum: [ignore-unknown]
+
+  description:
+    description: "What a part is, for a reader of the manifest: text with a character that is not a space"
+    type: string
+    rules:
+      - pattern: '\S'
+
+  deprecated:
+    description: "True when the part is deprecated: it still works, and each use of it in a live part gives a warning"
+    type: boolean
+
+  definition_declarations:
+    description: The definitions of a manifest, by name
+    type: map
+    keys: definition_name
+    values: definition_declaration
+
+  definition_declaration:
+    description: "A definition: the structure of a value, and the rules that each value keeps"
+    type: object
+    properties:
+      - description
+      - type: type_reference
+      - properties: property_entries
+      - items: definition_name
+      - values: definition_name
+      - keys: definition_name
+      - tag: property_name
+      - variants
+      - identifier: property_name
+      - rules: rule_uses
+      - deprecated
+    rules:
+      - required: [description, type]
+      - structure_of_an_object
+      - structure_of_an_array
+      - structure_of_a_map
+      - structure_of_a_union
+
+  type_reference:
+    description: >-
+      The type of a definition - string, number, integer, boolean, object, array, map or union, or the name
+      of another definition, whose structure it has
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  property_name:
+    description: The name of a property of an object
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  property_entries:
+    description: The properties of an object, in their order
+    type: array
+    items: property_entry
+
+  property_entry:
+    description: "A property: the name of its definition, or a name with its own definition"
+    type: union
+    variants: [definition_name, property_with_definition]
+
+  property_with_definition:
+    description: "A property with its own definition, such as { address: street_address } in YAML flow form"
+    type: map
+    keys: property_name
+    values: definition_name
+    rules:
+      - one_entry
+
+  variants:
+    description: "The variants of a union: a list of definitions of different JSON types, or, with a tag, each value of the tag to its object variant"
+    type: union
+    variants: [variant_list, tagged_variants]
+
+  variant_list:
+    description: The variants of a union with no tag, at most one of each JSON type
+    type: array
+    items: definition_name
+
+  tagged_variants:
+    description: "The variants of a union with a tag: each value of the tag to its object variant"
+    type: map
+    values: definition_name
+
+  rule_uses:
+    description: The rules that a part applies, by name, in their order
+    type: array
+    items: rule_use
+
+  rule_use:
+    description: "A rule applied by name: the name alone, or the name with its argument"
+    type: union
+    variants: [rule_use_name, rule_with_argument]
+
+  rule_use_name:
+    description: "The name of a rule in a use: a rule of the manifest, or a standard rule, whose names are camelCase"
+    type: string
+    rules:
+      - pattern: '^[a-z][A-Za-z0-9_]{0,62}$'
+
+  rule_with_argument:
+    description: "A rule with its argument, such as minimum: 1, or between: { low: 1, high: 9 }"
+    type: map
+    keys: rule_use_name
+    values: json_value
+    rules:
+      - one_entry
+
+  json_value:
+    description: "Any JSON value but null: the argument of a rule use, or the value of an answer"
+    type: union
+    variants: [json_string, json_number, json_flag, json_list, json_map]
+
+  json_string:
+    description: A JSON value that is a string
+    type: string
+
+  json_number:
+    description: A JSON value that is a number
+    type: number
+
+  json_flag:
+    description: A JSON value that is true or false
+    type: boolean
+
+  json_list:
+    description: A JSON value that is a list
+    type: array
+    items: json_value
+
+  json_map:
+    description: A JSON value that is a map, such as the arguments of the parameters of a rule by name
+    type: map
+    values: json_value
+
+  rule_declarations:
+    description: The rules of a manifest, by name
+    type: map
+    keys: rule_name
+    values: rule_declaration
+
+  rule_name:
+    description: The name of a rule of a manifest, in lowercase snake_case
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  rule_declaration:
+    description: "A rule: an expression of the rule language, its parameters, and what its failure says. A rule or a when can call it by name, and a rule that is only called needs no failure message"
+    type: object
+    properties:
+      - description
+      - parameters: rule_parameters
+      - rule: rule_text
+      - failure_message: failure_text
+      - deprecated
+    rules:
+      - required: [description, rule]
+
+  rule_text:
+    description: An expression of the rule language that gives true when the value keeps the rule
+    type: string
+    rules:
+      - pattern: '\S'
+
+  operation_declarations:
+    description: The operations of a manifest, by name
+    type: map
+    keys: operation_name
+    values: operation_declaration
+
+  operation_name:
+    description: The name of an operation of a manifest, in lowercase snake_case
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  operation_declaration:
+    description: "An operation: its input, its outputs, and the rules of each answer"
+    type: object
+    properties:
+      - description
+      - input: definition_name
+      - output: output_entries
+      - rules: rule_uses
+      - deprecated
+    rules:
+      - required: [description, input, output]
+
+  output_entries:
+    description: "The outputs of an operation: the core answers exactly one of them"
+    type: array
+    items: output_entry
+    rules:
+      - minItems: 1
+
+  output_entry:
+    description: "An output: the name of its object, or the name with the rules of the output"
+    type: union
+    variants: [definition_name, output_with_rules]
+
+  output_with_rules:
+    description: "An output with its rules, the definition of its value, or both, such as booked: [deposit_paid], run: velocity, or run: { value: velocity, rules: [rises] }"
+    type: map
+    keys: definition_name
+    values: output_form
+    rules:
+      - one_entry
+
+  output_form:
+    description: "What follows the name of an output: its rules, the definition of its value, otherwise, or a map of these and its guard"
+    type: union
+    variants: [rule_uses, definition_name, output_value]
+
+  output_value:
+    description: "An output with the definition of its value, its rules, and its guard, such as { value: velocity, rules: [rises], when: input.pressed }. The guard when otherwise is the last output, which the core answers when no other guard holds"
+    type: object
+    properties:
+      - value: definition_name
+      - rules: rule_uses
+      - when: rule_text
+
+  rule_parameters:
+    description: "The parameters of a rule: a list of definitions, each the name of its parameter, or a map of each name to its definition"
+    type: union
+    variants: [parameter_names, named_parameters]
+
+  named_parameters:
+    description: "Parameters with names of their own, such as { rise: velocity, push: velocity }"
+    type: map
+    keys: definition_name
+    values: definition_name
+
+  guard_kind:
+    description: "The guard of an output: when, otherwise, or none"
+    type: string
+    rules:
+      - enum: [when, otherwise, none]
+
+  output_guard:
+    description: An output of an operation and its guard
+    type: object
+    properties:
+      - output_name: part_name
+      - guard_kind
+    rules:
+      - required: [output_name, guard_kind]
+
+  output_guards:
+    description: The outputs of an operation and their guards, in the order of the manifest
+    type: array
+    items: output_guard
+    rules:
+      - minItems: 1
+
+  guards_request:
+    description: The outputs of an operation and their guards, which the manifest reader checks
+    type: object
+    properties: [output_guards]
+    rules:
+      - required: [output_guards]
+
+  guard_problem_texts:
+    description: Why the guards of the outputs are not correct, one text for each problem
+    type: array
+    items: failure_text
+    rules:
+      - minItems: 1
+
+  guard_problems:
+    description: The problems of the guards, each manifest-shape at its output or at the operation
+    type: object
+    properties: [guard_problem_texts]
+    rules:
+      - required: [guard_problem_texts]
+
+  applied:
+    description: Whether the rule is applied to a definition, an output or an operation
+    type: boolean
+
+  has_failure_message:
+    description: Whether the rule has a failure_message
+    type: boolean
+
+  rule_check_request:
+    description: A rule of a manifest, whether it is applied, and whether it has a failure message
+    type: object
+    properties: [rule_name, applied, has_failure_message]
+    rules:
+      - required: [rule_name, applied, has_failure_message]
+
+  rule_problem:
+    description: Why a rule is manifest-shape
+    type: object
+    properties:
+      - problem_text: failure_text
+    rules:
+      - required: [problem_text]
+
+  used_rule_names:
+    description: The rules of the manifest that a rule uses
+    type: array
+    items: rule_name
+
+  rule_with_uses:
+    description: A rule and the rules of the manifest that it uses
+    type: object
+    properties: [rule_name, used_rule_names]
+    rules:
+      - required: [rule_name, used_rule_names]
+
+  rule_graph:
+    description: Each rule of a manifest and the rules that it uses
+    type: array
+    items: rule_with_uses
+
+  cycle_request:
+    description: The rules of a manifest and the rules that each one uses, and the rule to check
+    type: object
+    properties:
+      - rule_graph
+      - start_rule: rule_name
+    rules:
+      - required: [rule_graph, start_rule]
+
+  rule_cycle:
+    description: The rules from a rule back to it, each one used by the one before
+    type: array
+    items: rule_name
+    rules:
+      - minItems: 2
+
+  cycle_found:
+    description: The rule uses itself, through these rules; the rule is rule-syntax
+    type: object
+    properties: [rule_cycle]
+    rules:
+      - required: [rule_cycle]
+
+  manifest_definitions:
+    description: The names of the definitions of a manifest
+    type: array
+    items: definition_name
+
+  output_request:
+    description: An output of an operation, the definition that it names for its value, and the definitions of the manifest
+    type: object
+    properties:
+      - output_name: part_name
+      - value_definition: definition_name
+      - manifest_definitions
+    rules:
+      - required: [output_name, manifest_definitions]
+
+  valued_output:
+    description: The output has a value of this definition
+    type: object
+    properties: [definition_name]
+    rules:
+      - required: [definition_name]
+
+  use_place:
+    description: "Where a rule uses another rule: in a rule of a definition, of an output, of an operation, or in a when"
+    type: string
+    rules:
+      - enum: [definition, output, operation, when]
+
+  rule_use_request:
+    description: >-
+      A rule, caller, that uses another rule at a place. used_rule_text is the text of the rule used, a rule of
+      the manifest; with no text, the call names a standard rule
+    type: object
+    properties:
+      - call_text: rule_text
+      - used_rule_text: rule_text
+      - used_deprecated: deprecated
+      - use_place
+    rules:
+      - required: [call_text, use_place]
+
+  found_codes:
+    description: The codes that compile gives, one for each problem
+    type: array
+    items: code
+
+  rule_use_compiled:
+    description: The manifest compiles, with the codes of its warnings
+    type: object
+    properties:
+      - warning_codes: found_codes
+    rules:
+      - required: [warning_codes]
+
+  rule_use_refused:
+    description: The manifest does not compile, with the codes of its errors
+    type: object
+    properties:
+      - error_codes: found_codes
+    rules:
+      - required: [error_codes]
+      - has_an_error
+
+rules:
+  is_a_urn_namespace:
+    description: A URN namespace has 2 to 32 lowercase letters, digits and hyphens, and starts with a letter
+    rule: "input.candidate.matches(r'^[a-z][a-z0-9-]{1,31}$')"
+    failure_message: The text is not a URN namespace
+
+  is_not_a_urn_namespace:
+    description: The text breaks the form of a URN namespace
+    rule: "!input.candidate.matches(r'^[a-z][a-z0-9-]{1,31}$')"
+    failure_message: The text is a URN namespace
+
+  names_the_candidate:
+    description: The answer names the text that was checked
+    rule: output.candidate == input.candidate
+    failure_message: The answer does not name the text that was checked
+
+  names_the_standard_rule:
+    description: The answer is the standard rule that was asked for
+    rule: output.standard_rule_name == input.standard_rule_name
+    failure_message: The answer is another standard rule
+
+  is_the_standard_rule:
+    description: The parameters, the text and the failure message are those of the rule, as the contract states them for each standard rule
+    parameters: [standard_rule_meanings]
+    rule: >-
+      output.parameter_names == standard_rule_meanings[input.standard_rule_name].parameter_names &&
+      output.rule_description == standard_rule_meanings[input.standard_rule_name].rule_description &&
+      output.failure_text == standard_rule_meanings[input.standard_rule_name].failure_text
+    failure_message: The answer is not what the standard rule is
+
+  names_the_function:
+    description: The answer is the function that was asked for, and each of its signatures names it
+    rule: output.function_name == input.function_name && output.signature_text.contains(input.function_name + '(')
+    failure_message: The answer is another function, or a signature that does not name it
+
+  are_the_signatures:
+    description: The signatures are those of the function, as the contract states them for each function
+    parameters: [function_meanings]
+    rule: output.signature_text == function_meanings[input.function_name]
+    failure_message: The signatures are not those of the function
+
+  one_entry:
+    description: A name with its value is a map of exactly one entry
+    rule: size(self) == 1
+    failure_message: Must be one name with its value
+
+  structure_of_an_object:
+    description: An object needs properties; properties and identifier are only for type object
+    rule: "self.type == 'object' ? has(self.properties) : !has(self.properties) && !has(self.identifier)"
+    failure_message: An object needs properties, and only an object has properties or an identifier
+
+  structure_of_an_array:
+    description: An array needs items; items are only for type array
+    rule: "self.type == 'array' ? has(self.items) : !has(self.items)"
+    failure_message: An array needs items, and only an array has items
+
+  structure_of_a_map:
+    description: A map needs values; values and keys are only for type map
+    rule: "self.type == 'map' ? has(self.values) : !has(self.values) && !has(self.keys)"
+    failure_message: A map needs values, and only a map has values or keys
+
+  structure_of_a_union:
+    description: A union needs variants; variants and a tag are only for type union
+    rule: "self.type == 'union' ? has(self.variants) : !has(self.variants) && !has(self.tag)"
+    failure_message: A union needs variants, and only a union has variants or a tag
+
+  guards_are_correct:
+    description: >-
+      No output has a guard; or more than one output has, each one but the last has when, and the last is
+      otherwise
+    rule: >-
+      input.output_guards.all(g, g.guard_kind == 'none')
+      || (size(input.output_guards) > 1
+      && input.output_guards.all(i, g, (i == size(input.output_guards) - 1) == (g.guard_kind == 'otherwise') && g.guard_kind != 'none'))
+
+  accepts_correct_guards:
+    description: The reader accepts the guards when they are correct
+    rule: guards_are_correct()
+    failure_message: The reader must accept only correct guards
+
+  refuses_incorrect_guards:
+    description: The reader refuses the guards when they are not correct
+    rule: '!guards_are_correct()'
+    failure_message: The reader must refuse incorrect guards
+
+  name_is_free:
+    description: A rule cannot have the name when, the guard of an output, or the name of a function of the rule language
+    rule: >-
+      !(input.rule_name in ['when', 'has', 'duration', 'size', 'matches', 'int', 'double', 'string', 'bool', 'timestamp'])
+
+  needs_no_message:
+    description: A rule that is applied needs a failure message; a rule that is only in other rules does not
+    rule: '!input.applied || input.has_failure_message'
+
+  accepts_a_correct_rule:
+    description: The compiler accepts a rule with a free name, and a failure message when it is applied
+    rule: name_is_free() && needs_no_message()
+    failure_message: The compiler must accept only a rule with a free name and its failure message
+
+  refuses_an_incorrect_rule:
+    description: The compiler refuses a rule with the name of a guard or a function, or applied with no failure message
+    rule: '!(name_is_free() && needs_no_message())'
+    failure_message: The compiler must refuse a rule with a taken name, or applied with no failure message
+
+  goes_back_to_the_rule:
+    description: A cycle starts and ends at the rule, and each rule of it uses the next
+    rule: >-
+      output.rule_cycle[0] == input.start_rule && output.rule_cycle[size(output.rule_cycle) - 1] == input.start_rule
+      && output.rule_cycle.all(i, r, i == 0 || input.rule_graph.exists(u, u.rule_name == output.rule_cycle[i - 1] && r in u.used_rule_names))
+    failure_message: A cycle must go from the rule back to it, each rule using the next
+
+  does_not_use_itself:
+    description: A rule with no cycle does not use itself
+    rule: '!input.rule_graph.exists(u, u.rule_name == input.start_rule && input.start_rule in u.used_rule_names)'
+    failure_message: A rule that uses itself has a cycle
+
+  named_or_own_definition:
+    description: An output has the definition that it names, or else the definition of its own name
+    rule: >-
+      has(input.value_definition) ? output.definition_name == input.value_definition
+      : output.definition_name == input.output_name && input.output_name in input.manifest_definitions
+    failure_message: An output must have the definition that it names, or the one of its name
+
+  no_definition_of_its_name:
+    description: An output has no value when it names no definition and no definition has its name
+    rule: '!has(input.value_definition) && !(input.output_name in input.manifest_definitions)'
+    failure_message: An output that names a definition, or has the name of one, has a value
+
+  has_an_error:
+    description: A manifest that does not compile has an error
+    rule: size(self.error_codes) > 0
+    failure_message: A refused manifest must have an error
+
+operations:
+  check_namespace:
+    description: Whether a text is a URN namespace, as the manifest takes it
+    input: namespace_candidate
+    output:
+      - namespace_accepted: [is_a_urn_namespace, names_the_candidate]
+      - namespace_refused: [is_not_a_urn_namespace, names_the_candidate]
+
+  describe_standard_rule:
+    description: A standard rule, with its parameters, what it checks and what its failure says
+    input: standard_rule_request
+    output:
+      - standard_rule:
+          - names_the_standard_rule
+          # Each standard rule: its parameters, what it checks and what its failure says.
+          - is_the_standard_rule:
+              enum:
+                parameter_names: [choices]
+                rule_description: The value is one of the choices
+                failure_text: "Must be one of {choices}"
+              const:
+                parameter_names: [choice]
+                rule_description: The value is the choice
+                failure_text: "Must be {choice}"
+              minimum:
+                parameter_names: [bound]
+                rule_description: The value is the bound or more
+                failure_text: "Must be at least {bound}"
+              maximum:
+                parameter_names: [bound]
+                rule_description: The value is the bound or less
+                failure_text: "Must be at most {bound}"
+              exclusiveMinimum:
+                parameter_names: [bound]
+                rule_description: The value is more than the bound
+                failure_text: "Must be more than {bound}"
+              exclusiveMaximum:
+                parameter_names: [bound]
+                rule_description: The value is less than the bound
+                failure_text: "Must be less than {bound}"
+              multipleOf:
+                parameter_names: [factor]
+                rule_description: The integer is a multiple of the factor
+                failure_text: "Must be a multiple of {factor}"
+              minLength:
+                parameter_names: [count]
+                rule_description: The text has the count of characters or more
+                failure_text: Must have at least {count} characters
+              maxLength:
+                parameter_names: [count]
+                rule_description: The text has the count of characters or fewer
+                failure_text: Must have at most {count} characters
+              pattern:
+                parameter_names: [regular_expression]
+                rule_description: The text matches the regular expression
+                failure_text: "Must match {regular_expression}"
+              format:
+                parameter_names: [date_format]
+                rule_description: The text is a date (2026-11-24) or a date and time (2026-11-24T19:00:00Z)
+                failure_text: "Must be a {date_format}"
+              minItems:
+                parameter_names: [count]
+                rule_description: The list has the count of items or more
+                failure_text: Must have at least {count} items
+              maxItems:
+                parameter_names: [count]
+                rule_description: The list has the count of items or fewer
+                failure_text: Must have at most {count} items
+              uniqueItems:
+                parameter_names: []
+                rule_description: No item of the list occurs two times
+                failure_text: Must not have an item two times
+              required:
+                parameter_names: [property_names]
+                rule_description: The object has each of the properties
+                failure_text: "Must have {property_names}"
+
+  signatures_of:
+    description: The types that a function of the rule language takes and gives
+    input: function_request
+    output:
+      - function_signatures:
+          - names_the_function
+          # The types that each function of the rule language takes and gives.
+          - are_the_signatures:
+              size: size(string), size(list(T)), size(map(string, T)), string.size(), list(T).size(), map(string, T).size()
+              sum: list(int).sum(), list(double).sum()
+              matches: string.matches(string), matches(string, string)
+              startsWith: string.startsWith(string)
+              endsWith: string.endsWith(string)
+              contains: string.contains(string)
+              split: string.split(string), string.split(string, int)
+              charAt: string.charAt(int)
+              indexOf: string.indexOf(string), string.indexOf(string, int)
+              lastIndexOf: string.lastIndexOf(string), string.lastIndexOf(string, int)
+              substring: string.substring(int), string.substring(int, int)
+              join: list(string).join(), list(string).join(string)
+              flatten: list(list(T)).flatten(), list(T).flatten(int)
+              math.greatest: math.greatest(int), math.greatest(double), math.greatest(list(int)), math.greatest(list(double))
+              math.least: math.least(int), math.least(double), math.least(list(int)), math.least(list(double))
+              math.ceil: math.ceil(double)
+              math.floor: math.floor(double)
+              math.trunc: math.trunc(double)
+              math.abs: math.abs(int), math.abs(double)
+              math.sign: math.sign(int), math.sign(double)
+              math.isNaN: math.isNaN(double)
+              math.isInf: math.isInf(double)
+              math.isFinite: math.isFinite(double)
+              math.sqrt: math.sqrt(double)
+              math.pow: math.pow(double, double)
+              math.exp: math.exp(double)
+              math.sin: math.sin(double)
+              math.cos: math.cos(double)
+              math.hypot: math.hypot(double, double)
+              math.near: math.near(double, double)
+              lowerAscii: string.lowerAscii()
+              upperAscii: string.upperAscii()
+              int: int(int), int(double), int(string), int(timestamp)
+              double: double(double), double(int), double(string)
+              string: string(string), string(int), string(double), string(bool), string(timestamp), string(duration)
+              bool: bool(bool), bool(string)
+              getFullYear: timestamp.getFullYear(), timestamp.getFullYear(string)
+              getMonth: timestamp.getMonth(), timestamp.getMonth(string)
+              getDate: timestamp.getDate(), timestamp.getDate(string)
+              getDayOfMonth: timestamp.getDayOfMonth(), timestamp.getDayOfMonth(string)
+              getDayOfWeek: timestamp.getDayOfWeek(), timestamp.getDayOfWeek(string)
+              getDayOfYear: timestamp.getDayOfYear(), timestamp.getDayOfYear(string)
+              getHours: timestamp.getHours(), timestamp.getHours(string), duration.getHours()
+              getMinutes: timestamp.getMinutes(), timestamp.getMinutes(string), duration.getMinutes()
+              getSeconds: timestamp.getSeconds(), timestamp.getSeconds(string), duration.getSeconds()
+              getMilliseconds: timestamp.getMilliseconds(), timestamp.getMilliseconds(string), duration.getMilliseconds()
+              timestamp: timestamp(string), timestamp(timestamp), timestamp(int)
+
+  judge_guards:
+    description: Whether the guards of the outputs of an operation are correct, as the manifest reader checks them
+    input: guards_request
+    output:
+      - guards_accepted: [accepts_correct_guards]
+      - guards_refused: { value: guard_problems, rules: [refuses_incorrect_guards] }
+
+  check_rule:
+    description: Whether a rule has a name that it can have, and a failure message where it is applied
+    input: rule_check_request
+    output:
+      - rule_accepted: [accepts_a_correct_rule]
+      - rule_refused: { value: rule_problem, rules: [refuses_an_incorrect_rule] }
+
+  find_rule_cycle:
+    description: Whether a rule uses itself, through the rules that it uses, as the compiler finds it
+    input: cycle_request
+    output:
+      - cycle_found: [goes_back_to_the_rule]
+      - no_cycle: [does_not_use_itself]
+
+  resolve_output:
+    description: The definition of the value of an output, or no value
+    input: output_request
+    output:
+      - valued_output: [named_or_own_definition]
+      - bare_output: [no_definition_of_its_name]
+
+  compile_rule_use:
+    description: >-
+      Compile a manifest in which a rule uses another rule at a place, as compile does: a rule works where its
+      text works, a rule of a definition can use a standard rule, a when cannot read output, and a use of a
+      deprecated rule gives a warning
+    input: rule_use_request
+    output:
+      - rule_use_compiled
+      - rule_use_refused

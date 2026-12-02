@@ -1,7 +1,7 @@
 /** The contract at a git ref through a reader of the tree in memory. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { baseContract, GitReadError, type TreeReader } from '../src/verify/base.js';
+import { baseContract, baseManifest, GitReadError, type TreeReader } from '../src/verify/base.js';
 
 const MANIFEST = readFileSync(new URL('./fixtures/booking/booking.manifest.yaml', import.meta.url), 'utf8');
 
@@ -17,7 +17,7 @@ function tree(files: Record<string, string>, fail: { show?: string; list?: boole
     },
     list: (_ref, dir) => {
       if (fail.list) throw new GitReadError('git ls-tree failed: ENOBUFS');
-      return Object.keys(files).filter((f) => f.startsWith(`${dir}/`));
+      return Object.keys(files).filter((f) => dir === '.' || f.startsWith(`${dir}/`));
     },
   };
 }
@@ -46,6 +46,16 @@ describe('the contract at a git ref', () => {
     // A file that the tree lists and cannot show is not the base either.
     const gone: TreeReader = { ...tree({}), list: () => ['app/gone.manifest.yaml'] };
     expect(baseContract(gone, { ...paths, urn }, 'HEAD', show)).toEqual({ nothing: 'the manifest is new since HEAD' });
+  });
+
+  it('finds a manifest that moved to another folder, and one from before the description of the domain', () => {
+    const urn = 'urn:demo:booking';
+    const older = MANIFEST.replace(/\n {2}description: [^\n]*/, '');
+    expect(older).not.toContain('description: The bookings');
+    // A file that is not YAML, or a manifest of another domain, is passed over.
+    const files = { 'contract/broken.manifest.yaml': 'manifest: [', 'contract/other.manifest.yaml': 'manifest: 3', 'contract/domain.manifest.yaml': older };
+    const moved = baseContract(tree(files), { ...paths, urn }, 'HEAD', show);
+    expect('side' in moved && moved.side.model.header).toMatchObject({ domain: 'booking', description: '' });
   });
 
   it('gives a problem outside a repository, and for a ref that is not a commit', () => {
@@ -87,5 +97,16 @@ describe('the contract at a git ref', () => {
     expect(baseContract(listed, paths, 'HEAD', show)).toEqual({
       problem: 'git cannot read the contract at HEAD: app/features/gone.feature is listed at HEAD, and cannot be shown',
     });
+  });
+
+  it('chooses the base by its path, then by its URN in its folder, then anywhere', () => {
+    const tree = [
+      { path: 'old/b.manifest.yaml', urn: 'urn:demo:b' },
+      { path: 'app/x.manifest.yaml', urn: 'urn:demo:b' },
+    ];
+    expect(baseManifest('app/b.manifest.yaml', 'urn:demo:b', tree)).toBe('app/x.manifest.yaml');
+    expect(baseManifest('old/b.manifest.yaml', undefined, tree)).toBe('old/b.manifest.yaml');
+    expect(baseManifest('app/b.manifest.yaml', undefined, tree)).toBeUndefined();
+    expect(baseManifest('new/b.manifest.yaml', 'urn:demo:b', tree)).toBe('old/b.manifest.yaml');
   });
 });

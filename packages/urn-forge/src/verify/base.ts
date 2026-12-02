@@ -4,7 +4,7 @@
  */
 import { dirname, join } from 'node:path';
 import { compileManifest } from '../compile.js';
-import { domainUrn } from '../urn.js';
+import { parse } from 'yaml';
 import type { ContractGateInput } from './contract.js';
 
 /** The tree of a commit. */
@@ -23,19 +23,50 @@ export interface TreeReader {
 /** git failed for a reason other than its answer. */
 export class GitReadError extends Error {}
 
+/** The namespace and the domain of a manifest, read from its header only: an older manifest matches too. */
+function urnOf(text: string): string | undefined {
+  try {
+    const header = (parse(text) as { manifest?: { namespace?: unknown; domain?: unknown } } | null)?.manifest;
+    return typeof header?.namespace === 'string' && typeof header.domain === 'string' ? `urn:${header.namespace}:${header.domain}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The text of the manifest at a ref: at its path of the working tree, or, when it moved, the
- * `*.manifest.yaml` of its folder at the ref that has the same URN, so that a rename does not hide a change.
+ * `*.manifest.yaml` of the tree at the ref that has the same URN, so that a rename or a move does not hide a
+ * change. The URN is read from the header only, so a manifest from before a change of its format matches.
  */
 function manifestAt(reader: TreeReader, ref: string, path: string, urn: string | undefined): string | undefined {
   const text = reader.show(ref, path);
   if (text !== undefined || urn === undefined) return text;
-  for (const name of reader.list(ref, dirname(path)).filter((file) => dirname(file) === dirname(path) && file.endsWith('.manifest.yaml'))) {
+  const texts = new Map<string, string>();
+  for (const name of reader.list(ref, '.').filter((file) => file.endsWith('.manifest.yaml'))) {
     const other = reader.show(ref, name);
-    const header = other === undefined ? undefined : compileManifest(other).header;
-    if (header !== undefined && domainUrn(header) === urn) return other;
+    if (other !== undefined) texts.set(name, other);
   }
-  return undefined;
+  const found = baseManifest(
+    path,
+    urn,
+    [...texts].map(([name, other]) => ({ path: name, urn: urnOf(other) })),
+  );
+  return found === undefined ? undefined : texts.get(found);
+}
+
+/**
+ * The manifest of the tree at the base for a manifest of the working tree: the file at its path, or else the
+ * manifest with its URN, in its folder first and then in the whole tree. Undefined when there is none.
+ */
+export function baseManifest(
+  path: string,
+  urn: string | undefined,
+  tree: readonly { readonly path: string; readonly urn?: string | undefined }[],
+): string | undefined {
+  if (tree.some((file) => file.path === path)) return path;
+  if (urn === undefined) return undefined;
+  const same = tree.filter((file) => file.urn === urn);
+  return (same.find((file) => dirname(file.path) === dirname(path)) ?? same[0])?.path;
 }
 
 export function baseContract(
@@ -50,7 +81,7 @@ export function baseContract(
     if (!reader.hasCommit(ref)) return { problem: `${ref} is not a commit of this repository: fetch it, with enough history, or give another ref` };
     const text = manifestAt(reader, ref, reader.inTree(paths.manifest), paths.urn);
     if (text === undefined) return { nothing: `the manifest is new since ${ref}` };
-    const compiled = compileManifest(text);
+    const compiled = compileManifest(text, { base: true });
     if (!compiled.model) return { nothing: `the manifest at ${ref} does not compile` };
     const names = reader.list(ref, reader.inTree(paths.features)).filter((name) => name.endsWith('.feature'));
     const features = names.map((name) => {

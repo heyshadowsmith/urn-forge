@@ -178,6 +178,12 @@ export const CODES = {
     commands: ['verify'],
     fix: 'Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.',
   },
+  'base-missing': {
+    meaning: 'Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing',
+    severity: 'warning',
+    commands: ['verify'],
+    fix: 'Give --base a ref that has the manifest of the domain, or do nothing for a new domain.',
+  },
   'removed-rule': {
     meaning: 'Gate 5: a rule of the base is gone',
     severity: 'by-version',
@@ -257,7 +263,7 @@ export const CODES = {
     fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.',
   },
   'internal-contract': {
-    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge',
+    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of a manifest of `self/`, which is a bug of urn-forge',
     severity: 'error',
     commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.',

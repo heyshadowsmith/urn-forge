@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { compileManifest } from '../src/index.js';
 import { classify } from '../src/diff/classify.js';
 import { allowsBreaking } from '../src/diff/versions.js';
+import { normal } from '../src/diff/normal.js';
+import { parseRule as parse } from '../src/cel/parse.js';
+import { print } from '../src/cel/print.js';
 
 const BASE = `manifest:
   namespace: demo
@@ -133,9 +136,14 @@ describe('a rule of a definition', () => {
     expect(classify(old as never, next as never).map((c) => `${c.class} ${c.message}`)).toEqual(['breaking at_least is now 3, not 1: it accepts less']);
   });
 
+  it('is no change when its meaning stays: a number moved into a parameter, or another name', () => {
+    expect(changes((t) => t.replace('      - minimum: 1\n', '      - at_least: 1\n'))).toEqual([]);
+    expect(changes((t) => t.replace('      - minimum: 1\n', '      - at_least: 1.0\n'))).toEqual([]);
+  });
+
   it('whose text changes is breaking where it is used', () => {
     expect(changes((t) => t.replace('rule: output.sku == input.sku', 'rule: output.sku != input.sku'))).toEqual([
-      'breaking urn:demo:shop:rule:same_sku: the rule is now output.sku != input.sku, not output.sku == input.sku',
+      'breaking urn:demo:shop:operation:place: same_sku of the output order is now output.sku != input.sku, not output.sku == input.sku',
     ]);
   });
 });
@@ -190,5 +198,30 @@ describe('the version', () => {
     ['2.0.0', '2.0.1', false],
   ])('from %s to %s allows a breaking change: %s', (from, to, allowed) => {
     expect(allowsBreaking(from, to).allowed).toBe(allowed);
+  });
+});
+
+describe('the meaning of a rule', () => {
+  const text = (rule: string): string => print(normal(parse(rule)));
+  it('folds +, - and * of numbers exactly, as decimals', () => {
+    expect(text('self.x <= 620 * 620')).toBe(text('self.x <= 384400'));
+    expect(text('self.x > 0.2 * 0.2')).toBe(text('self.x > 0.04'));
+    expect(text('self.x == 1 - 0.4')).toBe(text('self.x == 0.6'));
+    expect(text('self.x == -700.0')).toBe(text('self.x == -700'));
+    // An int division of CEL truncates, so / is not folded.
+    expect(text('self.x == 7 / 2')).toBe('self.x == 7 / 2');
+  });
+
+  it('renames the names of cel.bind and of a macro by their depth', () => {
+    expect(text('cel.bind(rise, self.a, rise > 0)')).toBe(text('cel.bind(up, self.a, up > 0)'));
+    expect(text('self.items.all(x, x > 0)')).toBe(text('self.items.all(item, item > 0)'));
+    expect(text('cel.bind(rise, self.a, rise > 0)')).not.toBe(text('cel.bind(rise, self.b, rise > 0)'));
+  });
+
+  it('reads a chain of && or of || as its terms, in any order', () => {
+    expect(text('self.a && (self.b && self.c)')).toBe(text('self.c && self.a && self.b'));
+    expect(text('self.a || self.b || self.a')).toBe(text('self.b || self.a'));
+    // && and || do not mix: (a && b) || c is another rule than a && (b || c).
+    expect(text('self.a && self.b || self.c')).not.toBe(text('self.a && (self.b || self.c)'));
   });
 });

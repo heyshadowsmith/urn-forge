@@ -210,6 +210,19 @@ describe('verify', () => {
     expect((await run(dir, ['verify'])).out).toContain('    core.ts:1  error  suppressed-check  @ts-nocheck can hide a broken contract; fix the type error');
   });
 
+  it('gate 3: needs no scenario that breaks required, and still runs one', async () => {
+    const dir = copy();
+    const feature = join(dir, 'features', 'seat.feature');
+    // Each scenario, or outline with its examples, is a block that starts with Scenario.
+    const blocks = readFileSync(feature, 'utf8').split(/\n(?= {2}Scenario)/u);
+    const kept = blocks.filter((b) => !b.includes('by "required"'));
+    expect(kept.length).toBeLessThan(blocks.length);
+    writeFileSync(feature, kept.join('\n'));
+    const { code, out } = await run(dir, ['verify']);
+    expect(out.find((l) => l.startsWith('gate 3'))).toMatch(/^gate 3 {2}gherkin {7}PASS/u);
+    expect(code).toBe(0);
+  });
+
   it('gate 3: fails a gap', async () => {
     const dir = copy();
     edit(join(dir, 'features', 'seat.feature'), (t) => t.replace(/^.*\| maxLength .*\n/m, ''));

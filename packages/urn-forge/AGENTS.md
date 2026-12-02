@@ -15,6 +15,7 @@ If the manifest has an error, it writes nothing.
 3. Write the core (`src/core.ts`): one function for each operation, `export const core = { … } satisfies DomainCore`.
 The generated types tell you what to write.
 4. Write scenarios (`features/*.feature`) with the steps below: one for each operation, each output, and each rule of a definition.
+   The rule `required` needs no scenario.
 5. Run `npx urn-forge verify`, then `npx urn-forge test`.
 `verify` proves that the scenarios cover the contract.
 `test` starts the scenarios with the core.
@@ -92,6 +93,11 @@ rules:
     parameters: [limit]                         # names of definitions: the type of each parameter
     rule: self <= limit
     failure_message: Must be at most {limit}
+  rises_at:
+    description: A jump rises at its speed
+    parameters: { rise: velocity }              # or a map: the name of each parameter, and its definition
+    rule: output == -rise
+    failure_message: A jump must rise at {rise}
 
 operations:
   seat_booking:
@@ -101,7 +107,53 @@ operations:
       - booking: [was_confirmed, is_seated]     # with the rules true of this answer
       - invalid_state: [was_not_confirmed]
     rules: [keeps_the_reference]                # true of each answer
+  take_off:
+    description: Decide if a press starts a jump
+    input: take_off_request
+    output:
+      - jump: { value: velocity, rules: [{ rises_at: { rise: 700 } }] }   # one value of any definition
+      - stay                                    # no value: the core answers answer('stay')
 ```
+
+An output is one of these:
+
+- `- booking`, or `- booking: [rules]`: a value of the object `booking`.
+  With no definition of that name, it is an output with no value, and its rules read `input` only.
+- `- run: velocity`, or `- run: { value: velocity, rules: [rules] }`: one value of the definition `velocity`, of any type.
+  Its rules read the value as `output`.
+
+An output can have a guard, `when`, which tells the harness which output the core must answer:
+
+```yaml
+    output:
+      - splat: { when: input.fall_speed > 2.0 * hard_fall }
+      - thud: { when: input.fall_speed > hard_fall, rules: [names_the_fall] }
+      - soft_landing: otherwise
+```
+
+- `when` is a condition on `input`, and it can use rules.
+  It cannot read `output`.
+- The core must answer the first output whose `when` is true, and `otherwise` when no `when` is true.
+- If the core answers another output, the result is a `ContractViolation` with the rule `when`.
+- Either each output has `when` and the last one is `otherwise`, or no output has `when`.
+  A mix is `manifest-shape`.
+- `otherwise` can also have rules: `- soft_landing: { when: otherwise, rules: [...] }`.
+- For `diff` and gate 5, a changed `when` or a new order of the outputs is a breaking change.
+
+The generated file gives `choose(operation, input)` for an operation whose outputs have `when`.
+It gives the name of the output that the guards select, so that the core does not write the guards again:
+
+```ts
+land: (input) => {
+  switch (choose('land', input)) {
+    case 'thud': return answer('thud', impactOf(input));
+    case 'soft_landing': return answer('soft_landing');
+  }
+}
+```
+
+TypeScript gives an error when the `switch` does not have a case for each output.
+- A rule cannot have the name `when`.
 
 | Section | Keys |
 | --- | --- |
@@ -112,6 +164,7 @@ operations:
 
 A rule's `description` says what it checks and why, for a reader of the manifest.
 Its `failure_message` is what a failure says when it breaks; `{parameter}` puts in an argument.
+A rule that is only in other rules needs no `failure_message`.
 
 - `properties` and `identifier` are only for `type: object`; `properties` is required there.
 A property is the name of its definition, or a name with its own definition: `- address: street_address`. `items` is only for `type: array`, and required there. `values` is only for `type: map`, and required there; `keys`, a `string` definition, gives the rules of each key. `variants` is only for `type: union`, and required there: a list of definitions of different JSON types, or, with `tag`, each value of the tag to its object variant (`variants: { circle: circle }`, `tag: kind`).
@@ -131,6 +184,34 @@ A date is a `string` with `format: date`; a time is a `string` with `format: dat
 
 The JSON Schema of the manifest is `node_modules/urn-forge/manifest.schema.json`.
 It checks the keys and the shape of each value before `compile`; `compile` also checks the names between the parts, the rules and their arguments.
+
+## Rules that a rule uses
+
+A rule or a `when` can use a rule by its name, with an argument for each parameter, in their order:
+
+```yaml
+rules:
+  can_kick:
+    description: A wanderer beside a wall can kick when it clings or falls fast
+    parameters: { speed: velocity }
+    rule: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+  kicks:
+    description: A kick needs a press against a wall
+    rule: input.pressed && can_kick(100.0)
+    failure_message: A kick needs a press against a wall
+```
+
+- The compiler puts the rule that it uses in place, with each argument in place of its parameter.
+- A rule can be in another rule where its own text can be.
+  A rule that reads `output` cannot be in a `when`, and a rule that reads `self` can only be in a rule of a definition.
+- A rule of a definition can use a standard rule: `maximum(2000.0)`.
+- A rule cannot use itself, and cannot have the name of a function of the rule language, for example `size`.
+- A rule that is only in other rules needs no `failure_message`.
+- A deprecated rule in another rule gives the warning `deprecated-use`.
+
+`diff` and gate 5 compare each rule with the rules that it uses in place.
+Thus an expression that moves into a rule that another rule uses is no change.
+A change of such a rule is a change of each rule that uses it.
 
 ## The standard rules
 
@@ -161,7 +242,9 @@ Each rule must give a `bool`.
 A property that can be absent: `has(a.b)`.
 - **Strings:** `size`, `matches`, `startsWith`, `endsWith`, `contains`, `charAt`, `indexOf`, `lastIndexOf`, `substring`, `split`, `join`, `lowerAscii`, `upperAscii`.
 A position counts characters, from 0.
-- **Numbers:** `math.greatest`, `math.least`, `math.abs`, `math.sign`, `math.ceil`, `math.floor`, `math.trunc`, `math.isNaN`, `math.isInf`, `math.isFinite`.
+- **Numbers:** `math.greatest`, `math.least`, `math.abs`, `math.sign`, `math.ceil`, `math.floor`, `math.trunc`, `math.isNaN`, `math.isInf`, `math.isFinite`, `math.sqrt`, `math.pow`, `math.exp`, `math.sin`, `math.cos`, `math.hypot`, `math.near`.
+  Each takes doubles: write `2.0`, not `2`.
+  Compare a calculated double with `math.near(a, b)`, not `==`.
 - **Times:** `getFullYear`, `getMonth` (from 0), `getDate` (from 1), `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`, each with an optional time zone: `timestamp(self.starts_at).getHours('Europe/Paris')`.
 A timestamp keeps milliseconds.
 - **Lists:** `all`, `exists`, `exists_one`, `map`, `filter`, `sum`, `flatten`, and the two-variable `all(i, x, p)`, `exists(i, x, p)`, `existsOne(i, x, p)`, `transformList(i, x, [p,] e)`, where `i` is the position.
@@ -176,8 +259,8 @@ Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.qu
 
 ## The generated file
 
-`compile` writes `<out>/<domain>.generated.ts` (default `src/generated`).
-The core and the shell import only this file.
+`compile` writes one file in `<out>` (default `src/generated`): `<domain>.generated.ts`, the harness.
+The core and the shell import it for `runOperation`.
 
 | Export | What it is |
 | --- | --- |
@@ -186,16 +269,20 @@ The core and the shell import only this file.
 | `answer(output, value)` | What a function of the core returns |
 | `DomainCore` | The type of the core: one function for each operation |
 | `runOperation(core, operation, input)` | Checks the input, runs the core, checks the answer. Gives `{ ok: true, domain, operation, output, value }`, or `{ ok: false, domain, operation, kind: 'InputRejected' \| 'ContractViolation', failures }` |
+| `runOperation(core, operation, input, { otherwise })` | The same checks, but it does not give a failed result: `{ value, output, faults }`. On a failure, `value` is `otherwise`, `output` is `undefined`, and `faults` has one text for each failure: `<operation>: <failure message>`. A caller needs no branch of its own |
+| `choose(operation, input)` | Only for an operation whose outputs have `when`. Gives the name of the output that the contract selects for the input: the first output whose `when` is true. The core can switch on it, with no copy of the guards |
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
-| `Arguments` | The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |
 
 Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN.
 The manifest and the scenarios use short names.
 
-When the core needs a value of the contract, for example a bound or a rate, read it from `Arguments`: `Arguments.definitions.party_size.maximum.bound`.
-Do not write the value again in the core.
-For a value of an operation, give the rule a parameter, and apply it with the value: `- quote: [{ costs_at_most: 500 }]`.
+Write a number in the manifest only when it is a promise.
+A number is a promise when a caller or a scenario breaks if it changes.
+Keep a tuning value in the core, for example the speed of a jump.
+In the manifest, write the property that stays true: `output.rise < 0.0`.
+The core does not read numbers from the contract.
+It states the design again, and the harness checks each answer.
 
 A failure is `{ definition, rule, path, failure_message }`, such as `{ definition: 'party_size', rule: 'minimum', path: 'party_size', failure_message: 'Must be at least 1' }`. `InputRejected` is the caller's fault. `ContractViolation` is a bug in the core.
 
@@ -207,7 +294,7 @@ A failure is `{ definition, rule, path, failure_message }`, such as `{ definitio
 | `When I run "<operation>" with:` | Runs the operation through the harness with the table as input |
 | `When I check a "<definition>" with:` | Checks the table as a value of the definition (also `an`) |
 | `Then the output is "<object>"` | The operation answered this output |
-| `Then the output is "<object>":` | The same, and the answer has the values of the table |
+| `Then the output is "<object>":` | The same, and the answer has the values of the table. For one value that is not an object, the table has one column, `value`, and one row |
 | `Then the input is rejected by "<rule>" of "<definition>"` | The harness rejected the input with this rule |
 | `Then the value is rejected by "<rule>" of "<definition>"` | The check rejected the value with this rule |
 | `Then the value is accepted` | The check accepted the value |
@@ -270,12 +357,16 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | 2. boundary | A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check |
 | 3. gherkin | A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist |
 | 4. drift | A generated file is not what `compile` writes now |
-| 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
+| 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it. A domain with no manifest at the ref is a warning |
 
 `diff` allows a breaking change in `0.x`, in a pre-release, or across a new major version.
 Gate 5 allows a weaker contract only when the version also changes: to another `0.x` version, a pre-release, or a new major version.
 Then each change is a warning.
 A scenario is known by its name: a renamed scenario counts as removed.
+
+A use of a rule is known by its meaning: its rule with each argument in place.
+Thus a number that moves into a parameter, or a rule with a new name, is no change.
+Gate 5 finds the manifest at the ref by its URN, in each folder of the repository.
 
 ## The codes
 
@@ -292,7 +383,7 @@ The fix is the same as the `fix` of `--format json`.
 | `init-conflict` | init writes no file: a file of the starter is there already, or a folder of the starter is a file | error | init | Run init in a folder with none of the files that the message lists, or move them away first. |
 | `package-json-invalid` | init writes no file: package.json is not valid JSON, or is not a JSON object | error | init | Correct package.json to a JSON object, as the message says, or remove it to let init write one. |
 | `yaml-syntax` | The file is not valid YAML, or a map has one key two times | error | compile, verify, test, diff | Correct the YAML at the line that the problem gives. |
-| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, test, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/toolchain.manifest.yaml of the package states each key. |
+| `manifest-shape` | A key that is not allowed, a key that is not there, or a value of the wrong shape | error | compile, verify, test, diff | Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/contract_language/contract_language.manifest.yaml of the package states each key. |
 | `unknown-definition` | A name that the manifest does not have | error | compile, verify, test, diff | Add the definition to definitions:, or correct the name to one that is in definitions:. |
 | `type-cycle` | A chain of `type` names goes back to its start | error | compile, verify, test, diff | Give one definition of the cycle a base type (string, number, integer, boolean, object, array, map or union) in place of the name of another definition. |
 | `duplicate-property` | A list names a property or an output two times | error | compile, verify, test, diff | Remove the second copy of the name from properties:. |
@@ -325,6 +416,7 @@ The fix is the same as the `fix` of `--format json`.
 | `uncovered-rule` | Gate 3: no scenario breaks a rule of a definition | error | verify | Add a scenario that breaks the rule and ends with Then the input is rejected by "<rule>" of "<definition>", or Then the value is rejected by "<rule>" of "<definition>". |
 | `drift` | Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it | error | verify, test | Run urn-forge compile, and do not edit a generated file by hand. |
 | `base-unreadable` | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref | error | verify | Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists. |
+| `base-missing` | Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing | warning | verify | Give --base a ref that has the manifest of the domain, or do nothing for a new domain. |
 | `removed-rule` | Gate 5: a rule of the base is gone | by-version | verify | Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `wider-rule` | Gate 5: a rule accepts more than at the base | by-version | verify | Put the argument or the text of the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-output` | Gate 5: an output of the base is gone | by-version | verify | Put the output back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
@@ -337,4 +429,4 @@ The fix is the same as the `fix` of `--format json`.
 | `no-scenarios` | test: the features of a domain have no scenario, or `--name` matches none | error | test | Add a scenario to the features of the domain, or give --name a pattern that matches the name of a scenario. |
 | `io-error` | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it | error | init, compile, verify, test, diff | Correct the path or the permissions that the message names, and run the command again. |
 | `internal-error` | urn-forge failed in a way that it does not expect, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack. |
-| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |
+| `internal-contract` | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of a manifest of `self/`, which is a bug of urn-forge | error | init, compile, verify, test, diff | Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it. |

@@ -1,0 +1,304 @@
+# urn-forge's own contract, contract_evolution: what a change of a manifest does to its callers, as diff and gate 5 judge it. The core calls the functions that urn-forge
+# really uses, so the scenarios test the toolchain, not a copy. tests/self.test.ts keeps each definition that
+# another domain of self/ also declares equal to it, and each list of the vocabulary equal to the package.
+manifest:
+  namespace: urn-forge
+  domain: contract_evolution
+  description: "What a change of a manifest does to its callers, as diff and gate 5 judge it: versions, bounds, the meaning of a rule, and the base manifest"
+  version: 0.6.0
+
+definitions:
+  parameter_name:
+    description: The name of a parameter of a rule, which is also the name of a definition of its argument
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  parameter_names:
+    description: The parameters of a rule, in their order
+    type: array
+    items: parameter_name
+
+  version:
+    description: A semver version of a manifest, such as 1.4.0 or 2.0.0-alpha.1, with the pattern that the manifest reader checks
+    type: string
+    rules:
+      - pattern: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$'
+
+  from_version:
+    description: The version of the old manifest
+    type: version
+
+  to_version:
+    description: The version of the new manifest
+    type: version
+
+  reason:
+    description: Why the versions allow a breaking change or not
+    type: string
+    rules:
+      - minLength: 1
+
+  version_change:
+    description: The versions of two manifests that diff compares
+    type: object
+    properties: [from_version, to_version]
+    rules:
+      - required: [from_version, to_version]
+
+  breaking_allowed:
+    description: The versions allow a breaking change
+    type: object
+    properties: [reason]
+    rules:
+      - required: [reason]
+
+  breaking_refused:
+    description: The versions do not allow a breaking change
+    type: object
+    properties: [reason]
+    rules:
+      - required: [reason]
+
+  urn:
+    description: The URN of a part, such as urn:demo:booking:definition:party_size
+    type: string
+
+  bound_rule:
+    description: A standard rule with one bound, a number that the value is compared with
+    type: string
+    rules:
+      - enum: [minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, minItems, maxItems]
+
+  old_bound:
+    description: The bound in the old manifest
+    type: number
+
+  new_bound:
+    description: The bound in the new manifest
+    type: number
+
+  bound_change:
+    description: A new bound of a standard rule, as diff and gate 5 compare it
+    type: object
+    properties: [bound_rule, old_bound, new_bound]
+    rules:
+      - required: [bound_rule, old_bound, new_bound]
+
+  direction:
+    description: Whether the rule now accepts fewer values (narrower), more values (wider), or the same values
+    type: string
+    rules:
+      - enum: [narrower, wider, same]
+
+  bound_judged:
+    description: The direction of the new bound
+    type: object
+    properties: [direction]
+    rules:
+      - required: [direction]
+
+  json_value:
+    description: "Any JSON value but null: the argument of a rule use, or the value of an answer"
+    type: union
+    variants: [json_string, json_number, json_flag, json_list, json_map]
+
+  json_string:
+    description: A JSON value that is a string
+    type: string
+
+  json_number:
+    description: A JSON value that is a number
+    type: number
+
+  json_flag:
+    description: A JSON value that is true or false
+    type: boolean
+
+  json_list:
+    description: A JSON value that is a list
+    type: array
+    items: json_value
+
+  json_map:
+    description: A JSON value that is a map, such as the arguments of the parameters of a rule by name
+    type: map
+    values: json_value
+
+  rule_name:
+    description: The name of a rule of a manifest, in lowercase snake_case
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  rule_text:
+    description: An expression of the rule language that gives true when the value keeps the rule
+    type: string
+    rules:
+      - pattern: '\S'
+
+  file_path:
+    description: A file, relative to the folder of the command, with forward slashes
+    type: string
+    rules:
+      - minLength: 1
+
+  rule_meaning:
+    description: The text of a rule and the arguments of its parameters, by name
+    type: object
+    properties:
+      - rule_text
+      - rule_arguments: json_map
+    rules:
+      - required: [rule_text, rule_arguments]
+
+  used_rule:
+    description: A rule that the two rules can use, with its parameters and its text
+    type: object
+    properties: [rule_name, parameter_names, rule_text]
+    rules:
+      - required: [rule_name, parameter_names, rule_text]
+
+  used_rules:
+    description: The rules that the two rules can use
+    type: array
+    items: used_rule
+
+  rule_change:
+    description: A rule before and after a change, and the rules that they can use, as diff and gate 5 compare them
+    type: object
+    properties:
+      - old_rule: rule_meaning
+      - new_rule: rule_meaning
+      - used_rules
+    rules:
+      - required: [old_rule, new_rule, used_rules]
+
+  tree_manifest:
+    description: A manifest of the tree at the base, and the URN of its domain, when its header has one
+    type: object
+    properties:
+      - manifest_path: file_path
+      - domain_urn: urn
+    rules:
+      - required: [manifest_path]
+
+  tree_manifests:
+    description: The manifests of the tree at the base
+    type: array
+    items: tree_manifest
+
+  base_request:
+    description: A manifest of the working tree, the URN of its domain, and the manifests of the tree at the base
+    type: object
+    properties:
+      - manifest_path: file_path
+      - domain_urn: urn
+      - tree_manifests
+    rules:
+      - required: [manifest_path, tree_manifests]
+
+  base_found:
+    description: The manifest of the tree at the base that gate 5 compares with
+    type: object
+    properties:
+      - manifest_path: file_path
+    rules:
+      - required: [manifest_path]
+
+rules:
+  stable_and_final:
+    description: A breaking change is refused only for a stable version (1.0.0 or later) that is not a pre-release
+    rule: "!input.to_version.matches(r'^0\\.') && !input.to_version.matches(r'^[0-9]+\\.[0-9]+\\.[0-9]+-')"
+    failure_message: A 0.x version or a pre-release allows a breaking change
+
+  allows_a_breaking_change:
+    description: A breaking change is allowed for a 0.x version, a pre-release, or a new major version
+    rule: >-
+      input.to_version.startsWith('0.') || input.to_version.split('+')[0].contains('-') ||
+      int(input.to_version.split('.')[0]) > int(input.from_version.split('.')[0])
+    failure_message: A breaking change is allowed within one stable major version
+
+  keeps_the_major:
+    description: A breaking change is refused only when the major version does not increase
+    rule: int(input.to_version.split('.')[0]) <= int(input.from_version.split('.')[0])
+    failure_message: A breaking change is refused, but the major version increased
+
+  keeps_the_version_or_the_major:
+    description: Gate 5 refuses a weaker contract that keeps its version, or whose major version does not increase
+    rule: input.from_version == input.to_version || int(input.to_version.split('.')[0]) <= int(input.from_version.split('.')[0])
+    failure_message: A weaker contract is refused, but its major version increased
+
+  the_version_changed:
+    description: Gate 5 allows a weaker contract only with a new version, so that a reviewer sees the change
+    rule: input.from_version != input.to_version
+    failure_message: A weaker contract with the same version is allowed
+
+  keeps_the_version_or_a_stable_major:
+    description: "Gate 5 refuses a weaker contract that keeps its version, or whose new version is stable: not 0.x, and not a pre-release"
+    rule: "input.from_version == input.to_version || (!input.to_version.matches(r'^0\\.') && !input.to_version.matches(r'^[0-9]+\\.[0-9]+\\.[0-9]+-'))"
+    failure_message: A weaker contract is refused, but its version changed to a 0.x version or a pre-release
+
+  direction_by_the_form:
+    description: >-
+      A larger bound of a lower limit (minimum, exclusiveMinimum, minLength, minItems) accepts fewer values; a larger
+      bound of an upper limit accepts more; the same bound accepts the same values
+    rule: >-
+      (input.old_bound == input.new_bound && output.direction == 'same') ||
+      (input.old_bound != input.new_bound &&
+      (output.direction == 'narrower') == ((input.bound_rule in ['minimum', 'exclusiveMinimum', 'minLength', 'minItems']) == (input.new_bound > input.old_bound)))
+    failure_message: The direction of the new bound is wrong for the form of the rule
+
+  is_in_the_tree:
+    description: The base is a manifest of the tree at the base
+    rule: input.tree_manifests.exists(m, m.manifest_path == output.manifest_path)
+    failure_message: The base must be a manifest of the tree at the base
+
+  same_path_or_same_urn:
+    description: The base is at the path of the manifest, or else it has the URN of its domain
+    rule: >-
+      output.manifest_path == input.manifest_path || input.tree_manifests.exists(m, m.manifest_path == output.manifest_path
+      && has(m.domain_urn) && has(input.domain_urn) && m.domain_urn == input.domain_urn)
+    failure_message: The base must be at the path of the manifest, or have the URN of its domain
+
+  no_manifest_at_the_path:
+    description: When there is no base, no manifest of the tree at the base is at the path of the manifest
+    rule: '!input.tree_manifests.exists(m, m.manifest_path == input.manifest_path)'
+    failure_message: A manifest at the path of the manifest is its base
+
+operations:
+  judge_version_change:
+    description: Whether the versions of two manifests allow a breaking change, as diff judges it by semver
+    input: version_change
+    output:
+      - breaking_allowed: [allows_a_breaking_change]
+      - breaking_refused: [stable_and_final, keeps_the_major]
+
+  judge_weaker_contract:
+    description: Whether the versions of two manifests allow a weaker contract, as gate 5 judges it
+    input: version_change
+    output:
+      - breaking_allowed: [the_version_changed, allows_a_breaking_change]
+      - breaking_refused: [keeps_the_version_or_a_stable_major, keeps_the_version_or_the_major]
+
+  judge_bound_change:
+    description: Whether a new bound of a standard rule accepts fewer values or more, as diff and gate 5 judge it
+    input: bound_change
+    output:
+      - bound_judged: [direction_by_the_form]
+
+  judge_rule_change:
+    description: >-
+      Whether a rule keeps its meaning after a change, as diff and gate 5 compare it - with its arguments and
+      the rules that it uses in place, each number in one form, and each chain of && or || in any order
+    input: rule_change
+    output:
+      - same_meaning
+      - other_meaning
+
+  find_base_manifest:
+    description: The manifest of the tree at the base that gate 5 compares a manifest with, by its path or by the URN of its domain
+    input: base_request
+    output:
+      - base_found: [is_in_the_tree, same_path_or_same_urn]
+      - base_missing: [no_manifest_at_the_path]

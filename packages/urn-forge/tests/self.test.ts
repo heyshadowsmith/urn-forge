@@ -1,8 +1,8 @@
 /**
  * urn-forge's own contract is the source of truth of its vocabulary (decisions 6 and 13 of the plan of
  * urn-forge's own contract). Each list of self/ equals its source in the package, and each page names
- * each item of it, and no item that it does not have. The version of self/ is the version of the
- * package.
+ * each item of it, and no item that it does not have. Each domain of self/ has the version of the
+ * package, and a definition that two domains declare is the same in each.
  */
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
@@ -13,17 +13,32 @@ import { STEPS } from '../src/gherkin/steps.js';
 import { standard } from '../src/rules.js';
 import { GATES } from '../src/verify/types.js';
 import { brokenBy, decide } from '../src/self.js';
-import { check as selfCheck } from '../self/generated/toolchain.generated.js';
+import { check as selfCheck } from '../self/enforcement/generated/enforcement.generated.js';
 import { readdirSync } from 'node:fs';
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const self = parse(read('self/toolchain.manifest.yaml')) as {
-  manifest: { version: string };
-  definitions: Record<string, { rules?: (string | Record<string, unknown>)[] }>;
+
+/** A manifest of self/, as the tests read it. */
+interface SelfManifest {
+  readonly manifest: { readonly version: string; readonly domain: string };
+  readonly definitions: Record<string, { rules?: (string | Record<string, unknown>)[] }>;
+  readonly rules?: Record<string, unknown>;
+  readonly operations?: Record<string, { output: Record<string, unknown[]>[]; rules?: Record<string, unknown>[] }>;
+}
+/** The five domains of self/, one for each capability of urn-forge. */
+const DOMAINS = ['contract_language', 'contract_evolution', 'verification', 'enforcement', 'reporting'] as const;
+const manifests: SelfManifest[] = DOMAINS.map((d) => parse(read(`self/${d}/${d}.manifest.yaml`)) as SelfManifest);
+/** A definition of self/, from the first domain that declares it: a test keeps each copy equal. */
+const definitionOf = (name: string) => manifests.find((m) => Object.hasOwn(m.definitions, name))?.definitions[name];
+/** An operation of self/, from the one domain that has it. */
+const operationOf = (name: string) => {
+  const operation = manifests.map((m) => m.operations?.[name]).find((o) => o !== undefined);
+  if (!operation) throw new Error(`${name} is not an operation of self/`);
+  return operation;
 };
 /** The choices of the enum of a definition of self/. */
 const choices = (definition: string): string[] => {
-  const rule = self.definitions[definition]?.rules?.find((r): r is { enum: string[] } => typeof r === 'object' && 'enum' in r);
+  const rule = definitionOf(definition)?.rules?.find((r): r is { enum: string[] } => typeof r === 'object' && 'enum' in r);
   if (!rule) throw new Error(`${definition} has no enum in self/`);
   return rule.enum;
 };
@@ -52,8 +67,31 @@ describe('the vocabulary of self/', () => {
     expect(choices('gate_name')).toEqual([...GATES]);
   });
 
-  it('has the version of the package', () => {
-    expect(self.manifest.version).toBe((JSON.parse(read('package.json')) as { version: string }).version);
+  it('has the version of the package, in each domain', () => {
+    const version = (JSON.parse(read('package.json')) as { version: string }).version;
+    for (const m of manifests) expect(m.manifest.version, m.manifest.domain).toBe(version);
+  });
+
+  it('declares a definition or a rule that two domains share the same in each one', () => {
+    // A domain cannot read a definition of another: each one that needs it declares it, and the copies are equal.
+    const differ: string[] = [];
+    for (const section of ['definitions', 'rules'] as const) {
+      const first = new Map<string, { domain: string; text: string }>();
+      for (const m of manifests) {
+        for (const [name, part] of Object.entries(m[section] ?? {})) {
+          const text = JSON.stringify(part);
+          const seen = first.get(name);
+          if (!seen) first.set(name, { domain: m.manifest.domain, text });
+          else if (seen.text !== text) differ.push(`${section}.${name} of ${m.manifest.domain} and of ${seen.domain}`);
+        }
+      }
+    }
+    expect(differ).toEqual([]);
+  });
+
+  it('has each operation in one domain', () => {
+    const names = manifests.flatMap((m) => Object.keys(m.operations ?? {}));
+    expect(names).toHaveLength(new Set(names).size);
   });
 
   it('is named on each page, item by item', () => {
@@ -150,16 +188,15 @@ describe('the results in self/', () => {
 describe('the meaning of each item in self/', () => {
   // The argument of a rule use of an output of an operation of self/: a map of each item to its meaning.
   const meanings = (operation: string, output: string, rule: string): Record<string, unknown> => {
-    const manifest = parse(read('self/toolchain.manifest.yaml')) as { operations: Record<string, { output: Record<string, unknown[]>[] }> };
-    const uses = manifest.operations[operation]!.output.find((o) => output in o)![output]!;
-    return (uses.find((u) => typeof u === 'object' && u !== null && rule in u) as Record<string, Record<string, unknown>>)[rule]!;
+    const uses = operationOf(operation).output.find((o) => Object.hasOwn(o, output))?.[output] ?? [];
+    const use = uses.find((u) => typeof u === 'object' && u !== null && Object.hasOwn(u, rule)) as Record<string, Record<string, unknown>> | undefined;
+    return use?.[rule] ?? {};
   };
 
   it('gives each code its meaning, severity, commands and fix, and src/codes.ts keeps them', () => {
     expect(Object.keys(meanings('fix_of', 'code_fix', 'is_the_code'))).toEqual(Object.keys(CODES));
     // The commands of the vocabulary are the commands that report codes.
-    const manifest = parse(read('self/toolchain.manifest.yaml')) as { definitions: Record<string, { rules: { enum?: string[] }[] }> };
-    expect(manifest.definitions['command_name']!.rules[0]!.enum).toEqual([...COMMANDS]);
+    expect(choices('command_name')).toEqual([...COMMANDS]);
     for (const code of Object.keys(CODES) as (keyof typeof CODES)[]) {
       const { value } = decide('fix_of', { code });
       expect({ meaning: value.meaning, severity: value.severity, commands: value.commands, fix: value.fix }).toEqual(CODES[code]);
@@ -174,10 +211,8 @@ describe('the meaning of each item in self/', () => {
   });
 
   it('gives each gate what makes it fail and its codes, as AGENTS.md and the reference say', () => {
-    const manifest = parse(read('self/toolchain.manifest.yaml')) as {
-      operations: Record<string, { rules: Record<string, Record<string, { gate_name: string; gate_check: string; gate_codes: string[] }>>[] }>;
-    };
-    const gates = manifest.operations['judge_gate']!.rules.find((u) => 'reports_its_codes' in u)!['reports_its_codes']!;
+    type Gates = Record<string, { gate_name: string; gate_check: string; gate_codes: string[] }>;
+    const gates = (operationOf('judge_gate').rules!.find((u) => 'reports_its_codes' in u) as Record<string, Gates>)['reports_its_codes']!;
     expect(Object.values(gates).map((g) => g.gate_name)).toEqual([...GATES]);
     const agents = read('AGENTS.md');
     const reference = readFileSync(new URL('../../../docs/reference/cli.md', import.meta.url), 'utf8');

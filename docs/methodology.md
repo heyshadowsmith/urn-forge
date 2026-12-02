@@ -55,10 +55,20 @@ The agent has a small set of constructs to learn, and it cannot hide a promise i
 
 Write a rule as what must be true of an answer, not as the calculation of the code.
 "A jump goes up" and "a flap goes up less than a jump" are rules of the design.
-"A jump goes up at 700" is a value of the design, and the code also needs it.
-For a value of the design, give the rule a parameter, and apply the rule with the value.
-The code reads the value from `Arguments` of the generated file, so the contract and the code cannot disagree.
-A change of the value is then a change of the contract, which you review.
+
+Write a number in the manifest only when it is a promise.
+Ask: if the number changes, does a caller or a scenario break?
+
+- **A promise:** the largest party that a booking accepts, or the fall speed over which a landing is a thud.
+  Write it in a rule or a `when`.
+  A change of it is a change of the contract, which you review.
+- **A tuning value:** the speed of a jump, or the force of gravity.
+  Keep it in the core.
+  In the manifest, write the property that stays true for each good value: "a jump goes up".
+  A scenario can show one exact example.
+
+The core does not read numbers from the contract.
+It is a second, independent statement of the design, and the harness checks each answer against the rules.
 
 Each part has a URN, such as `urn:acme:bookings:definition:party_size`.
 Failures, `diff` and the output of the gates use it, so a part is never confused with a part of another domain.
@@ -83,6 +93,7 @@ It gives one of three results:
 In production, the shell uses the harness for each request, as the scenarios do.
 The cost is small: less than one microsecond for each call in a game that calls it at each frame.
 When the result is not the answer, the shell keeps the last correct value.
+`runOperation(core, operation, input, { otherwise })` does this for the shell: it gives `otherwise` and the faults in place of a failure.
 It reports the failure, for example as an event or a log.
 Thus a bug is visible, and it does not stop the application.
 

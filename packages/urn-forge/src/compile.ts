@@ -9,6 +9,7 @@ import { checksModule, generatedFile, type GeneratedFile } from './generate/code
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
+import type { Expanded } from './expand.js';
 import { checkRules, standard, standardApplications, type Application } from './rules.js';
 
 export interface Compiled {
@@ -40,7 +41,9 @@ function checkArguments(model: Model, applications: readonly Application[], diag
     const checks = application.owner === model ? (ownChecks ??= checksOf(model, applications)) : standardChecks;
     for (const [parameter, value] of Object.entries(application.arguments)) {
       const failures: Failure[] = [];
-      if (checks[parameter]!(value, '', failures)) continue;
+      // The checks of the definition of the parameter: its own name, or the one of a map of parameters.
+      const definition = application.rule.parameterTypes[parameter] ?? parameter;
+      if (checks[definition]!(value, '', failures)) continue;
       const path =
         application.rule.parameters.length === 1
           ? [...application.use.path, application.rule.name]
@@ -49,7 +52,7 @@ function checkArguments(model: Model, applications: readonly Application[], diag
         diagnostics.error(
           'rule-argument',
           path,
-          `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${parameter}: ${failure.failure_message}`,
+          `${application.rule.name}: ${JSON.stringify(value)} breaks ${failure.rule} of ${definition}: ${failure.failure_message}`,
         );
       }
     }
@@ -77,18 +80,39 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
     if (operation.deprecated) continue;
     if (deprecated(operation.input)) warn([...operation.path, 'input'], operation.name, operation.input, 'definition');
     for (const output of operation.outputs) {
-      if (deprecated(output.object)) warn(output.path, operation.name, output.object, 'definition');
+      if (output.definition !== undefined && deprecated(output.definition)) warn(output.path, operation.name, output.definition, 'definition');
       for (const use of output.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');
     }
     for (const use of operation.rules) if (model.rules[use.rule]?.deprecated) warn(use.path, operation.name, use.rule, 'rule');
+    for (const output of operation.outputs) {
+      for (const callee of output.guard?.calls ?? [])
+        if (model.rules[callee]?.deprecated) warn([...output.path, output.object, 'when'], operation.name, callee, 'rule');
+    }
+  }
+  // A rule that calls a deprecated rule uses it, as an application does.
+  for (const rule of Object.values(model.rules)) {
+    if (rule.deprecated) continue;
+    for (const callee of rule.calls ?? []) if (model.rules[callee]?.deprecated) warn([...rule.path, 'rule'], rule.name, callee, 'rule');
   }
 }
 
+const callables = new WeakMap<Model, ReadonlyMap<string, Expanded>>();
+
+/** The standard rules that a rule of a manifest can call, such as minimum(1) in a rule of a definition. */
+export function standardCallables(): ReadonlyMap<string, Expanded> {
+  const set = standard();
+  const known = callables.get(set);
+  if (known) return known;
+  const made = new Map(Object.values(set.rules).flatMap((rule) => (rule.expr ? [[rule.name, { parameters: rule.parameters, expr: rule.expr }] as const] : [])));
+  callables.set(set, made);
+  return made;
+}
+
 /** Reads a manifest, checks it, and gives its model and the uses of its rules. */
-export function compileManifest(text: string): Compiled {
+export function compileManifest(text: string, options: { readonly base?: boolean } = {}): Compiled {
   const diagnostics = new Diagnostics();
-  const decl = readManifest(text, diagnostics);
-  const model = decl ? buildModel(decl, diagnostics) : undefined;
+  const decl = readManifest(text, diagnostics, options);
+  const model = decl ? buildModel(decl, diagnostics, standardCallables()) : undefined;
   let applications: Application[] = [];
   if (model) {
     applications = checkRules(model, standard(), diagnostics);
@@ -113,7 +137,8 @@ export function fingerprint(body: string): string {
   return `sha256:${createHash('sha256').update(body).digest('hex')}`;
 }
 
-/** The generated files of a compiled manifest. `source` is the manifest's path, for the header. */
+/** The generated files of a compiled manifest: the harness. `source` is the manifest's path, for the header. */
 export function generate(compiled: Compiled & { readonly model: Model }, source: string): GeneratedFile[] {
-  return [{ path: generatedFileName(compiled.model.header.domain), content: generatedFile(compiled.model, compiled.applications, source, fingerprint) }];
+  const { model, applications } = compiled;
+  return [{ path: generatedFileName(model.header.domain), content: generatedFile(model, applications, source, fingerprint) }];
 }

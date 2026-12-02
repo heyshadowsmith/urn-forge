@@ -3,6 +3,7 @@
  * type of each value. Names between the parts are checked later, in the model.
  */
 import { isMap, isNode, isScalar, LineCounter, parseDocument, visit } from 'yaml';
+import type { Expr } from './cel/parse.js';
 import type { Diagnostics, Path } from './diagnostics.js';
 
 /** The types of JSON Schema. A definition can also name another definition as its type. */
@@ -59,18 +60,49 @@ export interface RuleDecl {
   readonly name: string;
   readonly description: string;
   readonly parameters: readonly string[];
+  /** The definition of each parameter: its own name, or the definition of a map of parameters (`{ rise: velocity }`). */
+  readonly parameterTypes: Readonly<Record<string, string>>;
   readonly text: string;
-  /** What a failure says when the rule breaks, with `{parameter}` for an argument. */
-  readonly failureMessage: string;
+  /** What a failure says when the rule breaks, with `{parameter}` for an argument; absent for a rule that is only called. */
+  readonly failureMessage?: string;
   readonly deprecated: boolean;
   readonly path: Path;
 }
 
-interface OutputDecl {
+export interface OutputDecl {
+  /** The name of the output. */
   readonly object: string;
+  /**
+   * The definition of its value: `- run: velocity`, or `- run: { value: velocity }`. Absent for `- booking` or
+   * `- booking: [rules]`, where the model takes the definition of that name, or no value when there is none.
+   */
+  readonly value?: string;
+  /** The definition of the value, as the model resolves it; absent for an output with no value. */
+  readonly definition?: string;
   readonly rules: readonly RuleUse[];
+  /** `when: <expression>`: the core answers this output when the expression holds and no earlier `when` does. */
+  readonly when?: string;
+  /** `- soft_landing: otherwise`: the core answers this output when no `when` holds. */
+  readonly otherwise?: boolean;
+  /** The guard of the output, as the model resolves it: its `when`, and the negation of each earlier one. */
+  readonly guard?: Guard;
   readonly path: Path;
 }
+
+/** The condition on the input under which an operation answers an output. */
+interface Guard {
+  /** The full guard: its `when`, and the negation of each earlier `when`. */
+  readonly expr: Expr;
+  /** Its own `when`, with each call in place; absent for `otherwise`. */
+  readonly when?: Expr;
+  /** The rules of the manifest that its `when` calls, as it is written. */
+  readonly calls?: readonly string[];
+  /** What the failure says: `land must answer thud when input.fall_speed > hard_fall`. */
+  readonly message: string;
+}
+
+/** The word of the last output of an operation whose outputs have `when`. */
+const OTHERWISE = 'otherwise';
 
 export interface OperationDecl {
   readonly name: string;
@@ -225,7 +257,13 @@ function plainData(document: ReturnType<typeof parseDocument>, lines: LineCounte
 }
 
 /** Reads the parts of a manifest. Undefined when the YAML does not parse or the header is wrong. */
-export function readManifest(text: string, diagnostics: Diagnostics, options: { readonly ruleName?: RegExp } = {}): ManifestDecl | undefined {
+/** How to read a manifest. `base`: a manifest at a git ref for gate 5, which may be older than the description of the domain. */
+export interface ReadOptions {
+  readonly ruleName?: RegExp;
+  readonly base?: boolean;
+}
+
+export function readManifest(text: string, diagnostics: Diagnostics, options: ReadOptions = {}): ManifestDecl | undefined {
   const lines = new LineCounter();
   // The core schema of YAML 1.2, with no merge keys: a manifest is data, as JSON is.
   const document = parseDocument(text, { uniqueKeys: true, schema: 'core', merge: false, lineCounter: lines, logLevel: 'error' });
@@ -254,38 +292,49 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
   const top = read.map(root, [], ['manifest', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;
 
-  const header = readHeader(read, top['manifest']);
+  const header = readHeader(read, top['manifest'], options.base === true);
   if (!header) return undefined;
 
-  const sections = { definitions: [] as DefinitionDecl[], rules: [] as RuleDecl[], operations: [] as OperationDecl[] };
-  for (const section of ['definitions', 'rules', 'operations'] as const) {
-    const value = top[section];
-    if (value === undefined) continue;
-    if (!isRecord(value)) {
-      diagnostics.error('manifest-shape', [section], `${section} must be a map of names to their parts`);
-      continue;
-    }
-    for (const [name, decl] of Object.entries(value)) {
-      const path: Path = [section, name];
-      if (read.name(name, path, section === 'rules' ? (options.ruleName ?? NAME) : NAME) === undefined) continue;
-      if (section === 'definitions') {
-        const definition = readDefinition(read, name, decl, path);
-        if (definition) sections.definitions.push(definition);
-      } else if (section === 'rules') {
-        const rule = readRule(read, name, decl, path);
-        if (rule) sections.rules.push(rule);
-      } else {
-        const operation = readOperation(read, name, decl, path);
-        if (operation) sections.operations.push(operation);
-      }
-    }
-  }
+  const sections = {
+    definitions: readSection(read, top['definitions'], { section: 'definitions', pattern: NAME }, readDefinition),
+    rules: readSection(read, top['rules'], { section: 'rules', pattern: options.ruleName ?? NAME }, readRule),
+    operations: readSection(read, top['operations'], { section: 'operations', pattern: NAME }, readOperation),
+  };
   return { header, ...sections };
 }
 
-function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
+/** The keys that a header needs. A manifest at a base from before 0.5.0 has no description; one of the working tree needs it. */
+const neededKeys = (base: boolean): string[] => (base ? ['namespace', 'domain', 'version'] : ['namespace', 'domain', 'description', 'version']);
+
+/** The description of the domain: an empty one for a manifest at a base that has none. */
+function descriptionOf(read: Reader, value: unknown, base: boolean): string | undefined {
+  if (value === undefined) return base ? '' : undefined;
+  return read.text(value, ['manifest', 'description']);
+}
+
+/** A section of the manifest: a map of names to their parts, each read by `part`. */
+function readSection<T>(
+  read: Reader,
+  value: unknown,
+  { section, pattern }: { readonly section: string; readonly pattern: RegExp },
+  part: (read: Reader, name: string, value: unknown, path: Path) => T | undefined,
+): T[] {
+  if (value === undefined) return [];
+  if (!isRecord(value)) {
+    read.shape([section], `${section} must be a map of names to their parts`);
+    return [];
+  }
+  return Object.entries(value).flatMap(([name, decl]) => {
+    const path: Path = [section, name];
+    if (read.name(name, path, pattern) === undefined) return [];
+    const found = part(read, name, decl, path);
+    return found === undefined ? [] : [found];
+  });
+}
+
+function readHeader(read: Reader, value: unknown, base: boolean): ManifestHeader | undefined {
   const path = ['manifest'];
-  const header = read.map(value, path, ['namespace', 'domain', 'description', 'version', 'compatibility'], ['namespace', 'domain', 'description', 'version']);
+  const header = read.map(value, path, ['namespace', 'domain', 'description', 'version', 'compatibility'], neededKeys(base));
   if (!header) return undefined;
   const namespace = typeof header['namespace'] === 'string' && NAMESPACE.test(header['namespace']) ? header['namespace'] : undefined;
   if (namespace === undefined) {
@@ -304,7 +353,7 @@ function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
     if (map && map['callers'] === 'ignore-unknown') compatibility = { callers: 'ignore-unknown' };
     else if (map) read.shape([...at, 'callers'], `${show([...at, 'callers'])} must be ignore-unknown`);
   }
-  const description = header['description'] === undefined ? undefined : read.text(header['description'], [...path, 'description']);
+  const description = descriptionOf(read, header['description'], base);
   if (namespace === undefined || domain === undefined || description === undefined || version === undefined) return undefined;
   return { namespace, domain, description, version, ...(compatibility ? { compatibility } : {}) };
 }
@@ -413,25 +462,113 @@ function readDefinition(read: Reader, name: string, value: unknown, path: Path):
   };
 }
 
+/**
+ * An output of an operation: `- booking` or `- booking: [rules]` (the definition of its name, or no value when
+ * there is none), `- run: velocity` (one value of a definition), or `- run: { value: velocity, rules: [rules] }`.
+ */
+function readOutput(read: Reader, entry: unknown, at: Path): OutputDecl | undefined {
+  if (typeof entry === 'string') {
+    const object = read.name(entry, at);
+    return object === undefined ? undefined : { object, rules: [], path: at };
+  }
+  const [key, form] = isRecord(entry) && Object.keys(entry).length === 1 ? Object.entries(entry)[0]! : [];
+  const object = key === undefined ? undefined : read.name(key, at);
+  if (object === undefined) {
+    read.shape(at, `${show(at)} must be the name of an output, or a map of one output name to its rules, its definition, or both`);
+    return undefined;
+  }
+  if (form === OTHERWISE) return { object, rules: [], otherwise: true, path: at };
+  if (typeof form === 'string') {
+    const value = read.name(form, [...at, object]);
+    return value === undefined ? undefined : { object, value, rules: [], path: at };
+  }
+  return isRecord(form) ? readOutputMap(read, object, form, at) : { object, rules: read.ruleUses(form, [...at, object]), path: at };
+}
+
+/** `- run: { value: velocity, rules: [rules], when: <expression> }`: an output with a definition, its rules, its guard. */
+function readOutputMap(read: Reader, object: string, form: Record<string, unknown>, at: Path): OutputDecl | undefined {
+  const where = [...at, object];
+  const map = read.map(form, where, ['value', 'rules', 'when'], []);
+  if (!map) return undefined;
+  const value = map['value'] === undefined ? undefined : read.name(map['value'], [...where, 'value']);
+  const rules = map['rules'] === undefined ? [] : read.ruleUses(map['rules'], [...where, 'rules']);
+  const when = map['when'] === undefined ? undefined : read.text(map['when'], [...where, 'when']);
+  return { object, ...(value === undefined ? {} : { value }), rules, ...guardOf(when), path: at };
+}
+
+/** The guard of an output map: `when: <expression>`, or `when: otherwise`. */
+function guardOf(when: string | undefined): Pick<OutputDecl, 'when' | 'otherwise'> {
+  if (when === OTHERWISE) return { otherwise: true };
+  return when === undefined ? {} : { when };
+}
+
+/** Either each output has `when` and the last one is `otherwise`, or no output has either. */
+function checkGuards(read: Reader, outputs: readonly OutputDecl[], at: Path): void {
+  for (const { index, problem } of guardProblems(outputs)) {
+    const path = index === undefined ? at : (outputs[index]?.path ?? at);
+    read.shape(path, `${show(path)} ${problem}`);
+  }
+}
+
+/** The guard of an output as the shape check reads it: `when`, `otherwise`, or none. */
+export interface GuardShape {
+  readonly when?: string;
+  readonly otherwise?: boolean;
+}
+
+/**
+ * What breaks the guards of the outputs of an operation: either no output has `when` or `otherwise`, or each one
+ * but the last has `when` and the last is `otherwise`; and one output needs no guard. Each problem names its output.
+ */
+export function guardProblems(outputs: readonly GuardShape[]): { readonly index?: number; readonly problem: string }[] {
+  if (outputs.every((o) => o.when === undefined && o.otherwise !== true)) return [];
+  const last = outputs.length - 1;
+  const problems = outputs.flatMap((output, index) => {
+    if (output.otherwise === true && index !== last) return [{ index, problem: 'is otherwise: only the last output can be otherwise' }];
+    if (index !== last && output.when === undefined) return [{ index, problem: 'needs when, as each other output of the operation has' }];
+    if (index === last && output.otherwise !== true) return [{ index, problem: 'is the last output: give it otherwise, as the outputs have when' }];
+    return [];
+  });
+  return outputs.length === 1 ? [...problems, { problem: 'has one output: it needs no when and no otherwise' }] : problems;
+}
+
+/** The parameters of a rule, each with its definition: a list of definitions, or a map of names to definitions. */
+function readParameters(read: Reader, value: unknown, path: Path): Record<string, string> | undefined {
+  if (value === undefined) return {};
+  if (isRecord(value)) return typedParameters(read, value, path);
+  const names = read.names(value, path);
+  return names && Object.fromEntries(names.map((n) => [n, n]));
+}
+
+/** `parameters: { rise: velocity, push: velocity }`: each name to its definition. */
+function typedParameters(read: Reader, value: Record<string, unknown>, path: Path): Record<string, string> | undefined {
+  const typed: Record<string, string> = {};
+  for (const [key, type] of Object.entries(value)) {
+    const name = read.name(key, [...path, key]);
+    const definition = read.name(type, [...path, key]);
+    if (name === undefined || definition === undefined) return undefined;
+    typed[name] = definition;
+  }
+  return typed;
+}
+
 function readRule(read: Reader, name: string, value: unknown, path: Path): RuleDecl | undefined {
   // message is the name of urn-forge 0.2 for failure_message: say what to write.
   const renamed = isRecord(value) && Object.hasOwn(value, 'message');
   if (renamed) read.shape([...path, 'message'], `${show([...path, 'message'])} is now failure_message: rename the key`);
   const fields = renamed ? Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([key]) => key !== 'message')) : value;
-  const decl = read.map(
-    fields,
-    path,
-    ['description', 'parameters', 'rule', 'failure_message', 'deprecated'],
-    renamed ? ['description', 'rule'] : ['description', 'rule', 'failure_message'],
-  );
+  const decl = read.map(fields, path, ['description', 'parameters', 'rule', 'failure_message', 'deprecated'], ['description', 'rule']);
   if (!decl || renamed) return undefined;
   const description = read.text(decl['description'], [...path, 'description']);
-  const parameters = decl['parameters'] === undefined ? [] : read.names(decl['parameters'], [...path, 'parameters']);
+  const typed = readParameters(read, decl['parameters'], [...path, 'parameters']);
+  const parameters = typed && Object.keys(typed);
   const text = read.text(decl['rule'], [...path, 'rule']);
-  const failureMessage = read.text(decl['failure_message'], [...path, 'failure_message']);
+  // A rule that is only called needs no failure message; the model asks for one where the rule is applied.
+  const failureMessage = decl['failure_message'] === undefined ? undefined : read.text(decl['failure_message'], [...path, 'failure_message']);
   const deprecated = read.flag(decl['deprecated'], [...path, 'deprecated']);
-  if (description === undefined || parameters === undefined || text === undefined || failureMessage === undefined) return undefined;
-  return { name, description, parameters, text, failureMessage, deprecated, path };
+  if (description === undefined || parameters === undefined || text === undefined) return undefined;
+  if (decl['failure_message'] !== undefined && failureMessage === undefined) return undefined;
+  return { name, description, parameters, parameterTypes: typed ?? {}, text, ...(failureMessage === undefined ? {} : { failureMessage }), deprecated, path };
 }
 
 function readOperation(read: Reader, name: string, value: unknown, path: Path): OperationDecl | undefined {
@@ -448,20 +585,11 @@ function readOperation(read: Reader, name: string, value: unknown, path: Path): 
   } else {
     decl['output'].forEach((entry, index) => {
       const at = [...outputPath, index];
-      // `- booking: [rules]`, or `- booking` with no rules of its own.
-      if (typeof entry === 'string') {
-        const object = read.name(entry, at);
-        if (object !== undefined) outputs.push({ object, rules: [], path: at });
-      } else if (isRecord(entry) && Object.keys(entry).length === 1) {
-        const [key, uses] = Object.entries(entry)[0]!;
-        const object = read.name(key, at);
-        const rules = read.ruleUses(uses, [...at, key]);
-        if (object !== undefined) outputs.push({ object, rules, path: at });
-      } else {
-        read.shape(at, `${show(at)} must be the name of an object, or a map of one object name to its rules`);
-      }
+      const output = readOutput(read, entry, at);
+      if (output) outputs.push(output);
     });
   }
+  checkGuards(read, outputs, outputPath);
   if (description === undefined || input === undefined) return undefined;
   return { name, description, input, outputs, rules, deprecated, path };
 }

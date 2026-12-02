@@ -112,6 +112,28 @@ describe('a use of a rule', () => {
     ]);
   });
 
+  it('names each parameter that is not a definition once, at the rule, and does not stop urn-forge', () => {
+    const body = [
+      'rules:',
+      '  every:',
+      '    description: At a steady pace',
+      '    parameters: [pose_every, world_every]',
+      '    rule: self >= pose_every && self <= world_every',
+      '    failure_message: Must be between {pose_every} and {world_every}',
+      'operations:',
+      '  add:',
+      '    description: Add',
+      '    input: line',
+      '    output: [line]',
+      '    rules: [{ every: { pose_every: 1, world_every: 2 } }]',
+      '',
+    ].join('\n');
+    expect(problems(body)).toEqual([
+      'unknown-definition rules.every.parameters.0: pose_every is not a definition of this manifest',
+      'unknown-definition rules.every.parameters.1: world_every is not a definition of this manifest',
+    ]);
+  });
+
   it('gives an argument for each parameter, and none to a rule with no parameter', () => {
     const body = `rules:
   between:

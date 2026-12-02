@@ -39,7 +39,7 @@ In `features/`, make sure that:
 
 - a scenario runs each operation: `When I run "<operation>" with:`;
 - a scenario ends with each output: `Then the output is "<output>":`;
-- a scenario breaks each rule of a definition: `Then the input is rejected by "<rule>" of "<definition>"`.
+- a scenario breaks each rule of a definition but `required`: `Then the input is rejected by "<rule>" of "<definition>"`.
 For a rule that no input reaches, such as a rule of an output, use `When I check a "<definition>" with:` and `Then the value is rejected by "<rule>" of "<definition>"`.
 
 Then add a scenario at each edge of each rule: the last value that the rule accepts, and the first value that it rejects.
@@ -66,6 +66,7 @@ Do what the fix says, at the place that this table names:
 | Nothing: stop and ask (step 5) | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario` |
 | Nothing: stop, and tell the person that urn-forge has a bug (exit 3) | `internal-error`, `internal-contract` |
 | Fetch the base branch, then run again | `base-unreadable` |
+| Give `--base` a ref with the manifest of the domain, or do nothing for a new domain | `base-missing` |
 
 A `type-error` in `src/generated/` comes from a file that is not current: run `npx urn-forge compile` first.
 

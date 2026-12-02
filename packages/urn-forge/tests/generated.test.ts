@@ -151,6 +151,36 @@ describe('runOperation', () => {
   });
 });
 
+describe('runOperation with otherwise', () => {
+  const fallback = { reference: 'ABCDEFGH', state: 'cancelled' } as const;
+
+  it('gives the answer and no fault when the call keeps the contract', () => {
+    const settled = runOperation(core, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking }, { otherwise: fallback });
+    expect(settled).toEqual({ value: { ...booking, state: 'seated' }, output: 'booking', faults: [] });
+  });
+
+  it('gives otherwise and a fault for each failure, for a rejected input and for a broken answer, with no branch', () => {
+    const rejected = runOperation(
+      core,
+      'seat_booking',
+      { reference: 'ABCDEFGH', stored_booking: { ...booking, reference: 'ZZZZZZZZ' } },
+      { otherwise: fallback },
+    );
+    expect(rejected).toEqual({
+      value: fallback,
+      output: undefined,
+      faults: ['seat_booking: The request names another booking than the one loaded'],
+    });
+    const wrong = {
+      seat_booking: ({ stored_booking }) => ({ output: 'booking' as const, value: { ...stored_booking, state: 'seated' as const, party_size: 5 } }),
+    } satisfies DomainCore;
+    const violated = runOperation(wrong, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking }, { otherwise: fallback });
+    expect([violated.value, violated.output, violated.faults.length > 0]).toEqual([fallback, undefined, true]);
+    // The form with three arguments still gives each kind.
+    expect(runOperation(wrong, 'seat_booking', { reference: 'ABCDEFGH', stored_booking: booking })).toMatchObject({ ok: false, kind: 'ContractViolation' });
+  });
+});
+
 describe('arguments', () => {
   const HEADER = 'manifest:\n  namespace: demo\n  domain: shop\n  description: A domain of a test\n  version: 0.1.0\n';
   it('break no rule of their parameter: a count of 0 or more', () => {

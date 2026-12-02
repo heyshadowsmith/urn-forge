@@ -13,10 +13,13 @@ import {
   type ManifestDecl,
   type ManifestHeader,
   type OperationDecl,
+  type OutputDecl,
   type RuleDecl,
   type RuleUse,
   propertyType,
 } from './manifest.js';
+import { callableRules, WHEN, type Callables } from './named.js';
+import type { Expanded } from './expand.js';
 
 export interface Definition extends DefinitionDecl {
   /** One of JSON Schema's six types. */
@@ -26,8 +29,10 @@ export interface Definition extends DefinitionDecl {
 }
 
 export interface Rule extends RuleDecl {
-  /** The parsed rule, or undefined when it does not parse (rule-syntax). */
+  /** The parsed rule, with each call of a rule in place; undefined when it does not parse (rule-syntax). */
   readonly expr: Expr | undefined;
+  /** The rules of the manifest that it calls, as it is written: for the warning of a deprecated rule. */
+  readonly calls?: readonly string[];
 }
 
 export interface Model {
@@ -55,7 +60,7 @@ export function requiredOf(definition: Pick<DefinitionDecl, 'rules'>): ReadonlyS
 }
 
 /** Checks the names between the parts of a manifest, and gives its model. */
-export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model {
+export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, standard: ReadonlyMap<string, Expanded> = new Map()): Model {
   const declared: Record<string, DefinitionDecl> = {};
   for (const definition of decl.definitions) declared[definition.name] = definition;
   const known = (name: string): boolean => Object.hasOwn(declared, name);
@@ -122,18 +127,15 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     if (definition.identifier !== undefined) checkIdentifier(definition, definitions, diagnostics);
   }
 
+  const named = callableRules(decl.rules, standard, diagnostics);
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {
-      if (!known(name)) unknown(name, [...rule.path, 'parameters', index]);
+      const type = rule.parameterTypes[name] ?? name;
+      // A list names a definition at its index; a map names it at its parameter.
+      if (!known(type)) unknown(type, [...rule.path, 'parameters', type === name ? index : name]);
     });
-    try {
-      rules[rule.name] = { ...rule, expr: parseRule(rule.text) };
-    } catch (error) {
-      if (!(error instanceof CelSyntaxError)) throw error;
-      rules[rule.name] = { ...rule, expr: undefined };
-      diagnostics.error('rule-syntax', [...rule.path, 'rule'], `${rule.name}: ${error.message}, at column ${error.at + 1} of the rule`);
-    }
+    rules[rule.name] = { ...rule, expr: named.expanded.get(rule.name), calls: named.called.get(rule.name) ?? [] };
   }
 
   const operations: Record<string, OperationDecl> = {};
@@ -146,18 +148,76 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics): Model 
     };
     object(operation.input, [...operation.path, 'input'], 'input');
     const seen = new Set<string>();
-    for (const output of operation.outputs) {
-      object(output.object, output.path, 'output');
+    const outputs = operation.outputs.map((output) => {
       if (seen.has(output.object)) diagnostics.error('duplicate-output', output.path, `${operation.name} lists the output ${output.object} two times`);
       seen.add(output.object);
-    }
-    operations[operation.name] = operation;
+      const definition = outputDefinition(output, known);
+      if (definition === undefined) return output;
+      // `- run: velocity`: one value of any definition; `- booking`: the object of that name.
+      if (output.value === undefined) object(definition, output.path, 'output');
+      else if (!known(definition)) unknown(definition, [...output.path, output.object]);
+      return { ...output, definition };
+    });
+    operations[operation.name] = { ...operation, outputs: guarded(operation.name, outputs, named, diagnostics) };
   }
 
   return { header: decl.header, definitions, rules, operations };
 }
 
 /** The identifier is a required property of the object, with one value: not an object or a list. */
+
+/**
+ * The outputs, each with its guard: its `when` and the negation of each earlier `when`; `otherwise` is the
+ * negation of each. Thus the outputs exclude each other, and cover each input.
+ */
+function guarded(operation: string, outputs: readonly OutputDecl[], named: Callables, diagnostics: Diagnostics): OutputDecl[] {
+  if (outputs.every((o) => o.when === undefined)) return [...outputs];
+  const earlier: Expr[] = [];
+  const texts: string[] = [];
+  let broken = false;
+  return outputs.map((output) => {
+    const not = earlier.map((e): Expr => ({ kind: 'unary', op: '!', operand: e, at: 0 }));
+    if (output.when === undefined) {
+      return broken || not.length === 0 ? output : { ...output, guard: { expr: all(not), message: guardMessage(operation, output.object, undefined, texts) } };
+    }
+    let written: Expr;
+    try {
+      written = parseRule(output.when, named.arity);
+    } catch (error) {
+      if (!(error instanceof CelSyntaxError)) throw error;
+      diagnostics.error('rule-syntax', [...output.path, output.object, WHEN], `${output.object}: ${error.message}, at column ${error.at + 1} of when`);
+      broken = true;
+      return output;
+    }
+    const expr = named.inPlace(written);
+    earlier.push(expr);
+    texts.push(output.when);
+    const message = guardMessage(operation, output.object, output.when, []);
+    return { ...output, guard: { expr: all([expr, ...not]), when: expr, message, calls: named.callsOf(written) } };
+  });
+}
+
+/** What the failure of a guard says: the output that the operation must answer, and when. */
+export function guardMessage(operation: string, output: string, when: string | undefined, earlier: readonly string[]): string {
+  return when === undefined
+    ? `${operation} must answer ${output} when no other output holds: not ${earlier.join(', not ')}`
+    : `${operation} must answer ${output} when ${when}`;
+}
+
+/**
+ * The definition of the value of an output: the one it names (`- run: velocity`), or the definition of its own
+ * name (`- booking`); with neither, the output has no value.
+ */
+export function outputDefinition(output: { readonly object: string; readonly value?: string }, isDefinition: (name: string) => boolean): string | undefined {
+  if (output.value !== undefined) return output.value;
+  return isDefinition(output.object) ? output.object : undefined;
+}
+
+/** The conjunction of some expressions, from the left. */
+function all(exprs: readonly Expr[]): Expr {
+  return exprs.reduce((left, right) => ({ kind: 'binary', op: '&&', left, right, at: 0 }));
+}
+
 /** The JSON type of a base: a number is one JSON type, and so is an object or a map. */
 function jsonType(base: BaseType): string {
   return base === 'integer' ? 'number' : base === 'map' ? 'object' : base === 'array' ? 'list' : base === 'boolean' ? 'bool' : base;
