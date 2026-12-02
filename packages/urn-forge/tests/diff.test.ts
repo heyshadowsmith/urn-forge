@@ -217,4 +217,11 @@ describe('the meaning of a rule', () => {
     expect(text('self.items.all(x, x > 0)')).toBe(text('self.items.all(item, item > 0)'));
     expect(text('cel.bind(rise, self.a, rise > 0)')).not.toBe(text('cel.bind(rise, self.b, rise > 0)'));
   });
+
+  it('reads a chain of && or of || as its terms, in any order', () => {
+    expect(text('self.a && (self.b && self.c)')).toBe(text('self.c && self.a && self.b'));
+    expect(text('self.a || self.b || self.a')).toBe(text('self.b || self.a'));
+    // && and || do not mix: (a && b) || c is another rule than a && (b || c).
+    expect(text('self.a && self.b || self.c')).not.toBe(text('self.a && (self.b || self.c)'));
+  });
 });

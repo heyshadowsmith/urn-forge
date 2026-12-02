@@ -5,6 +5,7 @@
  * manifest writes them. `/` and `%` are not folded: an int division of CEL truncates.
  */
 import type { Expr } from '../cel/parse.js';
+import { print } from '../cel/print.js';
 
 /** An exact decimal: n / 10^scale. */
 interface Decimal {
@@ -112,9 +113,40 @@ function normalMacro(expr: Extract<Expr, { kind: 'macro' }>, names: ReadonlyMap<
 }
 
 function normalBinary(expr: Extract<Expr, { kind: 'binary' }>, names: ReadonlyMap<string, string>): Expr {
+  if (expr.op === '&&' || expr.op === '||') return normalJunction(expr, names);
   const left = normal(expr.left, names);
   const right = normal(expr.right, names);
   return fold(expr.op, left, right) ?? { ...expr, left, right };
+}
+
+/**
+ * A chain of `&&`, or of `||`, as its terms in the order of their text, each one time: the `&&` and the `||` of
+ * CEL are commutative, also for an error, so `a && b` and `b && a` are equal.
+ */
+function normalJunction(expr: Extract<Expr, { kind: 'binary' }>, names: ReadonlyMap<string, string>): Expr {
+  const terms = new Map<string, Expr>();
+  const collect = (e: Expr): void => {
+    if (e.kind === 'binary' && e.op === expr.op) {
+      collect(e.left);
+      collect(e.right);
+      return;
+    }
+    const term = normal(e, names);
+    if (term.kind === 'binary' && term.op === expr.op) {
+      collect(term);
+      return;
+    }
+    terms.set(print(term), term);
+  };
+  collect(expr);
+  // By code point, not by locale: the same order on each machine.
+  const [first, ...rest] = [...terms].sort(([a], [b]) => byCodePoint(a, b)).map(([, term]) => term);
+  return rest.reduce<Expr>((left, right) => ({ kind: 'binary', op: expr.op, left, right, at: expr.at }), first ?? expr);
+}
+
+function byCodePoint(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
 
 function normalUnary(expr: Extract<Expr, { kind: 'unary' }>, names: ReadonlyMap<string, string>): Expr {

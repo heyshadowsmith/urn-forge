@@ -322,3 +322,60 @@ Changes from the plan:
 - **A rule of the manifest cannot have the name `when`.** That name is the guard of an output.
 - **An operation with one output cannot have `when` or `otherwise`.** The guard of that output would always be true.
 - **A new guard on an operation that had none is compatible.** The answer promises more, as a new rule of an output does.
+
+### Step 11
+
+`diff` and gate 5 now read a chain of `&&`, or of `||`, as its terms in any order.
+The `&&` and the `||` of CEL are commutative, so `a && b` and `b && a` are one rule.
+Without this, a guard of step 10 that states a rule of 0.5 in another order would be a removed rule.
+
+The acceptance checks, on a copy of Echolocation at `2eec345`:
+
+| Check | Result |
+| --- | --- |
+| Gate 5 over the 12 commits `dc70f8f` to `2eec345` | 2 `wider-rule`, not 211; 0 domains with nothing to compare, not 14. The 2 are real changes of maps in `593a5cb`. |
+| The same commits, with 0.6.0 | Each commit also has `drift`: its generated files are the ones of 0.5.0. One `compile` makes them current. |
+| Echolocation as it is, after one `compile` | `verify` passes the 5 gates in the 7 domains, `test` passes, `tsc` passes. |
+| The movement manifest with values, conditions and guards | `kick_fall` holds 100 one time, `has_footing()` and `can_kick()` replace 5 copies, and `land` answers `thud` when the fall is loud and `soft_landing` otherwise. `verify`, `test`, `tsc` and 350 tests pass. |
+
+Gate 5 reports 3 removed rules for that movement manifest, and a person must give a new version: 0.2.0 passes.
+
+- `flap` and `no_take_off`: each guard is equal to its old rule, but only by the negation of an earlier guard.
+  Gate 5 compares the form of a rule, and cannot prove that.
+- `soft_landing`: the old rule `lands_softly` is now a guard and `keeps_the_fall`, which is a real change of form.
+
+The acceptance item "a 0.5.0 project passes each command with no edit" holds after one `compile`, as for each version of the generated files.
+
+## Release notes for 0.6.0
+
+Fixes:
+
+- A parameter that is not a definition is `unknown-definition` at the parameter, and no longer stops `compile`.
+
+Gate 5 and `diff`:
+
+- They compare the meaning of a rule: its arguments and values in place, numbers in one form, and `&&` and `||` in any order.
+- They find the base manifest of a domain by its URN, in each folder of the tree.
+- A domain with no base is the warning `base-missing`.
+
+The generated files:
+
+- The arguments of the rules are in `<domain>.arguments.ts`, which the generated file exports again.
+  A shell file can read them, and gate 2 does not count that file as a door to the core.
+- `runOperation(core, op, input, { otherwise })` gives a value in each case, and the faults as text.
+
+The rule language:
+
+- `math.sqrt`, `pow`, `exp`, `sin`, `cos`, `hypot`, and `math.near` for a comparison of two doubles.
+
+The manifest:
+
+- An output can have no value (`- stay`), or one value of a definition of any type (`- run: velocity`).
+- The parameters of a rule can be a map of names to definitions.
+- `values:` names a number of the design one time, and `from:` reads a value of another domain by its URN.
+- `conditions:` names a condition that rules use in place.
+- An output can have `when:`, and the last one `otherwise`: the harness checks that the core answers the right output.
+
+Gate 3 does not ask for a scenario that only breaks `required`.
+
+To upgrade from 0.5.0, run `urn-forge compile` one time.
