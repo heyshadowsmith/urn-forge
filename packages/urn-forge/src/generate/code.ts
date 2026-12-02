@@ -6,7 +6,8 @@
 import { domainUrn, partUrn } from '../urn.js';
 import { asset } from '../assets.js';
 import { propertyType } from '../manifest.js';
-import { variantsOf, WHEN, type Model } from '../model.js';
+import { variantsOf, type Model } from '../model.js';
+import { WHEN } from '../named.js';
 import type { Application } from '../rules.js';
 import { emitRule } from './emit-cel.js';
 
@@ -431,15 +432,15 @@ function chooseCode(model: Model, applications: readonly Application[]): string[
   for (const operation of Object.values(model.operations)) {
     if (operation.outputs.every((o) => !o.guard?.when)) continue;
     const union = operation.outputs.map((o) => JSON.stringify(o.object)).join(' | ');
-    const tests = operation.outputs.flatMap((output) => {
+    const whens = operation.outputs.flatMap((output) => {
       const when = output.guard?.when;
-      if (!when) return [`    return ${JSON.stringify(output.object)};`];
       const guard = applications.find(
         (a) => a.rule.name === WHEN && a.place.kind === 'output' && a.place.operation === operation.name && a.place.object === output.object,
       );
-      return guard ? [`    if ($holds(() => ${emitRule(when, guard.types, { input: 'input' })})) return ${JSON.stringify(output.object)};`] : [];
+      return when && guard ? [`      [${JSON.stringify(output.object)}, () => ${emitRule(when, guard.types, { input: 'input' })}],`] : [];
     });
-    choices.push(`  ${operation.name}: (input: ${typeName(operation.input)}): ${union} => {`, ...tests, '  },');
+    const otherwise = JSON.stringify(operation.outputs.at(-1)?.object);
+    choices.push(`  ${operation.name}: (input: ${typeName(operation.input)}): ${union} =>`, `    $choose<${union}>([`, ...whens, `    ], ${otherwise}),`);
   }
   if (choices.length === 0) return [];
   return [
@@ -559,7 +560,7 @@ function operationsCode(model: Model, applications: readonly Application[]): str
     `  const result = runChecked(core, operation, input);`,
     `  if (!options) return result;`,
     `  if (result.ok) return { value: result.value as ValueOf<N>, output: result.output as Settled<N>['output'], faults: [] };`,
-    `  return { value: options.otherwise, output: undefined, faults: result.failures.map((f) => \`\${operation}: \${f.failure_message}\`) };`,
+    `  return { value: options.otherwise, output: undefined, faults: result.failures.map((f) => $fault(operation, f)) };`,
     `}`,
     '',
     `function runChecked<N extends OperationName>(core: DomainCore, operation: N, input: unknown): OperationResult<N> {`,

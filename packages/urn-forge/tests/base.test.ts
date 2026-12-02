@@ -1,7 +1,7 @@
 /** The contract at a git ref through a reader of the tree in memory. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { baseContract, GitReadError, type TreeReader } from '../src/verify/base.js';
+import { baseContract, baseManifest, GitReadError, type TreeReader } from '../src/verify/base.js';
 
 const MANIFEST = readFileSync(new URL('./fixtures/booking/booking.manifest.yaml', import.meta.url), 'utf8');
 
@@ -97,5 +97,16 @@ describe('the contract at a git ref', () => {
     expect(baseContract(listed, paths, 'HEAD', show)).toEqual({
       problem: 'git cannot read the contract at HEAD: app/features/gone.feature is listed at HEAD, and cannot be shown',
     });
+  });
+
+  it('chooses the base by its path, then by its URN in its folder, then anywhere', () => {
+    const tree = [
+      { path: 'old/b.manifest.yaml', urn: 'urn:demo:b' },
+      { path: 'app/x.manifest.yaml', urn: 'urn:demo:b' },
+    ];
+    expect(baseManifest('app/b.manifest.yaml', 'urn:demo:b', tree)).toBe('app/x.manifest.yaml');
+    expect(baseManifest('old/b.manifest.yaml', undefined, tree)).toBe('old/b.manifest.yaml');
+    expect(baseManifest('app/b.manifest.yaml', undefined, tree)).toBeUndefined();
+    expect(baseManifest('new/b.manifest.yaml', 'urn:demo:b', tree)).toBe('old/b.manifest.yaml');
   });
 });

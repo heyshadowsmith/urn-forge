@@ -211,9 +211,8 @@ export function gherkinGate(input: GherkinGateInput): GateOutcome {
       });
     }
   }
-  // A missing property is a check of the harness, not of the domain: required needs no scenario. A scenario that breaks it still runs.
-  const structural = (a: Application): boolean => a.rule.name === 'required' && a.owner !== model;
-  const appliedRules = applications.flatMap((a) => (a.place.kind === 'definition' && !structural(a) ? [`${a.place.definition} ${a.rule.name}`] : []));
+  // find_uncovered_rules asks for no scenario of required; a scenario that breaks it still runs.
+  const appliedRules = applications.flatMap((a) => (a.place.kind === 'definition' ? [`${a.place.definition} ${a.rule.name}`] : []));
   const { uncovered_rules } = decide('find_uncovered_rules', { applied_rules: appliedRules, broken_rules: [...broken] }).value;
   for (const key of uncovered_rules) {
     const [definition, rule] = key.split(' ') as [string, string];

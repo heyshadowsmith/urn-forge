@@ -1222,6 +1222,300 @@ definitions:
     rules:
       - enum: [breaking, compatible]
 
+  # 3. Decisions of 0.6: the faults of a call with otherwise, the guards of the outputs, rules that use
+  # rules, the meaning of a rule for diff and gate 5, the base manifest of gate 5, and the value of an output.
+
+  fault_request:
+    description: A failure of a call with { otherwise }, and the operation of the call
+    type: object
+    properties:
+      - fault_operation: operation_name
+      - failure_message: failure_text
+    rules:
+      - required: [fault_operation, failure_message]
+
+  fault_text:
+    description: "The text of a failure of a call with { otherwise }: the operation, a colon, and the failure message"
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}: \S'
+
+  fault_texts:
+    description: The texts of the failures of a call with { otherwise }, one for each failure
+    type: array
+    items: fault_text
+
+  fault:
+    description: The text of one failure of a call with { otherwise }
+    type: object
+    properties: [fault_text]
+    rules:
+      - required: [fault_text]
+
+  call_settled:
+    description: >-
+      The result of runOperation with { otherwise }, which is never a failure. On a failure, value is the
+      value of otherwise, there is no output, and faults has one text for each failure
+    type: object
+    properties:
+      - value: json_value
+      - output: part_name
+      - faults: fault_texts
+    rules:
+      - required: [value, faults]
+      - output_or_faults
+
+  when_holds:
+    description: Whether the when of an output is true for the input
+    type: boolean
+
+  guarded_output:
+    description: An output with a when, and whether its when is true for the input
+    type: object
+    properties:
+      - output_name: part_name
+      - when_holds
+    rules:
+      - required: [output_name, when_holds]
+
+  guarded_outputs:
+    description: The outputs of an operation that have when, in the order of the manifest
+    type: array
+    items: guarded_output
+    rules:
+      - minItems: 1
+
+  choice_request:
+    description: The outputs with when of an operation, in their order, and its last output, otherwise
+    type: object
+    properties:
+      - guarded_outputs
+      - otherwise_output: part_name
+    rules:
+      - required: [guarded_outputs, otherwise_output]
+
+  chosen_output:
+    description: The output that the contract selects for the input, as choose gives it and the harness checks it
+    type: object
+    properties:
+      - output_name: part_name
+    rules:
+      - required: [output_name]
+
+  earlier_whens:
+    description: The when of each output before an output, in their order
+    type: array
+    items: rule_text
+
+  guard_message_request:
+    description: An output of an operation, its when, or none for otherwise, and the when of each earlier output
+    type: object
+    properties:
+      - guard_operation: operation_name
+      - output_name: part_name
+      - when_text: rule_text
+      - earlier_whens
+    rules:
+      - required: [guard_operation, output_name, earlier_whens]
+
+  guard_failure:
+    description: What a failure of a guard says, with the rule when, when the core answers another output
+    type: object
+    properties: [failure_text]
+    rules:
+      - required: [failure_text]
+
+  guard_kind:
+    description: "The guard of an output: when, otherwise, or none"
+    type: string
+    rules:
+      - enum: [when, otherwise, none]
+
+  output_guard:
+    description: An output of an operation and its guard
+    type: object
+    properties:
+      - output_name: part_name
+      - guard_kind
+    rules:
+      - required: [output_name, guard_kind]
+
+  output_guards:
+    description: The outputs of an operation and their guards, in the order of the manifest
+    type: array
+    items: output_guard
+    rules:
+      - minItems: 1
+
+  guards_request:
+    description: The outputs of an operation and their guards, which the manifest reader checks
+    type: object
+    properties: [output_guards]
+    rules:
+      - required: [output_guards]
+
+  guard_problem_texts:
+    description: Why the guards of the outputs are not correct, one text for each problem
+    type: array
+    items: failure_text
+    rules:
+      - minItems: 1
+
+  guard_problems:
+    description: The problems of the guards, each manifest-shape at its output or at the operation
+    type: object
+    properties: [guard_problem_texts]
+    rules:
+      - required: [guard_problem_texts]
+
+  applied:
+    description: Whether the rule is applied to a definition, an output or an operation
+    type: boolean
+
+  has_failure_message:
+    description: Whether the rule has a failure_message
+    type: boolean
+
+  rule_check_request:
+    description: A rule of a manifest, whether it is applied, and whether it has a failure message
+    type: object
+    properties: [rule_name, applied, has_failure_message]
+    rules:
+      - required: [rule_name, applied, has_failure_message]
+
+  rule_problem:
+    description: Why a rule is manifest-shape
+    type: object
+    properties:
+      - problem_text: failure_text
+    rules:
+      - required: [problem_text]
+
+  used_rule_names:
+    description: The rules of the manifest that a rule uses
+    type: array
+    items: rule_name
+
+  rule_with_uses:
+    description: A rule and the rules of the manifest that it uses
+    type: object
+    properties: [rule_name, used_rule_names]
+    rules:
+      - required: [rule_name, used_rule_names]
+
+  rule_graph:
+    description: Each rule of a manifest and the rules that it uses
+    type: array
+    items: rule_with_uses
+
+  cycle_request:
+    description: The rules of a manifest and the rules that each one uses, and the rule to check
+    type: object
+    properties:
+      - rule_graph
+      - start_rule: rule_name
+    rules:
+      - required: [rule_graph, start_rule]
+
+  rule_cycle:
+    description: The rules from a rule back to it, each one used by the one before
+    type: array
+    items: rule_name
+    rules:
+      - minItems: 2
+
+  cycle_found:
+    description: The rule uses itself, through these rules; the rule is rule-syntax
+    type: object
+    properties: [rule_cycle]
+    rules:
+      - required: [rule_cycle]
+
+  rule_meaning:
+    description: The text of a rule and the arguments of its parameters, by name
+    type: object
+    properties:
+      - rule_text
+      - rule_arguments: json_map
+    rules:
+      - required: [rule_text, rule_arguments]
+
+  used_rule:
+    description: A rule that the two rules can use, with its parameters and its text
+    type: object
+    properties: [rule_name, parameter_names, rule_text]
+    rules:
+      - required: [rule_name, parameter_names, rule_text]
+
+  used_rules:
+    description: The rules that the two rules can use
+    type: array
+    items: used_rule
+
+  rule_change:
+    description: A rule before and after a change, and the rules that they can use, as diff and gate 5 compare them
+    type: object
+    properties:
+      - old_rule: rule_meaning
+      - new_rule: rule_meaning
+      - used_rules
+    rules:
+      - required: [old_rule, new_rule, used_rules]
+
+  tree_manifest:
+    description: A manifest of the tree at the base, and the URN of its domain, when its header has one
+    type: object
+    properties:
+      - manifest_path: file_path
+      - domain_urn: urn
+    rules:
+      - required: [manifest_path]
+
+  tree_manifests:
+    description: The manifests of the tree at the base
+    type: array
+    items: tree_manifest
+
+  base_request:
+    description: A manifest of the working tree, the URN of its domain, and the manifests of the tree at the base
+    type: object
+    properties:
+      - manifest_path: file_path
+      - domain_urn: urn
+      - tree_manifests
+    rules:
+      - required: [manifest_path, tree_manifests]
+
+  base_found:
+    description: The manifest of the tree at the base that gate 5 compares with
+    type: object
+    properties:
+      - manifest_path: file_path
+    rules:
+      - required: [manifest_path]
+
+  manifest_definitions:
+    description: The names of the definitions of a manifest
+    type: array
+    items: definition_name
+
+  output_request:
+    description: An output of an operation, the definition that it names for its value, and the definitions of the manifest
+    type: object
+    properties:
+      - output_name: part_name
+      - value_definition: definition_name
+      - manifest_definitions
+    rules:
+      - required: [output_name, manifest_definitions]
+
+  valued_output:
+    description: The output has a value of this definition
+    type: object
+    properties: [definition_name]
+    rules:
+      - required: [definition_name]
+
 rules:
   # Rules of the decisions, in the order of the operations
 
@@ -1418,10 +1712,11 @@ rules:
   each_unbroken_rule_once:
     description: >-
       Gate 3 reports each rule that a definition applies and no scenario breaks, and no other rule. A rule
-      that no scenario breaks is a gap, as an output that no scenario answers is
+      that no scenario breaks is a gap, as an output that no scenario answers is. The standard rule required
+      needs no scenario: a missing property is a check of the harness, not of the domain
     rule: >-
-      input.applied_rules.all(r, r in input.broken_rules || r in output.uncovered_rules) &&
-      output.uncovered_rules.all(r, r in input.applied_rules && !(r in input.broken_rules))
+      input.applied_rules.all(r, r in input.broken_rules || r.endsWith(' required') || r in output.uncovered_rules) &&
+      output.uncovered_rules.all(r, r in input.applied_rules && !(r in input.broken_rules) && !r.endsWith(' required'))
     failure_message: Gate 3 must report each rule that no scenario breaks, and only these
 
   # Rules of the language of a manifest
@@ -1477,6 +1772,116 @@ rules:
     description: test does not pass when a scenario fails
     rule: "self.domains.all(d, d.failed == 0) || !self.ok"
     failure_message: test must not pass when a scenario fails
+
+  output_or_faults:
+    description: A settled call has an output, or faults, and not both
+    rule: has(self.output) != (size(self.faults) > 0)
+    failure_message: A settled call must have an output or faults, and not both
+
+  names_the_operation_and_the_message:
+    description: A fault is the operation, a colon, and the failure message
+    rule: "output.fault_text == input.fault_operation + ': ' + input.failure_message"
+    failure_message: A fault must be the operation, a colon and the failure message
+
+  some_when_holds:
+    description: The when of an output is true for the input
+    rule: input.guarded_outputs.exists(g, g.when_holds)
+
+  the_first_output_that_holds:
+    description: The output is the first output whose when is true, or otherwise when no when is true
+    rule: >-
+      some_when_holds() ? output.output_name == input.guarded_outputs.filter(g, g.when_holds)[0].output_name
+      : output.output_name == input.otherwise_output
+    failure_message: The output must be the first whose when holds, or otherwise
+
+  says_the_guard:
+    description: >-
+      A guard failure names the operation, the output that it must answer, and its when; for otherwise, the
+      negation of each earlier when
+    rule: >-
+      has(input.when_text)
+      ? output.failure_text == input.guard_operation + ' must answer ' + input.output_name + ' when ' + input.when_text
+      : output.failure_text == input.guard_operation + ' must answer ' + input.output_name + ' when no other output holds: not ' + input.earlier_whens.join(', not ')
+    failure_message: A guard failure must name the operation, the output and its guard
+
+  guards_are_correct:
+    description: >-
+      No output has a guard; or more than one output has, each one but the last has when, and the last is
+      otherwise
+    rule: >-
+      input.output_guards.all(g, g.guard_kind == 'none')
+      || (size(input.output_guards) > 1
+      && input.output_guards.all(i, g, (i == size(input.output_guards) - 1) == (g.guard_kind == 'otherwise') && g.guard_kind != 'none'))
+
+  accepts_correct_guards:
+    description: The reader accepts the guards when they are correct
+    rule: guards_are_correct()
+    failure_message: The reader must accept only correct guards
+
+  refuses_incorrect_guards:
+    description: The reader refuses the guards when they are not correct
+    rule: '!guards_are_correct()'
+    failure_message: The reader must refuse incorrect guards
+
+  name_is_free:
+    description: A rule cannot have the name when, the guard of an output, or the name of a function of the rule language
+    rule: >-
+      !(input.rule_name in ['when', 'has', 'duration', 'size', 'matches', 'int', 'double', 'string', 'bool', 'timestamp'])
+
+  needs_no_message:
+    description: A rule that is applied needs a failure message; a rule that is only in other rules does not
+    rule: '!input.applied || input.has_failure_message'
+
+  accepts_a_correct_rule:
+    description: The compiler accepts a rule with a free name, and a failure message when it is applied
+    rule: name_is_free() && needs_no_message()
+    failure_message: The compiler must accept only a rule with a free name and its failure message
+
+  refuses_an_incorrect_rule:
+    description: The compiler refuses a rule with the name of a guard or a function, or applied with no failure message
+    rule: '!(name_is_free() && needs_no_message())'
+    failure_message: The compiler must refuse a rule with a taken name, or applied with no failure message
+
+  goes_back_to_the_rule:
+    description: A cycle starts and ends at the rule, and each rule of it uses the next
+    rule: >-
+      output.rule_cycle[0] == input.start_rule && output.rule_cycle[size(output.rule_cycle) - 1] == input.start_rule
+      && output.rule_cycle.all(i, r, i == 0 || input.rule_graph.exists(u, u.rule_name == output.rule_cycle[i - 1] && r in u.used_rule_names))
+    failure_message: A cycle must go from the rule back to it, each rule using the next
+
+  does_not_use_itself:
+    description: A rule with no cycle does not use itself
+    rule: '!input.rule_graph.exists(u, u.rule_name == input.start_rule && input.start_rule in u.used_rule_names)'
+    failure_message: A rule that uses itself has a cycle
+
+  is_in_the_tree:
+    description: The base is a manifest of the tree at the base
+    rule: input.tree_manifests.exists(m, m.manifest_path == output.manifest_path)
+    failure_message: The base must be a manifest of the tree at the base
+
+  same_path_or_same_urn:
+    description: The base is at the path of the manifest, or else it has the URN of its domain
+    rule: >-
+      output.manifest_path == input.manifest_path || input.tree_manifests.exists(m, m.manifest_path == output.manifest_path
+      && has(m.domain_urn) && has(input.domain_urn) && m.domain_urn == input.domain_urn)
+    failure_message: The base must be at the path of the manifest, or have the URN of its domain
+
+  no_manifest_at_the_path:
+    description: When there is no base, no manifest of the tree at the base is at the path of the manifest
+    rule: '!input.tree_manifests.exists(m, m.manifest_path == input.manifest_path)'
+    failure_message: A manifest at the path of the manifest is its base
+
+  named_or_own_definition:
+    description: An output has the definition that it names, or else the definition of its own name
+    rule: >-
+      has(input.value_definition) ? output.definition_name == input.value_definition
+      : output.definition_name == input.output_name && input.output_name in input.manifest_definitions
+    failure_message: An output must have the definition that it names, or the one of its name
+
+  no_definition_of_its_name:
+    description: An output has no value when it names no definition and no definition has its name
+    rule: '!has(input.value_definition) && !(input.output_name in input.manifest_definitions)'
+    failure_message: An output that names a definition, or has the name of one, has a value
 
 operations:
   # The operations: each decision of urn-forge, with its input, its outputs and the rules of each answer.
@@ -1980,3 +2385,65 @@ operations:
     input: coverage_facts
     output:
       - rules_found: [each_unbroken_rule_once]
+
+  name_fault:
+    description: The text of a failure of a call with { otherwise }, as faults gives it
+    input: fault_request
+    output:
+      - fault: [names_the_operation_and_the_message]
+
+  choose_output:
+    description: The output that the contract selects for an input, by the when of each output, as choose gives it and the harness checks it
+    input: choice_request
+    output:
+      - chosen_output: [the_first_output_that_holds]
+
+  describe_guard:
+    description: What a failure says when the core answers an output whose guard does not hold
+    input: guard_message_request
+    output:
+      - guard_failure: [says_the_guard]
+
+  judge_guards:
+    description: Whether the guards of the outputs of an operation are correct, as the manifest reader checks them
+    input: guards_request
+    output:
+      - guards_accepted: [accepts_correct_guards]
+      - guards_refused: { value: guard_problems, rules: [refuses_incorrect_guards] }
+
+  check_rule:
+    description: Whether a rule has a name that it can have, and a failure message where it is applied
+    input: rule_check_request
+    output:
+      - rule_accepted: [accepts_a_correct_rule]
+      - rule_refused: { value: rule_problem, rules: [refuses_an_incorrect_rule] }
+
+  find_rule_cycle:
+    description: Whether a rule uses itself, through the rules that it uses, as the compiler finds it
+    input: cycle_request
+    output:
+      - cycle_found: [goes_back_to_the_rule]
+      - no_cycle: [does_not_use_itself]
+
+  judge_rule_change:
+    description: >-
+      Whether a rule keeps its meaning after a change, as diff and gate 5 compare it - with its arguments and
+      the rules that it uses in place, each number in one form, and each chain of && or || in any order
+    input: rule_change
+    output:
+      - same_meaning
+      - other_meaning
+
+  find_base_manifest:
+    description: The manifest of the tree at the base that gate 5 compares a manifest with, by its path or by the URN of its domain
+    input: base_request
+    output:
+      - base_found: [is_in_the_tree, same_path_or_same_urn]
+      - base_missing: [no_manifest_at_the_path]
+
+  resolve_output:
+    description: The definition of the value of an output, or no value
+    input: output_request
+    output:
+      - valued_output: [named_or_own_definition]
+      - bare_output: [no_definition_of_its_name]

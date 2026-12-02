@@ -71,7 +71,7 @@ describe('outputs with when and otherwise', () => {
     const compiled = compileManifest(MANIFEST);
     const folder = mkdtempSync(path.join(dir, 'choose-'));
     const [file] = generate(compiled as Parameters<typeof generate>[0], 'land.manifest.yaml');
-    expect(file?.content).toContain("land: (input: LandingRequest): 'splat' | 'thud' | 'soft_landing' => {".replaceAll("'", '"'));
+    expect(file?.content).toContain("land: (input: LandingRequest): 'splat' | 'thud' | 'soft_landing' =>".replaceAll("'", '"'));
     if (!file) throw new Error('compile gives no file');
     writeFileSync(path.join(folder, file.path), file.content);
     const h = (await import(pathToFileURL(path.join(folder, 'land.generated.ts')).href)) as Harness;

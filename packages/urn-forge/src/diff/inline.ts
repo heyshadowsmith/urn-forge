@@ -74,8 +74,13 @@ function substituteMacro(expr: Extract<Expr, { kind: 'macro' }>, bindings: Reado
 
 /** The text of a use of a rule with its arguments in place: `self >= 1` for `- minimum: 1`. */
 export function inlined(application: Application): string {
-  const bindings = new Map(application.rule.parameters.map((p) => [p, literal(application.arguments[p])]));
-  return print(normal(substitute(application.rule.expr, bindings)));
+  return meaningOf(application.rule.expr, application.rule.parameters, application.arguments);
+}
+
+/** The meaning of a rule as text: each argument in place of its parameter, and the rule in its normal form. */
+export function meaningOf(expr: Expr, parameters: readonly string[], args: Readonly<Record<string, unknown>>): string {
+  const bindings = new Map(parameters.map((p) => [p, literal(args[p])]));
+  return print(normal(substitute(expr, bindings)));
 }
 
 /** The uses of one place on two sides, paired: first by the same meaning, then by the name of the rule. */

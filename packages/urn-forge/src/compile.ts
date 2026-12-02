@@ -9,7 +9,8 @@ import { checksModule, generatedFile, type GeneratedFile } from './generate/code
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
-import { checkRules, standard, standardApplications, standardCallables, type Application } from './rules.js';
+import type { Expanded } from './expand.js';
+import { checkRules, standard, standardApplications, type Application } from './rules.js';
 
 export interface Compiled {
   /** The model, when the manifest has no error. */
@@ -93,6 +94,18 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
     if (rule.deprecated) continue;
     for (const callee of rule.calls ?? []) if (model.rules[callee]?.deprecated) warn([...rule.path, 'rule'], rule.name, callee, 'rule');
   }
+}
+
+const callables = new WeakMap<Model, ReadonlyMap<string, Expanded>>();
+
+/** The standard rules that a rule of a manifest can call, such as minimum(1) in a rule of a definition. */
+export function standardCallables(): ReadonlyMap<string, Expanded> {
+  const set = standard();
+  const known = callables.get(set);
+  if (known) return known;
+  const made = new Map(Object.values(set.rules).flatMap((rule) => (rule.expr ? [[rule.name, { parameters: rule.parameters, expr: rule.expr }] as const] : [])));
+  callables.set(set, made);
+  return made;
 }
 
 /** Reads a manifest, checks it, and gives its model and the uses of its rules. */

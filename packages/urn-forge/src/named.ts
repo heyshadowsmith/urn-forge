@@ -12,6 +12,37 @@ import type { RuleDecl } from './manifest.js';
 /** The functions of the rule language that are not in its list of functions. */
 const SPECIAL = new Set(['has', 'duration']);
 
+/** The name of the guard of an output, as a rule of that output. */
+export const WHEN = 'when';
+
+/** Why a rule cannot have a name: the guard of an output, or a function of the rule language. */
+export function ruleNameProblem(name: string): string | undefined {
+  if (name === WHEN) return 'when is the guard of an output; give the rule another name';
+  if (isFunction(name, false) || SPECIAL.has(name)) return `${name} is a function of the rule language; give the rule another name`;
+  return undefined;
+}
+
+/** Why a rule needs a failure message: a rule that is applied tells its failure, and a rule that is only used in rules does not. */
+export function messageProblem(name: string, applied: boolean, hasMessage: boolean): string | undefined {
+  return applied && !hasMessage ? `${name} is applied, so it needs failure_message: what a failure of it says` : undefined;
+}
+
+/** The rules that a rule uses, again and again, back to it: `a → b → a`; undefined when it does not reach itself. */
+export function cycleThrough(uses: ReadonlyMap<string, readonly string[]>, name: string): string[] | undefined {
+  const seen = new Set<string>();
+  const walk = (from: string, path: readonly string[]): string[] | undefined => {
+    for (const next of uses.get(from) ?? []) {
+      if (next === name) return [...path, next];
+      if (seen.has(next)) continue;
+      seen.add(next);
+      const found = walk(next, [...path, next]);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return walk(name, [name]);
+}
+
 export interface Callables {
   /** The rules that a rule can call, with the count of their parameters, for the parser. */
   readonly arity: ReadonlyMap<string, number>;
@@ -33,11 +64,9 @@ export function callableRules(rules: readonly RuleDecl[], standard: ReadonlyMap<
   const arity = new Map<string, number>();
   for (const [name, rule] of standard) arity.set(name, rule.parameters.length);
   for (const rule of rules) {
-    if (isFunction(rule.name, false) || SPECIAL.has(rule.name)) {
-      diagnostics.error('manifest-shape', rule.path, `${rule.name} is a function of the rule language; give the rule another name`);
-    } else {
-      arity.set(rule.name, rule.parameters.length);
-    }
+    const problem = ruleNameProblem(rule.name);
+    if (problem === undefined) arity.set(rule.name, rule.parameters.length);
+    else diagnostics.error('manifest-shape', rule.path, problem);
   }
   const own = new Set(rules.map((r) => r.name));
   const callsOf = (expr: Expr): readonly string[] => [...calls(expr, own)];
@@ -50,24 +79,27 @@ export function callableRules(rules: readonly RuleDecl[], standard: ReadonlyMap<
       diagnostics.error('rule-syntax', [...rule.path, 'rule'], `${rule.name}: ${error.message}, at column ${error.at + 1} of the rule`);
     }
   }
+  const called = new Map([...parsed].map(([name, { expr }]) => [name, callsOf(expr)]));
+  // A rule in a cycle is reported once, and is not in place; a rule that uses it is not either.
+  const broken = new Set<string>();
+  for (const [name, { rule }] of parsed) {
+    const cycle = cycleThrough(called, name);
+    if (!cycle) continue;
+    broken.add(name);
+    diagnostics.error('rule-syntax', [...rule.path, 'rule'], `${name} calls itself: ${cycle.join(' → ')}`);
+  }
   const done = new Map<string, Expanded>(standard);
   const expanded = new Map<string, Expr>();
-  const visit = (name: string, stack: readonly string[]): boolean => {
+  const visit = (name: string): boolean => {
     if (expanded.has(name)) return true;
     const found = parsed.get(name);
-    if (!found) return false;
-    if (stack.includes(name)) {
-      const loop = [...stack.slice(stack.indexOf(name)), name].join(' → ');
-      diagnostics.error('rule-syntax', [...found.rule.path, 'rule'], `${name} calls itself: ${loop}`);
-      return false;
-    }
-    for (const callee of callsOf(found.expr)) if (!visit(callee, [...stack, name])) return false;
+    if (!found || broken.has(name)) return false;
+    for (const callee of called.get(name) ?? []) if (!visit(callee)) return false;
     const expr = callsInPlace(found.expr, done);
     done.set(name, { parameters: found.rule.parameters, expr });
     expanded.set(name, expr);
     return true;
   };
-  for (const name of parsed.keys()) visit(name, []);
-  const called = new Map([...parsed].map(([name, { expr }]) => [name, callsOf(expr)]));
+  for (const name of parsed.keys()) visit(name);
   return { arity, expanded, called, inPlace: (expr) => callsInPlace(expr, done), callsOf };
 }

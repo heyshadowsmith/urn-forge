@@ -25,6 +25,15 @@ It answers `breaking_allowed` or `breaking_refused`, each with the reason.
 - `judge_gate` tells if a gate passes, from the problems that it found: it passes when none of them is an error.
 - `fill_message` gives the failure message of a rule use, with its arguments in place.
 - `find_uncovered_rules` gives the rules that gate 3 reports as `uncovered-rule`: each rule of a definition that no scenario breaks, but `required`, and no other.
+- `name_fault` gives the text of a failure of a call with `{ otherwise }`: the operation, a colon, and the failure message.
+- `choose_output` gives the output that the guards select: the first output whose `when` is true, or else the last output.
+- `describe_guard` gives what a failure says when the core gives an output whose guard is false.
+- `judge_guards` tells if the guards of the outputs of an operation are correct, and gives each problem.
+- `check_rule` tells if a rule has a name that it can have, and a failure message where it is applied.
+- `find_rule_cycle` tells if a rule uses itself through the rules that it uses, and gives the cycle.
+- `judge_rule_change` tells if a rule keeps its meaning after a change, as `diff` and gate 5 compare it.
+- `find_base_manifest` gives the manifest of the tree at the base that gate 5 compares with: by its path, or by its URN.
+- `resolve_output` gives the definition of the value of an output, or no value.
 
 Its definitions are also the vocabulary of urn-forge: each code, each standard rule, each function of the rule language, each step and each gate, as an enum. [`tests/self.test.ts`](../packages/urn-forge/tests/self.test.ts) keeps each list equal to its source in the package, and to the pages that name it: `AGENTS.md`, the skill and the reference.
 
@@ -60,6 +69,12 @@ It does not have a copy:
 - `judge_gate` calls `gatePasses` from `src/verify/gate-rules.ts`, which each gate also uses.
 - `fill_message` calls `fillMessage` from `src/generate/code.ts`.
 - `find_uncovered_rules` calls `uncoveredRules` from `src/verify/gate-rules.ts`, which gate 3 uses.
+- `name_fault` calls `$fault`, and `choose_output` calls `$choose`, from `src/generate/runtime.ts`, which the generated file holds.
+- `describe_guard` calls `guardMessage`, and `resolve_output` calls `outputDefinition`, from `src/model.ts`.
+- `judge_guards` calls `guardProblems` from `src/manifest.ts`, which the manifest reader uses.
+- `check_rule` calls `ruleNameProblem` and `messageProblem`, and `find_rule_cycle` calls `cycleThrough`, from `src/named.ts`.
+- `judge_rule_change` puts the rules in place with `callableRules` from `src/named.ts`, and compares with `meaningOf` from `src/diff/inline.ts`.
+- `find_base_manifest` calls `baseManifest` from `src/verify/base.ts`, which gate 5 uses.
 
 Thus the scenarios of `self/` test the toolchain.
 If a change to `typeName` or `allowsBreaking` changes a result, a scenario of `self/` fails.

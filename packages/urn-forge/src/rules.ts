@@ -7,10 +7,10 @@
 import { asset } from './assets.js';
 import { BOOL, checkRule, DOUBLE, INT, STRING, type CelType, type PropertyType, type Scope } from './cel/check.js';
 import type { Expr } from './cel/parse.js';
-import type { Expanded } from './expand.js';
 import { Diagnostics, type Path } from './diagnostics.js';
 import { propertyType, readManifest, RULE_NAME, type RuleUse } from './manifest.js';
-import { variantsOf, buildModel, requiredOf, WHEN, type Definition, type Model, type Rule } from './model.js';
+import { variantsOf, buildModel, requiredOf, type Definition, type Model, type Rule } from './model.js';
+import { messageProblem, WHEN } from './named.js';
 import { print } from './cel/print.js';
 
 /** The standard set, loaded once, with the uses of its rules in its own definitions. A problem in it is a bug in urn-forge. */
@@ -33,18 +33,6 @@ function loadStandard(): NonNullable<typeof standardSet> {
 /** The standard set of rules: the keywords of JSON Schema. */
 export function standard(): Model {
   return loadStandard().model;
-}
-
-const callables = new WeakMap<Model, ReadonlyMap<string, Expanded>>();
-
-/** The standard rules that a rule of a manifest can call, such as minimum(1) in a rule of a definition. */
-export function standardCallables(): ReadonlyMap<string, Expanded> {
-  const set = standard();
-  const known = callables.get(set);
-  if (known) return known;
-  const made = new Map(Object.values(set.rules).flatMap((rule) => (rule.expr ? [[rule.name, { parameters: rule.parameters, expr: rule.expr }] as const] : [])));
-  callables.set(set, made);
-  return made;
 }
 
 /** The uses of rules in the standard set's own definitions, such as a count of 0 or more. */
@@ -298,7 +286,8 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
   for (const operation of Object.values(model.operations)) applyOperation(operation);
   for (const name of unmessaged) {
     const rule = model.rules[name];
-    if (rule) diagnostics.error('manifest-shape', rule.path, `${name} is applied, so it needs failure_message: what a failure of it says`);
+    const problem = messageProblem(name, true, false);
+    if (rule && problem) diagnostics.error('manifest-shape', rule.path, problem);
   }
   return applications;
 }

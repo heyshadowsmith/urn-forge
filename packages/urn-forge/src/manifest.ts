@@ -504,17 +504,32 @@ function guardOf(when: string | undefined): Pick<OutputDecl, 'when' | 'otherwise
 
 /** Either each output has `when` and the last one is `otherwise`, or no output has either. */
 function checkGuards(read: Reader, outputs: readonly OutputDecl[], at: Path): void {
-  const guarded = outputs.filter((o) => o.when !== undefined || o.otherwise === true);
-  if (guarded.length === 0) return;
-  const last = outputs.at(-1);
-  for (const output of outputs) {
-    const path = output.path;
-    if (output.otherwise === true && output !== last) read.shape(path, `${show(path)} is otherwise: only the last output can be otherwise`);
-    else if (output !== last && output.when === undefined) read.shape(path, `${show(path)} needs when, as each other output of the operation has`);
-    else if (output === last && output.otherwise !== true) read.shape(path, `${show(path)} is the last output: give it otherwise, as the outputs have when`);
+  for (const { index, problem } of guardProblems(outputs)) {
+    const path = index === undefined ? at : (outputs[index]?.path ?? at);
+    read.shape(path, `${show(path)} ${problem}`);
   }
+}
 
-  if (outputs.length === 1) read.shape(at, `${show(at)} has one output: it needs no when and no otherwise`);
+/** The guard of an output as the shape check reads it: `when`, `otherwise`, or none. */
+export interface GuardShape {
+  readonly when?: string;
+  readonly otherwise?: boolean;
+}
+
+/**
+ * What breaks the guards of the outputs of an operation: either no output has `when` or `otherwise`, or each one
+ * but the last has `when` and the last is `otherwise`; and one output needs no guard. Each problem names its output.
+ */
+export function guardProblems(outputs: readonly GuardShape[]): { readonly index?: number; readonly problem: string }[] {
+  if (outputs.every((o) => o.when === undefined && o.otherwise !== true)) return [];
+  const last = outputs.length - 1;
+  const problems = outputs.flatMap((output, index) => {
+    if (output.otherwise === true && index !== last) return [{ index, problem: 'is otherwise: only the last output can be otherwise' }];
+    if (index !== last && output.when === undefined) return [{ index, problem: 'needs when, as each other output of the operation has' }];
+    if (index === last && output.otherwise !== true) return [{ index, problem: 'is the last output: give it otherwise, as the outputs have when' }];
+    return [];
+  });
+  return outputs.length === 1 ? [...problems, { problem: 'has one output: it needs no when and no otherwise' }] : problems;
 }
 
 /** The parameters of a rule, each with its definition: a list of definitions, or a map of names to definitions. */

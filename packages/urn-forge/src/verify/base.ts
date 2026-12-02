@@ -41,14 +41,32 @@ function urnOf(text: string): string | undefined {
 function manifestAt(reader: TreeReader, ref: string, path: string, urn: string | undefined): string | undefined {
   const text = reader.show(ref, path);
   if (text !== undefined || urn === undefined) return text;
-  // The folder of the manifest first, then the whole tree.
-  const names = reader.list(ref, '.').filter((file) => file.endsWith('.manifest.yaml'));
-  const nearest = [...names.filter((file) => dirname(file) === dirname(path)), ...names.filter((file) => dirname(file) !== dirname(path))];
-  for (const name of nearest) {
+  const texts = new Map<string, string>();
+  for (const name of reader.list(ref, '.').filter((file) => file.endsWith('.manifest.yaml'))) {
     const other = reader.show(ref, name);
-    if (other !== undefined && urnOf(other) === urn) return other;
+    if (other !== undefined) texts.set(name, other);
   }
-  return undefined;
+  const found = baseManifest(
+    path,
+    urn,
+    [...texts].map(([name, other]) => ({ path: name, urn: urnOf(other) })),
+  );
+  return found === undefined ? undefined : texts.get(found);
+}
+
+/**
+ * The manifest of the tree at the base for a manifest of the working tree: the file at its path, or else the
+ * manifest with its URN, in its folder first and then in the whole tree. Undefined when there is none.
+ */
+export function baseManifest(
+  path: string,
+  urn: string | undefined,
+  tree: readonly { readonly path: string; readonly urn?: string | undefined }[],
+): string | undefined {
+  if (tree.some((file) => file.path === path)) return path;
+  if (urn === undefined) return undefined;
+  const same = tree.filter((file) => file.urn === urn);
+  return (same.find((file) => dirname(file.path) === dirname(path)) ?? same[0])?.path;
 }
 
 export function baseContract(

@@ -18,7 +18,7 @@ import {
   type RuleUse,
   propertyType,
 } from './manifest.js';
-import { callableRules, type Callables } from './named.js';
+import { callableRules, WHEN, type Callables } from './named.js';
 import type { Expanded } from './expand.js';
 
 export interface Definition extends DefinitionDecl {
@@ -128,9 +128,6 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, standar
   }
 
   const named = callableRules(decl.rules, standard, diagnostics);
-  // The harness checks the guard of an output as a rule of that output, by the name when.
-  for (const rule of decl.rules.filter((r) => r.name === WHEN))
-    diagnostics.error('manifest-shape', rule.path, `when is the guard of an output; give the rule another name`);
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {
@@ -154,15 +151,12 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, standar
     const outputs = operation.outputs.map((output) => {
       if (seen.has(output.object)) diagnostics.error('duplicate-output', output.path, `${operation.name} lists the output ${output.object} two times`);
       seen.add(output.object);
-      // `- run: velocity`: one value of any definition.
-      if (output.value !== undefined) {
-        if (!known(output.value)) unknown(output.value, [...output.path, output.object]);
-        return { ...output, definition: output.value };
-      }
-      // `- booking`: the object of that name, as in 0.5; with no definition of that name, an output with no value.
-      if (!known(output.object)) return output;
-      object(output.object, output.path, 'output');
-      return { ...output, definition: output.object };
+      const definition = outputDefinition(output, known);
+      if (definition === undefined) return output;
+      // `- run: velocity`: one value of any definition; `- booking`: the object of that name.
+      if (output.value === undefined) object(definition, output.path, 'output');
+      else if (!known(definition)) unknown(definition, [...output.path, output.object]);
+      return { ...output, definition };
     });
     operations[operation.name] = { ...operation, outputs: guarded(operation.name, outputs, named, diagnostics) };
   }
@@ -171,8 +165,6 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, standar
 }
 
 /** The identifier is a required property of the object, with one value: not an object or a list. */
-/** The name of the guard of an output, as a rule of that output. */
-export const WHEN = 'when';
 
 /**
  * The outputs, each with its guard: its `when` and the negation of each earlier `when`; `otherwise` is the
@@ -186,9 +178,7 @@ function guarded(operation: string, outputs: readonly OutputDecl[], named: Calla
   return outputs.map((output) => {
     const not = earlier.map((e): Expr => ({ kind: 'unary', op: '!', operand: e, at: 0 }));
     if (output.when === undefined) {
-      if (broken || not.length === 0) return output;
-      const message = `${operation} must answer ${output.object} when no other output holds: not ${texts.join(', not ')}`;
-      return { ...output, guard: { expr: all(not), message } };
+      return broken || not.length === 0 ? output : { ...output, guard: { expr: all(not), message: guardMessage(operation, output.object, undefined, texts) } };
     }
     let written: Expr;
     try {
@@ -202,9 +192,25 @@ function guarded(operation: string, outputs: readonly OutputDecl[], named: Calla
     const expr = named.inPlace(written);
     earlier.push(expr);
     texts.push(output.when);
-    const message = `${operation} must answer ${output.object} when ${output.when}`;
+    const message = guardMessage(operation, output.object, output.when, []);
     return { ...output, guard: { expr: all([expr, ...not]), when: expr, message, calls: named.callsOf(written) } };
   });
+}
+
+/** What the failure of a guard says: the output that the operation must answer, and when. */
+export function guardMessage(operation: string, output: string, when: string | undefined, earlier: readonly string[]): string {
+  return when === undefined
+    ? `${operation} must answer ${output} when no other output holds: not ${earlier.join(', not ')}`
+    : `${operation} must answer ${output} when ${when}`;
+}
+
+/**
+ * The definition of the value of an output: the one it names (`- run: velocity`), or the definition of its own
+ * name (`- booking`); with neither, the output has no value.
+ */
+export function outputDefinition(output: { readonly object: string; readonly value?: string }, isDefinition: (name: string) => boolean): string | undefined {
+  if (output.value !== undefined) return output.value;
+  return isDefinition(output.object) ? output.object : undefined;
 }
 
 /** The conjunction of some expressions, from the left. */

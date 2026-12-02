@@ -596,6 +596,17 @@ export function $item(path: string, index: number): string {
   return `${path}[${index}]`;
 }
 
+/** The text of a failure of a call with { otherwise }: `<operation>: <failure message>`. */
+export function $fault(operation: string, failure: { readonly failure_message: string }): string {
+  return `${operation}: ${failure.failure_message}`;
+}
+
+/** The output whose when holds first, in their order; `otherwise` when none holds. */
+export function $choose<O extends string>(whens: readonly (readonly [O, () => boolean])[], otherwise: O): O {
+  for (const [output, when] of whens) if ($holds(when)) return output;
+  return otherwise;
+}
+
 /** A rule's result: false, or an error, breaks it. */
 export function $holds(rule: () => boolean): boolean {
   try {

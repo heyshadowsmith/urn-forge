@@ -1,14 +1,22 @@
 // urn-forge's own core. Each function calls the function the compiler really uses, so the
 // scenarios in self/features test the toolchain, not a copy of it.
+import { parseRule } from '../src/cel/parse.js';
 import { signatures } from '../src/cel/functions.js';
+import { Diagnostics } from '../src/diagnostics.js';
+import { meaningOf } from '../src/diff/inline.js';
+import { $choose, $fault } from '../src/generate/runtime.js';
 import { CODES, fixOf } from '../src/codes.js';
 import { argumentDirection } from '../src/diff/classify.js';
 import { allowsBreaking, allowsWeaker } from '../src/diff/versions.js';
 import { fillMessage, typeName } from '../src/generate/code.js';
 import { STEPS } from '../src/gherkin/patterns.js';
-import { NAMESPACE } from '../src/manifest.js';
+import { guardProblems, NAMESPACE, type GuardShape } from '../src/manifest.js';
+import { guardMessage, outputDefinition } from '../src/model.js';
+import { callableRules, cycleThrough, messageProblem, ruleNameProblem } from '../src/named.js';
+import { standardCallables } from '../src/compile.js';
 import { standard, type Application } from '../src/rules.js';
 import { partUrn } from '../src/urn.js';
+import { baseManifest } from '../src/verify/base.js';
 import { gatePasses, GATES, uncoveredRules } from '../src/verify/gate-rules.js';
 import { answer, type DomainCore } from './generated/toolchain.generated.js';
 
@@ -55,4 +63,59 @@ export const core = {
   find_uncovered_rules: ({ applied_rules, broken_rules }) => answer('rules_found', { uncovered_rules: uncoveredRules(applied_rules, broken_rules) }),
   fill_message: ({ message_text, message_arguments }) =>
     answer('filled_message', { filled_text: fillMessage(message_text, Object.fromEntries(message_arguments.map((a) => [a.argument_name, a.argument_text]))) }),
+  name_fault: ({ fault_operation, failure_message }) => answer('fault', { fault_text: $fault(fault_operation, { failure_message }) }),
+  choose_output: ({ guarded_outputs, otherwise_output }) =>
+    answer('chosen_output', {
+      output_name: $choose(
+        guarded_outputs.map((g) => [g.output_name, () => g.when_holds] as const),
+        otherwise_output,
+      ),
+    }),
+  describe_guard: ({ guard_operation, output_name, when_text, earlier_whens }) =>
+    answer('guard_failure', { failure_text: guardMessage(guard_operation, output_name, when_text, earlier_whens) }),
+  judge_guards: ({ output_guards }) => {
+    const shape = { when: (name: string): GuardShape => ({ when: name }), otherwise: (): GuardShape => ({ otherwise: true }), none: (): GuardShape => ({}) };
+    const problems = guardProblems(output_guards.map((g) => shape[g.guard_kind](g.output_name)));
+    return problems.length === 0 ? answer('guards_accepted') : answer('guards_refused', { guard_problem_texts: problems.map((p) => p.problem) });
+  },
+  check_rule: ({ rule_name, applied, has_failure_message }) => {
+    const problem = ruleNameProblem(rule_name) ?? messageProblem(rule_name, applied, has_failure_message);
+    return problem === undefined ? answer('rule_accepted') : answer('rule_refused', { problem_text: problem });
+  },
+  find_rule_cycle: ({ rule_graph, start_rule }) => {
+    const cycle = cycleThrough(new Map(rule_graph.map((r) => [r.rule_name, r.used_rule_names])), start_rule);
+    return cycle ? answer('cycle_found', { rule_cycle: cycle }) : answer('no_cycle');
+  },
+  // The rules that the two rules use are put in place as the compiler does, then each meaning is compared as diff does.
+  judge_rule_change: ({ old_rule, new_rule, used_rules }) => {
+    const decls = used_rules.map((u) => ({
+      name: u.rule_name,
+      description: u.rule_name,
+      parameters: u.parameter_names,
+      parameterTypes: {},
+      text: u.rule_text,
+      deprecated: false,
+      path: [],
+    }));
+    const rules = callableRules(decls, standardCallables(), new Diagnostics());
+    const meaning = (rule: typeof old_rule): string => {
+      const args = rule.rule_arguments as Readonly<Record<string, unknown>>;
+      return meaningOf(rules.inPlace(parseRule(rule.rule_text, rules.arity)), Object.keys(args), args);
+    };
+    return meaning(old_rule) === meaning(new_rule) ? answer('same_meaning') : answer('other_meaning');
+  },
+  find_base_manifest: ({ manifest_path, domain_urn, tree_manifests }) => {
+    const found = baseManifest(
+      manifest_path,
+      domain_urn,
+      tree_manifests.map((m) => ({ path: m.manifest_path, urn: m.domain_urn })),
+    );
+    return found === undefined ? answer('base_missing') : answer('base_found', { manifest_path: found });
+  },
+  resolve_output: ({ output_name, value_definition, manifest_definitions }) => {
+    const definition = outputDefinition({ object: output_name, ...(value_definition === undefined ? {} : { value: value_definition }) }, (n) =>
+      manifest_definitions.includes(n),
+    );
+    return definition === undefined ? answer('bare_output') : answer('valued_output', { definition_name: definition });
+  },
 } satisfies DomainCore;
