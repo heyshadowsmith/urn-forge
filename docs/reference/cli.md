@@ -55,7 +55,7 @@ With `--format json`, `init`, `compile`, `verify`, `test` and `diff` write one J
 The exit code does not change.
 Each object has each key of its command, on each path: a key that does not apply is empty, such as `files` of a `compile` that fails.
 Only `from`, `to`, `breaking`, `allowed` and `why` of `diff` can be absent: they are there when both manifests compile.
-The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/toolchain.manifest.yaml` in the package state each key.
+The definitions `init_report`, `compile_report`, `verify_report`, `test_report` and `diff_report` of `self/reporting/reporting.manifest.yaml` in the package state each key.
 URN Forge checks each object against them before it writes it.
 
 | Key | In | Value |
@@ -303,7 +303,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `no-scenarios` | error | test | test: the features of a domain have no scenario, or `--name` matches none |
 | `io-error` | error | init, compile, verify, test, diff | A file or a folder cannot be read or written: it does not exist, it is not a folder, or the permissions refuse it |
 | `internal-error` | error | init, compile, verify, test, diff | urn-forge failed in a way that it does not expect, which is a bug of urn-forge |
-| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge |
+| `internal-contract` | error | init, compile, verify, test, diff | urn-forge broke its own contract: an answer of urn-forge does not keep a rule of a manifest of `self/`, which is a bug of urn-forge |
 
 A severity of `by-version` is a warning when the new version allows the change, and an error when it does not.
 `usage` comes as a problem only with `--format json`; as text, the usage shows.

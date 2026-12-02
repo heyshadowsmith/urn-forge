@@ -1,0 +1,484 @@
+# urn-forge's own contract, enforcement: what the generated harness gives a caller. The core calls the functions that urn-forge
+# really uses, so the scenarios test the toolchain, not a copy. tests/self.test.ts keeps each definition that
+# another domain of self/ also declares equal to it, and each list of the vocabulary equal to the package.
+manifest:
+  namespace: urn-forge
+  domain: enforcement
+  description: "What the generated harness gives a caller: a check, a call and its result, the faults, the output that the guards select, and the names of the generated file"
+  version: 0.6.0
+
+definitions:
+  failure_text:
+    description: What a failure of a rule says, with each argument in braces, such as Must be at least {bound}
+    type: string
+    rules:
+      - minLength: 1
+      - pattern: '\S'
+
+  definition_name:
+    description: The name of a definition of a manifest, in lowercase snake_case, such as party_size
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  type_name:
+    description: The name of the TypeScript type that the generated file gives a definition, such as PartySize
+    type: string
+    rules:
+      - pattern: '^[A-Z][A-Za-z0-9]*$'
+
+  naming_request:
+    description: A definition whose type is named
+    type: object
+    properties: [definition_name]
+    rules:
+      - required: [definition_name]
+
+  named_type:
+    description: The type name of a definition
+    type: object
+    properties: [type_name]
+    rules:
+      - required: [type_name]
+
+  namespace_name:
+    description: The namespace of a manifest, which is also the namespace of its URNs
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9-]{1,31}$'
+
+  domain_name:
+    description: The domain of a manifest, such as booking
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  part_kind:
+    description: The section of the manifest that a part is in
+    type: string
+    rules:
+      - enum: [definition, rule, operation]
+
+  part_name:
+    description: The name of a part; a standard rule has a camelCase name, such as minLength
+    type: string
+    rules:
+      - pattern: '^[a-z][A-Za-z0-9_]{0,62}$'
+
+  urn:
+    description: The URN of a part, such as urn:demo:booking:definition:party_size
+    type: string
+
+  part:
+    description: A part of a manifest, named by its domain, its section and its name
+    type: object
+    properties: [namespace_name, domain_name, part_kind, part_name]
+    rules:
+      - required: [namespace_name, domain_name, part_kind, part_name]
+
+  part_urn:
+    description: The URN of a part
+    type: object
+    properties: [urn]
+    rules:
+      - required: [urn]
+
+  message_text:
+    description: The failure message of a rule, with a parameter in braces where its argument goes
+    type: string
+
+  argument_name:
+    description: The name of the parameter of an argument
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  argument_text:
+    description: An argument of a rule use, as its failure message shows it
+    type: string
+
+  message_argument:
+    description: One argument of a rule use, by the name of its parameter
+    type: object
+    properties: [argument_name, argument_text]
+    rules:
+      - required: [argument_name, argument_text]
+
+  message_arguments:
+    description: The arguments of a rule use
+    type: array
+    items: message_argument
+
+  message_request:
+    description: A failure message and the arguments of a use of its rule
+    type: object
+    properties: [message_text, message_arguments]
+    rules:
+      - required: [message_text, message_arguments]
+
+  filled_text:
+    description: The failure message of a rule use, with its arguments in place
+    type: string
+
+  filled_message:
+    description: The failure message with the arguments in place
+    type: object
+    properties: [filled_text]
+    rules:
+      - required: [filled_text]
+
+  json_value:
+    description: "Any JSON value but null: the argument of a rule use, or the value of an answer"
+    type: union
+    variants: [json_string, json_number, json_flag, json_list, json_map]
+
+  json_string:
+    description: A JSON value that is a string
+    type: string
+
+  json_number:
+    description: A JSON value that is a number
+    type: number
+
+  json_flag:
+    description: A JSON value that is true or false
+    type: boolean
+
+  json_list:
+    description: A JSON value that is a list
+    type: array
+    items: json_value
+
+  json_map:
+    description: A JSON value that is a map, such as the arguments of the parameters of a rule by name
+    type: map
+    values: json_value
+
+  rule_text:
+    description: An expression of the rule language that gives true when the value keeps the rule
+    type: string
+    rules:
+      - pattern: '\S'
+
+  operation_name:
+    description: The name of an operation of a manifest, in lowercase snake_case
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}$'
+
+  failure:
+    description: "A rule that a value breaks: the definition or the operation of the rule, the rule, the place of the value, and the failure message"
+    type: object
+    properties:
+      - definition: part_name
+      - rule: part_name
+      - path: value_path
+      - failure_message: failure_text
+    rules:
+      - required: [definition, rule, path, failure_message]
+
+  value_path:
+    description: The place of a value in the value that is checked, such as contact.email or dishes[0].amount, or empty for the whole value
+    type: string
+
+  failures:
+    description: The rules that a value breaks, one or more
+    type: array
+    items: failure
+    rules:
+      - minItems: 1
+
+  accepted:
+    description: "True: the value keeps the contract"
+    type: boolean
+    rules:
+      - is_true
+
+  refused:
+    description: "False: the value breaks the contract"
+    type: boolean
+    rules:
+      - is_false
+
+  check_accepted:
+    description: The result of check for a value that keeps each rule of its definition
+    type: object
+    properties:
+      - ok: accepted
+      - domain: urn
+      - value: json_value
+    rules:
+      - required: [ok, domain, value]
+
+  check_refused:
+    description: The result of check for a value that breaks a rule of its definition
+    type: object
+    properties:
+      - ok: refused
+      - domain: urn
+      - failures
+    rules:
+      - required: [ok, domain, failures]
+
+  call_answered:
+    description: "The result of runOperation when the input and the answer keep the contract: the answer of the core, its output and its value"
+    type: object
+    properties:
+      - ok: accepted
+      - domain: urn
+      - operation: operation_name
+      - output: definition_name
+      - value: json_value
+    rules:
+      - required: [ok, domain, operation, output, value]
+
+  call_refused:
+    description: The result of runOperation when the input or the answer breaks the contract, by its kind
+    type: union
+    tag: kind
+    variants:
+      InputRejected: input_rejected
+      ContractViolation: contract_violation
+
+  refusal_kind:
+    description: >-
+      Why a call is refused - InputRejected, the caller sent an input that breaks the contract, so the core
+      did not run; or ContractViolation, the core answered what the contract does not allow, which is a bug
+      in the core
+    type: string
+    rules:
+      - enum: [InputRejected, ContractViolation]
+
+  input_rejected:
+    description: A call whose input breaks the contract; the core did not run
+    type: object
+    properties:
+      - ok: refused
+      - domain: urn
+      - operation: operation_name
+      - kind: refusal_kind
+      - failures
+    rules:
+      - required: [ok, domain, operation, kind, failures]
+
+  contract_violation:
+    description: A call whose answer breaks the contract, which is a bug in the core
+    type: object
+    properties:
+      - ok: refused
+      - domain: urn
+      - operation: operation_name
+      - kind: refusal_kind
+      - failures
+    rules:
+      - required: [ok, domain, operation, kind, failures]
+
+  fault_request:
+    description: A failure of a call with { otherwise }, and the operation of the call
+    type: object
+    properties:
+      - fault_operation: operation_name
+      - failure_message: failure_text
+    rules:
+      - required: [fault_operation, failure_message]
+
+  fault_text:
+    description: "The text of a failure of a call with { otherwise }: the operation, a colon, and the failure message"
+    type: string
+    rules:
+      - pattern: '^[a-z][a-z0-9_]{0,62}: \S'
+
+  fault_texts:
+    description: The texts of the failures of a call with { otherwise }, one for each failure
+    type: array
+    items: fault_text
+
+  fault:
+    description: The text of one failure of a call with { otherwise }
+    type: object
+    properties: [fault_text]
+    rules:
+      - required: [fault_text]
+
+  call_settled:
+    description: >-
+      The result of runOperation with { otherwise }, which is never a failure. On a failure, value is the
+      value of otherwise, there is no output, and faults has one text for each failure
+    type: object
+    properties:
+      - value: json_value
+      - output: part_name
+      - faults: fault_texts
+    rules:
+      - required: [value, faults]
+      - output_or_faults
+
+  when_holds:
+    description: Whether the when of an output is true for the input
+    type: boolean
+
+  guarded_output:
+    description: An output with a when, and whether its when is true for the input
+    type: object
+    properties:
+      - output_name: part_name
+      - when_holds
+    rules:
+      - required: [output_name, when_holds]
+
+  guarded_outputs:
+    description: The outputs of an operation that have when, in the order of the manifest
+    type: array
+    items: guarded_output
+    rules:
+      - minItems: 1
+
+  choice_request:
+    description: The outputs with when of an operation, in their order, and its last output, otherwise
+    type: object
+    properties:
+      - guarded_outputs
+      - otherwise_output: part_name
+    rules:
+      - required: [guarded_outputs, otherwise_output]
+
+  chosen_output:
+    description: The output that the contract selects for the input, as choose gives it and the harness checks it
+    type: object
+    properties:
+      - output_name: part_name
+    rules:
+      - required: [output_name]
+
+  earlier_whens:
+    description: The when of each output before an output, in their order
+    type: array
+    items: rule_text
+
+  guard_message_request:
+    description: An output of an operation, its when, or none for otherwise, and the when of each earlier output
+    type: object
+    properties:
+      - guard_operation: operation_name
+      - output_name: part_name
+      - when_text: rule_text
+      - earlier_whens
+    rules:
+      - required: [guard_operation, output_name, earlier_whens]
+
+  guard_failure:
+    description: What a failure of a guard says, with the rule when, when the core answers another output
+    type: object
+    properties: [failure_text]
+    rules:
+      - required: [failure_text]
+
+rules:
+  is_the_type_name:
+    description: >-
+      The type name is the PascalCase of the definition name: each part between underscores, with its first letter
+      in upper case, joined. A name that the generated file declares itself gets Value after it: Failure,
+      RuleError, DomainCore, Operations, Definitions, OperationName, DefinitionName, OperationResult and
+      CheckResult, so failure gives FailureValue
+    rule: >-
+      cel.bind(pascal, input.definition_name.split('_').filter(w, w != '').map(w, w.substring(0, 1).upperAscii() + w.substring(1)).join(''),
+      output.type_name == (pascal in ['Failure', 'RuleError', 'DomainCore', 'Operations', 'Definitions', 'OperationName', 'DefinitionName', 'OperationResult', 'CheckResult'] ? pascal + 'Value' : pascal))
+    failure_message: The type name is not the PascalCase of the definition name, with Value after a reserved name
+
+  at_most_the_name_and_value:
+    description: A type name drops the underscores of the definition name, and adds Value at most (for a name that the generated file uses itself)
+    rule: size(output.type_name) <= size(input.definition_name) + 5
+    failure_message: The type name is longer than the definition name and Value
+
+  joins_the_parts:
+    description: A URN is urn, the namespace, the domain, the section and the name, joined by colons
+    rule: "output.urn == 'urn:' + input.namespace_name + ':' + input.domain_name + ':' + input.part_kind + ':' + input.part_name"
+    failure_message: The URN is not urn:<namespace>:<domain>:<section>:<name>
+
+  fills_each_argument:
+    description: >-
+      Each parameter in braces that has an argument becomes the argument; no braces of an argument stay; and a
+      message with no argument stays as it is
+    rule: >-
+      input.message_arguments.all(a, !output.filled_text.contains('{' + a.argument_name + '}') &&
+      (!input.message_text.contains('{' + a.argument_name + '}') || output.filled_text.contains(a.argument_text))) &&
+      (size(input.message_arguments) > 0 || output.filled_text == input.message_text)
+    failure_message: A parameter in braces is not its argument
+
+  is_true:
+    description: The flag is true
+    rule: self
+    failure_message: Must be true
+
+  is_false:
+    description: The flag is false
+    rule: "!self"
+    failure_message: Must be false
+
+  output_or_faults:
+    description: A settled call has an output, or faults, and not both
+    rule: has(self.output) != (size(self.faults) > 0)
+    failure_message: A settled call must have an output or faults, and not both
+
+  names_the_operation_and_the_message:
+    description: A fault is the operation, a colon, and the failure message
+    rule: "output.fault_text == input.fault_operation + ': ' + input.failure_message"
+    failure_message: A fault must be the operation, a colon and the failure message
+
+  some_when_holds:
+    description: The when of an output is true for the input
+    rule: input.guarded_outputs.exists(g, g.when_holds)
+
+  the_first_output_that_holds:
+    description: The output is the first output whose when is true, or otherwise when no when is true
+    rule: >-
+      some_when_holds() ? output.output_name == input.guarded_outputs.filter(g, g.when_holds)[0].output_name
+      : output.output_name == input.otherwise_output
+    failure_message: The output must be the first whose when holds, or otherwise
+
+  says_the_guard:
+    description: >-
+      A guard failure names the operation, the output that it must answer, and its when; for otherwise, the
+      negation of each earlier when
+    rule: >-
+      has(input.when_text)
+      ? output.failure_text == input.guard_operation + ' must answer ' + input.output_name + ' when ' + input.when_text
+      : output.failure_text == input.guard_operation + ' must answer ' + input.output_name + ' when no other output holds: not ' + input.earlier_whens.join(', not ')
+    failure_message: A guard failure must name the operation, the output and its guard
+
+operations:
+  to_type_name:
+    description: Name the TypeScript type of a definition, as the generated file does
+    input: naming_request
+    output:
+      - named_type: [at_most_the_name_and_value, is_the_type_name]
+
+  name_part:
+    description: The URN of a part, as the generated file, diff and gate 5 give it
+    input: part
+    output:
+      - part_urn: [joins_the_parts]
+
+  fill_message:
+    description: The failure message of a use of a rule, with its arguments in place, as a failure gives it
+    input: message_request
+    output:
+      - filled_message: [fills_each_argument]
+
+  name_fault:
+    description: The text of a failure of a call with { otherwise }, as faults gives it
+    input: fault_request
+    output:
+      - fault: [names_the_operation_and_the_message]
+
+  choose_output:
+    description: The output that the contract selects for an input, by the when of each output, as choose gives it and the harness checks it
+    input: choice_request
+    output:
+      - chosen_output: [the_first_output_that_holds]
+
+  describe_guard:
+    description: What a failure says when the core answers an output whose guard does not hold
+    input: guard_message_request
+    output:
+      - guard_failure: [says_the_guard]

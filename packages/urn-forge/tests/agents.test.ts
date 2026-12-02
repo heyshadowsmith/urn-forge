@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli.js';
 import { compileManifest } from '../src/compile.js';
 import { contractGate } from '../src/verify/contract.js';
-import { check } from '../self/generated/toolchain.generated.js';
+import { check } from '../self/contract_language/generated/contract_language.generated.js';
 
 /** A test of the target that does not pass yet: it.fails until its step is built, then it. */
 const target = { fixes: it, json: it, reference: it, schema: it, init: it, base: it };

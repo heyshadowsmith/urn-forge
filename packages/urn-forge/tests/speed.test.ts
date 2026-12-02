@@ -18,8 +18,8 @@ describe('the parsed files of one run', () => {
   it('are shared by the programs of its domains', () => {
     const sourceFiles: SourceFiles = new Map();
     const options = {
-      corePath: `${PACKAGE}self/core.ts`,
-      generatedPath: `${PACKAGE}self/generated/toolchain.generated.ts`,
+      corePath: `${PACKAGE}self/reporting/core.ts`,
+      generatedPath: `${PACKAGE}self/reporting/generated/reporting.generated.ts`,
       tsconfigPath: `${PACKAGE}tsconfig.json`,
       show: (p: string) => p,
       sourceFiles,

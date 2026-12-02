@@ -263,7 +263,7 @@ export const CODES = {
     fix: 'Report it in an issue of urn-forge, with the message; run the command again with URN_FORGE_DEBUG=1 to add the stack.',
   },
   'internal-contract': {
-    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of `self/toolchain.manifest.yaml`, which is a bug of urn-forge',
+    meaning: 'urn-forge broke its own contract: an answer of urn-forge does not keep a rule of a manifest of `self/`, which is a bug of urn-forge',
     severity: 'error',
     commands: ['init', 'compile', 'verify', 'test', 'diff'],
     fix: 'Report it in an issue of urn-forge, with the message: urn-forge broke its own contract, and your project did not cause it.',

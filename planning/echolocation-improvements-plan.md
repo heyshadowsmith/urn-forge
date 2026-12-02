@@ -389,6 +389,25 @@ On a copy of Echolocation at `2eec345`:
 Gate 5 reports 3 removed rules for the new movement manifest, as before: `flaps_once_in_the_air`, `starts_nothing` and `lands_softly`.
 The guards of `grip_wall` compare equal to its old rules.
 
+### Rework 5: the self contract in five domains
+
+urn-forge's own contract was one manifest, `urn:urn-forge:toolchain`, of about 2,500 lines.
+It is now five domains, one for each capability of urn-forge, each in its folder of `self/` with its manifest, core, features and generated file:
+
+| Domain | Capability |
+| --- | --- |
+| `contract_language` | What a manifest can say |
+| `contract_evolution` | What a change of a manifest does to its callers |
+| `verification` | The gates of `verify` |
+| `enforcement` | What the generated harness gives a caller |
+| `reporting` | What the commands tell a person or an agent |
+
+A domain cannot read a definition of another domain, so each one declares the terms that it shares.
+`tests/self.test.ts` keeps each copy equal, and the `shared.feature` of each domain breaks each rule of its shared terms.
+Each list of the vocabulary is in the domain that owns it.
+`src/self.ts` sends each decision to the harness of its domain.
+Each domain starts at 0.6.0; gate 5 gives `base-missing` one time for each new domain.
+
 ## Release notes for 0.6.0
 
 0.6.0 has breaking changes.

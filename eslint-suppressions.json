@@ -64,11 +64,6 @@
       "count": 1
     }
   },
-  "packages/urn-forge/self/core.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    }
-  },
   "packages/urn-forge/src/assets.ts": {
     "sonarjs/no-nested-assignment": {
       "count": 1
@@ -825,14 +820,6 @@
       "count": 1
     }
   },
-  "packages/urn-forge/src/self.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    }
-  },
   "packages/urn-forge/src/ts.ts": {
     "@typescript-eslint/no-unsafe-return": {
       "count": 1
@@ -1460,7 +1447,7 @@
   },
   "packages/urn-forge/tests/self.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 15
+      "count": 8
     },
     "@typescript-eslint/prefer-includes": {
       "count": 2
@@ -1478,9 +1465,6 @@
       "count": 1
     },
     "unicorn/consistent-existence-index-check": {
-      "count": 2
-    },
-    "unicorn/no-computed-property-existence-check": {
       "count": 2
     },
     "unicorn/no-for-each": {

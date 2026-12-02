@@ -13,7 +13,7 @@ export const MANIFEST_CODES = {
     meaning: 'A key that is not allowed, a key that is not there, or a value of the wrong shape',
     severity: 'error',
     commands: ['compile', 'verify', 'test', 'diff'],
-    fix: 'Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/toolchain.manifest.yaml of the package states each key.',
+    fix: 'Use only the keys that the message lists, with values of the type that it names; the definition manifest in self/contract_language/contract_language.manifest.yaml of the package states each key.',
   },
   'unknown-definition': {
     meaning: 'A name that the manifest does not have',

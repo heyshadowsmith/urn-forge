@@ -7,7 +7,7 @@ The manifest is one YAML file for each domain, named for its domain: `<domain>.m
 It has four top-level sections.
 Only `manifest` is required.
 If a key is not on this page, `compile` stops with `manifest-shape`.
-The definition `manifest` in `node_modules/urn-forge/self/toolchain.manifest.yaml` states each key and its rules, as a manifest itself.
+The definition `manifest` in `node_modules/urn-forge/self/contract_language/contract_language.manifest.yaml` states each key and its rules, as a manifest itself.
 The [booking example](#example) at the end of this page uses all constructs.
 
 With no `manifest` in the config and no `--manifest`, a command reads the one `*.manifest.yaml` of the folder of the config.
