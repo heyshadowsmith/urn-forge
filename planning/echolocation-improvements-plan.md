@@ -1,0 +1,214 @@
+# urn-forge plan: the improvements from Echolocation (0.6.0)
+
+Dec 2, 2026
+
+This plan builds the spec "urn-forge improvements from Echolocation": seven changes and one bug fix, in one pull request.
+A project on 0.5.0 keeps working with no edit: each change adds a form or relaxes a check.
+Only a person decides a new manifest version, as before.
+
+## Build order
+
+One commit for each step, each with its tests, its docs and `npm run check` green.
+
+| # | Step | Spec |
+| --- | --- | --- |
+| 0 | This plan, with the design of Change 6 | |
+| 1 | An unknown parameter definition is a diagnostic, not a crash | Bug |
+| 2 | Gate 5 inlines arguments, finds a base manifest by its URN anywhere, and warns when it finds none | Change 3 |
+| 3 | The rule arguments in their own generated file | Change 1 |
+| 4 | `math.sqrt`, `pow`, `exp`, `sin`, `cos`, `hypot` and `math.near` | Change 4 |
+| 5 | `runOperation` with `{ otherwise }` | Change 2 |
+| 6 | Outputs with no value, outputs with one value, named parameters | Change 5 |
+| 7 | Gate 3 does not ask for a scenario that breaks `required` | Change 7 |
+| 8 | Named values and named conditions | Change 6 A, C |
+| 9 | Values shared across manifests | Change 6 B |
+| 10 | `when` and `otherwise` outputs | Change 6 D |
+| 11 | Release notes, 0.6.0, and the acceptance checks against a copy of Echolocation | |
+
+## Decisions where the spec meets the code
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Change 2 asks for `kind: 'rejected' \| 'violated'` on a failed result | A failed result already has `kind: 'InputRejected' \| 'ContractViolation'`, with that meaning. Renaming it would break each 0.5.0 caller that reads it, so it stays. Change 2 adds only the `otherwise` form |
+| 2 | Gate 5 and a base manifest from before 0.5.0, with no `description` | Gate 5 reads a base manifest with no `description` as if it had an empty one. Nothing else is relaxed. A manifest in the working tree still needs one |
+| 3 | The warning when gate 5 finds no base manifest | A new code, `base-missing`, a warning of gate 5. Today it is a silent pass |
+| 4 | Change 7: "the type of a definition" | The type is not a rule today, and gate 3 does not ask for a scenario for it. The change is to stop asking for `required`. A test shows that the harness still rejects each wrong type |
+| 5 | Change 5: a bare output name already means "an output of that definition" | A bare name, or a name with `[]`, still means that when a definition of that name exists. With no such definition, it is an output with no value. A 0.5.0 manifest reads as before |
+| 6 | Change 5: rules on an output with one value | A map form of an output: `- run: { value: velocity, rules: [...] }`. The short form `- run: velocity` is the same with no rules. The map form also holds `when` (step 10) |
+| 7 | Change 5: the name of an output with one value | The output has its own name, `run`, and its value has the definition `velocity`. Two outputs can have values of one definition |
+| 8 | The order of the steps | As the spec. Step 10 is built after you review its design below |
+
+## Step 1: an unknown parameter definition
+
+`parameters: [pose_every]` with no definition `pose_every` gives `unknown-definition` at `rules.<rule>.parameters.<i>`, naming the definition.
+Compile goes on to the next problems, and reports no `internal-error`.
+With step 6, the same check covers a definition in a map of parameters.
+
+## Step 2: gate 5
+
+- **A.** For each application of a rule, gate 5 and `diff` substitute its arguments into the expression of the rule, and print the result with number literals in one form (`700` and `700.0` are equal).
+  Two applications with the same printed result are the same, whatever the text of the rule or the names of its parameters.
+  When they differ, the direction of a bound is decided as today.
+- **D.** When the base manifest is not at the same path, gate 5 reads each `*.manifest.yaml` of the tree at the base, and takes the one whose `manifest.namespace` and `manifest.domain` are those of the domain.
+  It reads only those two keys to match.
+- When no base manifest matches, gate 5 gives `base-missing`, a warning, with the URN of the domain.
+- The pull request records the warnings of `verify --base` on Echolocation's history from its 0.5.0 upgrade, before and after.
+
+## Step 3: the arguments file
+
+- `compile` writes `<out>/<domain>.arguments.ts`, which exports `Arguments`, `as const`, with the shape of today.
+  It imports nothing, and holds no function.
+- `<domain>.generated.ts` imports `Arguments` from it and exports it again, so each import of today works.
+- Gate 2: an import of the arguments file does not make a file a shell file.
+  An import of `Arguments` from the generated file still does.
+- Gate 4 checks the arguments file for drift.
+  `compile` removes it as an orphan, as any generated file.
+
+## Step 4: math
+
+| Function | Meaning |
+| --- | --- |
+| `math.sqrt(x)` | The square root |
+| `math.pow(x, y)` | x to the power y |
+| `math.exp(x)` | e to the power x |
+| `math.sin(x)`, `math.cos(x)` | The sine and the cosine, in radians |
+| `math.hypot(x, y)` | The length of (x, y) |
+| `math.near(a, b)` | True when `\|a − b\| <= 1e-9 × max(1, \|a\|, \|b\|)` |
+
+Each takes doubles and gives a double (`near` gives a bool), with JavaScript's `Math`.
+An int argument is `rule-type`, as for `math.floor`.
+
+## Step 5: `otherwise`
+
+`runOperation(core, operation, input, { otherwise })` gives `{ value, output, faults }` and never a failed result.
+On success, `faults` is empty.
+On a failure, `value` is `otherwise`, `output` is `undefined`, and `faults` has one text for each failure: `<operation>: <failure message>`.
+`otherwise` has the type of the value of the operation: the union of the values of its outputs.
+The form with three arguments does not change.
+
+## Step 6: outputs and parameters
+
+| Form | Meaning | The core answers |
+| --- | --- | --- |
+| `- harmless` or `- harmless: []`, and no definition `harmless` | An output with no value. Its rules read `input` only | `answer('harmless')` |
+| `- run: velocity` | An output `run` whose value has the definition `velocity`, of any type. Its rules read the value as `output` | `answer('run', 230)` |
+| `- run: { value: velocity, rules: [...] }` | The same, with rules | |
+| `parameters: { rise: velocity, push: velocity }` | Named parameters, each with its definition. A rule reads each by its name, and `{rise}` in its failure message | |
+
+The generated types, `Arguments`, the steps (`Then the output is "harmless"` with no table, or a table of one column for one value) and `diff` take each form.
+
+## Step 7: gate 3
+
+Gate 3 does not report `uncovered-rule` for `required`.
+Each other rule of a definition still needs a scenario that breaks it.
+A scenario that breaks `required` still runs, and passes.
+
+## Change 6: the design (steps 8 to 10)
+
+Please review this part.
+I build steps 1 to 7 first, and step 10 only after your review.
+
+### A. Named values
+
+```yaml
+values:
+  kick_fall:
+    description: The fall speed over which a wanderer on a wall can kick
+    type: velocity
+    value: 100
+```
+
+- `type` names a definition.
+  The value must keep its rules, or it is `rule-argument`.
+- An argument can name a value: `- kicks_from_a_wall: { speed: kick_fall }`, or `- minimum: kick_fall` for one parameter.
+  A string argument that is the name of a value is the value.
+  To give the string itself, there must be no value of that name: a clash is `manifest-shape`.
+- A rule, a condition or a `when` can read a value by its name, as a constant: `output.rise == -kick_speed`.
+  A value cannot have the name of a parameter, `input`, `output`, `self` or a function.
+- `Arguments.values.kick_fall` is `100`, and each application that names it has `100` as its argument.
+- Each value has a URN, `urn:<namespace>:<domain>:value:<name>`.
+- `diff` and gate 5 report a change of a value once, with the applications that it reaches.
+  Its direction is the direction of each application, as for a bound.
+
+### C. Named conditions
+
+```yaml
+conditions:
+  can_kick:
+    description: A wanderer in the air can kick off the wall beside it
+    parameters: { speed: velocity }
+    condition: input.wall != 0 && (input.clinging || input.fall_speed > speed)
+```
+
+- A rule, a `when` or another condition calls it: `can_kick(kick_fall) && input.pressed`.
+- A condition is a bool expression.
+  It can read what the caller can read (`input`, `output`, `self`), its parameters and the values.
+  A condition that calls itself, directly or through others, is `rule-syntax`.
+- The type checker checks each call: the count and the types of the arguments.
+- A condition is inlined where it is called: in the generated checks, and before gate 5 and `diff` compare (step 2).
+  Thus a condition changes what each rule that calls it accepts, and gate 5 reports it there.
+
+### B. Shared values
+
+```yaml
+values:
+  quietest:
+    description: The quietest sound that a creature hears
+    from: urn:echolocation:acoustics:value:clap_base
+```
+
+- `from` names a value of another domain by its URN.
+  The value has the type and the number of that value.
+- `compile`, `verify` and `test` find that domain among the domains of the config.
+  A domain that is not there, or a value that it does not have, is `unknown-definition` at `values.<name>.from`.
+  A cycle of `from` is `unknown-definition` too.
+- `compileManifest` alone, and `diff` of two files, cannot see other domains: `diff` compares the URN of `from`, and a change of the URN is a change of the value.
+- The generated `Arguments` holds the resolved number.
+- Gate 5 resolves `from` in the tree at the base, with the search by URN of step 2.
+  A change of the shared value is reported in each domain that uses it, and the version of that domain decides, as usual.
+
+### D. `when` and `otherwise`
+
+```yaml
+operations:
+  land:
+    description: Decide how the wanderer lands
+    input: landing_request
+    output:
+      - thud: { when: input.fall_speed > hard_fall, rules: [names_the_fall] }
+      - soft_landing: otherwise
+```
+
+- An output can have `when`: a bool expression over `input`, the values and the conditions.
+  It cannot read `output`.
+- The last output can be `otherwise`, alone or as `{ when: otherwise, rules: [...] }`.
+- In an operation, either each output has `when` and the last one is `otherwise`, or no output has `when`.
+  A mix is `manifest-shape`, as an `otherwise` that is not last.
+- The guard of an output is its `when`, and the negation of each `when` before it.
+  `otherwise` is the negation of each `when`.
+  Thus the outputs exclude each other, and they cover each input, by construction.
+- **The harness.** After the core answers, the harness checks the guard of the output it chose.
+  When the guard is false, the result is a `ContractViolation` with the rule `when` of the operation: "land must answer thud when input.fall_speed > hard_fall".
+- **The core types.** No change.
+  The core still returns one of the outputs; the harness checks that it is the right one.
+- **`diff` and gate 5.** They compare the guard of each output, with its conditions and values inlined (step 2).
+  A changed guard is breaking: an input can get another output.
+  A new order of the outputs changes guards, so it is breaking, unless the guards stay equal.
+- **Gate 3.** Each output still needs a scenario that ends with it (`uncovered-output`).
+  The guards need no other scenario: a guard is not a rule that an input breaks.
+- **Gherkin.** `Then the output is "thud"` checks the output as today.
+  A scenario whose core answers the wrong output fails with the `when` failure.
+
+## Acceptance
+
+- The bug: the reproduction of the spec gives `unknown-definition`, not `internal-error`.
+- Gate 5: Echolocation's commits that moved numbers into parameters report no change, and the 0.5.0 upgrade and the move to `contracts/` each compare all 7 domains and report no change.
+- The arguments file: a file that imports only `movement.arguments.ts`, and is not in the shell of movement, passes gate 2.
+  The same file with `Arguments` from `movement.generated.ts` fails with `outside-shell`.
+- Math: `math.near(output.speed, math.hypot(input.x, input.y) * pace)` compiles, and a scenario at 400 px passes with its exact decimal.
+- `otherwise`: a typed caller has no branch.
+  A test of the harness shows one `InputRejected` and one `ContractViolation`.
+- Outputs: Echolocation's movement manifest can be written with no definition that only names a parameter and no echo field, and passes `verify` and `test`.
+- Gate 3: Echolocation can delete its scenarios that only break `required`, and passes gate 3.
+- Change 6: Echolocation's movement manifest names 100 once, calls `can_kick` in place of 5 copies, and states `land` as `thud` when the fall is hard, `otherwise` `soft_landing`, and passes `verify` and `test`.
+- A 0.5.0 project passes each command with no edit: the booking fixture, `self/`, and a copy of Echolocation as it is.
