@@ -118,7 +118,10 @@ describe('compile after a write that fails', () => {
     const r = await run(dir, ['compile', '--format', 'json']);
     expect(r.code).toBe(1);
     const report = JSON.parse(r.out) as { files: { path: string; status: string }[]; problems: { code: string }[] };
-    expect(report.files).toEqual([{ domain: 'urn:demo:booking', status: 'wrote', path: 'booking/generated/booking.generated.ts' }]);
+    expect(report.files).toEqual([
+      { domain: 'urn:demo:booking', status: 'wrote', path: 'booking/generated/booking.generated.ts' },
+      { domain: 'urn:demo:booking', status: 'wrote', path: 'booking/generated/booking.arguments.ts' },
+    ]);
     expect(report.problems.map((p) => p.code)).toEqual(['deprecated-use', 'deprecated-use', 'io-error']);
     expect(existsSync(join(dir, 'booking', 'generated', 'booking.generated.ts'))).toBe(true);
   });

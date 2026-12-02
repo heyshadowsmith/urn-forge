@@ -170,10 +170,12 @@ export function boundaryGate(options: BoundaryOptions, coreProgram: TS.Program |
   // Each path is compared by its real path: a project reached through a symlink has one file under two names.
   const coreDir = dirname(real(options.corePath)) + sep;
   const generated = real(options.generatedPath);
+  // The arguments file is data that the generated file exports again: neither a core file nor a door to the core.
+  const args = real(options.generatedPath.replace(/\.generated\.ts$/u, '.arguments.ts'));
   const coreFiles = coreProgram
     .getSourceFiles()
     .map((s) => resolve(s.fileName))
-    .filter((f) => real(f).startsWith(coreDir) && real(f) !== generated && !f.includes(`${sep}node_modules${sep}`));
+    .filter((f) => real(f).startsWith(coreDir) && real(f) !== generated && real(f) !== args && !f.includes(`${sep}node_modules${sep}`));
   const coreKeys = new Set(coreFiles.map(real));
   const declared = new Set(options.shell.flatMap(sourcesUnder).filter((f) => f !== generated && !coreKeys.has(f)));
   const shellFiles = [...declared];

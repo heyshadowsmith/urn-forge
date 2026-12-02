@@ -553,9 +553,21 @@ function argumentsCode(applications: readonly Application[]): string {
   ].join('\n');
 }
 
-/** The generated file of a model. */
+/** The generated file of a model. It exports `Arguments` again from the arguments file, so that each import of 0.5 works. */
 export function generatedFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
-  const code = [definitionsCode(model, applications), operationsCode(model, applications), argumentsCode(applications)].join('\n');
-  const body = [runtimeSource(code), code].join('\n');
+  const argumentsName = `${model.header.domain}.arguments.ts`;
+  const code = [definitionsCode(model, applications), operationsCode(model, applications)].join('\n');
+  const again = [
+    '/** The arguments of the rules. A file that reads only a number imports the arguments file, which is not the harness. */',
+    `export { Arguments } from './${argumentsName.replace(/\.ts$/u, '.js')}';`,
+    '',
+  ].join('\n');
+  const body = [runtimeSource(code), code, again].join('\n');
+  return header(source, fingerprint(body), domainUrn(model.header)) + body;
+}
+
+/** The arguments file of a model: `Arguments`, data only, with no import and no function. */
+export function argumentsFile(model: Model, applications: readonly Application[], source: string, fingerprint: (body: string) => string): string {
+  const body = argumentsCode(applications);
   return header(source, fingerprint(body), domainUrn(model.header)) + body;
 }

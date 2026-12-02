@@ -250,3 +250,11 @@ Changes from the plan:
 - **The self manifest and the package are 0.6.0 from this step**, as the new code is in the vocabulary of `self/`.
 
 The sabotages, each caught: no pairing by meaning, no folding, no search of other folders, a base manifest that needs a description, and no `base-missing`.
+
+### Step 3
+
+As the plan says. `compile` writes the generated file first, then the arguments file, so `generate(...)[0]` is still the harness.
+Gate 2 sets the arguments file apart from the core files too: the core imports it through the generated file, and it is in the folder of the core in the booking fixture.
+The pattern of the files that `compile` owns in `out` is now `*.generated.ts`, `*.arguments.ts` and `*.generated.sql`, for drift and for orphans.
+
+The sabotage, caught: the arguments file as a door to the core.

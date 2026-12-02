@@ -59,7 +59,7 @@ Do what the fix says, at the place that this table names:
 | The path or the permissions that the message names | `io-error` |
 | The folder of init, or its package.json | `init-conflict`, `package-json-invalid` |
 | The core | `core-not-found`, `core-not-satisfying`, `type-error` |
-| The shell: declare each file that imports the core in the shell of its domain in the config, and call the core through `runOperation(core, operation, input)` | `outside-shell`, `direct-call`, `suppressed-check` |
+| The shell: declare each file that imports the core in the shell of its domain in the config, and call the core through `runOperation(core, operation, input)`. A file that only reads a number imports `<domain>.arguments.ts`, not the harness | `outside-shell`, `direct-call`, `suppressed-check` |
 | The scenarios | `feature-syntax`, `unknown-name`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule` |
 | The scenarios, as the test command starts them with the core | `scenario-failed`, `contract-violation`, `core-threw`, `core-load-failed`, `undefined-step`, `no-scenarios` |
 | Nothing by hand: run `npx urn-forge compile` | `drift` |

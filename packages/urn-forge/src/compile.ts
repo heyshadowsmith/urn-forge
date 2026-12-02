@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { ts } from './ts.js';
 import { Diagnostics, type Diagnostic } from './diagnostics.js';
-import { checksModule, generatedFile, type GeneratedFile } from './generate/code.js';
+import { checksModule, argumentsFile, generatedFile, type GeneratedFile } from './generate/code.js';
 import type { Failure } from './generate/runtime.js';
 import { propertyType, readManifest, type ManifestHeader } from './manifest.js';
 import { buildModel, type Model } from './model.js';
@@ -113,7 +113,17 @@ export function fingerprint(body: string): string {
   return `sha256:${createHash('sha256').update(body).digest('hex')}`;
 }
 
-/** The generated files of a compiled manifest. `source` is the manifest's path, for the header. */
+/** The name of the arguments file of a domain: `<domain>.arguments.ts`. */
+export function argumentsFileName(domain: string): string {
+  return `${domain}.arguments.ts`;
+}
+
+/** The generated files of a compiled manifest: the harness and the arguments. `source` is the manifest's path, for the header. */
 export function generate(compiled: Compiled & { readonly model: Model }, source: string): GeneratedFile[] {
-  return [{ path: generatedFileName(compiled.model.header.domain), content: generatedFile(compiled.model, compiled.applications, source, fingerprint) }];
+  const { model, applications } = compiled;
+  const args = argumentsFileName(model.header.domain);
+  return [
+    { path: generatedFileName(model.header.domain), content: generatedFile(model, applications, source, fingerprint) },
+    { path: args, content: argumentsFile(model, applications, source, fingerprint) },
+  ];
 }

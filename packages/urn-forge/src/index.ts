@@ -14,7 +14,7 @@ export { parseRule, CelSyntaxError, type Expr } from './cel/parse.js';
 export { print } from './cel/print.js';
 export { checkRule, type CelType, type Scope, type PropertyType, type RuleProblem } from './cel/check.js';
 
-export { compileManifest, generate, fingerprint, generatedFileName, manifestFileName, type Compiled } from './compile.js';
+export { compileManifest, generate, fingerprint, generatedFileName, argumentsFileName, manifestFileName, type Compiled } from './compile.js';
 export type { Failure } from './generate/runtime.js';
 
 /** Reads a manifest: the model when it has no error, and every diagnostic. */

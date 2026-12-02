@@ -57,8 +57,10 @@ Write a rule as what must be true of an answer, not as the calculation of the co
 "A jump goes up" and "a flap goes up less than a jump" are rules of the design.
 "A jump goes up at 700" is a value of the design, and the code also needs it.
 For a value of the design, give the rule a parameter, and apply the rule with the value.
-The code reads the value from `Arguments` of the generated file, so the contract and the code cannot disagree.
+The code reads the value from `Arguments` of the arguments file, `<domain>.arguments.ts`, so the contract and the code cannot disagree.
 A change of the value is then a change of the contract, which you review.
+
+A file that only reads a value imports the arguments file, and is not a shell file.
 
 Each part has a URN, such as `urn:acme:bookings:definition:party_size`.
 Failures, `diff` and the output of the gates use it, so a part is never confused with a part of another domain.

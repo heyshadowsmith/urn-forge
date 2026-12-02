@@ -45,7 +45,8 @@ describe('compile', () => {
     // The report is on stdout: the warning of the deprecated note, with its fix, then the files.
     expect(out.filter((l) => !/^booking\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
       'unchanged  generated/booking.generated.ts',
-      'compile passed: 0 written, 1 unchanged, 0 removed',
+      'unchanged  generated/booking.arguments.ts',
+      'compile passed: 0 written, 2 unchanged, 0 removed',
     ]);
     expect(err).toEqual([]);
   });
@@ -72,8 +73,9 @@ describe('compile', () => {
     writeFileSync(join(dir, 'generated', 'old.generated.ts'), '');
     expect((await run(dir, ['compile'])).out.filter((l) => !/^booking\.manifest\.yaml:\d+  warning|^  fix: /.test(l))).toEqual([
       'unchanged  generated/booking.generated.ts',
+      'unchanged  generated/booking.arguments.ts',
       'removed    generated/old.generated.ts',
-      'compile passed: 0 written, 1 unchanged, 1 removed',
+      'compile passed: 0 written, 2 unchanged, 1 removed',
     ]);
   });
 });
@@ -160,6 +162,14 @@ describe('verify', () => {
       writeFileSync(join(dir, 'screen.ts'), "import { core } from './barrel.js';\n\nexport const seated = core.seat_booking;\n");
       declare(dir, 'barrel.ts', 'screen.ts');
       expect((await problems(dir)).map((p) => [p.code, p.file, p.line])).toEqual([['direct-call', 'screen.ts', 3]]);
+    });
+
+    it('does not count a file that reads only the arguments file as a shell file; Arguments from the harness still counts', async () => {
+      const dir = copy();
+      writeFileSync(join(dir, 'tuning.ts'), "import { Arguments } from './generated/booking.arguments.js';\n\nexport const tuning = Arguments;\n");
+      expect(await problems(dir)).toEqual([]);
+      writeFileSync(join(dir, 'tuning.ts'), "import { Arguments } from './generated/booking.generated.js';\n\nexport const tuning = Arguments;\n");
+      expect((await problems(dir)).map((p) => [p.code, p.file])).toEqual([['outside-shell', 'tuning.ts']]);
     });
 
     it('checks a shell file that the tsconfig does not include', async () => {

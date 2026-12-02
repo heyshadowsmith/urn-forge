@@ -176,8 +176,9 @@ Also these forms of CEL, which a rule is unlikely to need: `format`, `strings.qu
 
 ## The generated file
 
-`compile` writes `<out>/<domain>.generated.ts` (default `src/generated`).
-The core and the shell import only this file.
+`compile` writes two files in `<out>` (default `src/generated`): `<domain>.generated.ts`, the harness, and `<domain>.arguments.ts`, the arguments of the rules.
+The core and the shell import the harness for `runOperation`.
+A file that only reads a value of the contract imports the arguments file: gate 2 does not count it as a shell file.
 
 | Export | What it is |
 | --- | --- |
@@ -188,12 +189,12 @@ The core and the shell import only this file.
 | `runOperation(core, operation, input)` | Checks the input, runs the core, checks the answer. Gives `{ ok: true, domain, operation, output, value }`, or `{ ok: false, domain, operation, kind: 'InputRejected' \| 'ContractViolation', failures }` |
 | `DOMAIN` | The URN of the domain, such as `urn:acme:bookings` |
 | `Definitions`, `Operations` | Each part with its URN, for the steps |
-| `Arguments` | The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |
+| `Arguments` | In the arguments file, and exported again by the harness. The argument of each parameter of each rule, by place: `Arguments.definitions.<definition>.<rule>`, `Arguments.outputs.<operation>.<output>.<rule>`, `Arguments.operations.<operation>.<rule>` |
 
 Each part has a URN: `urn:<namespace>:<domain>:<definition|rule|operation>:<name>`, such as `urn:acme:bookings:definition:party_size`. `diff`, gate 5 and the JSON output name parts by URN.
 The manifest and the scenarios use short names.
 
-When the core needs a value of the contract, for example a bound or a rate, read it from `Arguments`: `Arguments.definitions.party_size.maximum.bound`.
+When the code needs a value of the contract, for example a bound or a rate, read it from `Arguments` of the arguments file: `Arguments.definitions.party_size.maximum.bound`.
 Do not write the value again in the core.
 For a value of an operation, give the rule a parameter, and apply it with the value: `- quote: [{ costs_at_most: 500 }]`.
 
