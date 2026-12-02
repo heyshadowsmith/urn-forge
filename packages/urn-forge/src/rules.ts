@@ -257,16 +257,20 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     };
     const input = object(operation.input);
     if (!input) return;
+    let guardBroken = false;
     for (const output of operation.outputs) {
       // An output with no value has no output name: its rules read the input only.
       const type = output.definition === undefined ? undefined : object(output.definition);
       if (output.definition !== undefined && !type) continue;
-      if (output.guard) {
+      // A later guard holds the negation of each earlier when: a when that is wrong is reported once, at its output.
+      if (output.guard && !guardBroken) {
+        const before = diagnostics.list.length;
         apply({ rule: WHEN, path: [...output.path, output.object, WHEN] }, { input }, `the when of the output ${output.object} of ${operation.name}`, {
           kind: 'output',
           operation: operation.name,
           object: output.object,
         });
+        guardBroken = diagnostics.list.length > before;
       }
       for (const use of output.rules) {
         apply(use, { input, ...(type ? { output: type } : {}) }, `the output ${output.object} of ${operation.name}`, {

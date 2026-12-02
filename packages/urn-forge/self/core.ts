@@ -13,7 +13,7 @@ import { STEPS } from '../src/gherkin/patterns.js';
 import { guardProblems, NAMESPACE, type GuardShape } from '../src/manifest.js';
 import { guardMessage, outputDefinition } from '../src/model.js';
 import { callableRules, cycleThrough, messageProblem, ruleNameProblem } from '../src/named.js';
-import { standardCallables } from '../src/compile.js';
+import { compileManifest, standardCallables } from '../src/compile.js';
 import { standard, type Application } from '../src/rules.js';
 import { partUrn } from '../src/urn.js';
 import { baseManifest } from '../src/verify/base.js';
@@ -118,4 +118,45 @@ export const core = {
     );
     return definition === undefined ? answer('bare_output') : answer('valued_output', { definition_name: definition });
   },
+  // A small manifest, compiled by the compiler: a rule caller uses the rule used, or a standard rule, at the place.
+  compile_rule_use: ({ call_text, used_rule_text, used_deprecated, use_place }) => {
+    const compiled = compileManifest(ruleUseManifest(call_text, used_rule_text, used_deprecated === true, use_place));
+    const codes = (severity: string) => compiled.diagnostics.filter((d) => d.severity === severity).map((d) => d.code);
+    return compiled.model ? answer('rule_use_compiled', { warning_codes: codes('warning') }) : answer('rule_use_refused', { error_codes: codes('error') });
+  },
 } satisfies DomainCore;
+
+/** The text of a manifest in which the rule caller uses a rule at a place: a definition, an output, an operation or a when. */
+function ruleUseManifest(call: string, used: string | undefined, deprecated: boolean, place: string): string {
+  const quote = (text: string): string => JSON.stringify(text);
+  const output =
+    place === 'when'
+      ? [`      - answer: { when: ${quote(call)} }`, '      - other: otherwise']
+      : [place === 'output' ? '      - answer: [caller]' : '      - answer'];
+  return [
+    'manifest: { namespace: self, domain: use, description: A rule that uses a rule, version: 0.1.0 }',
+    'definitions:',
+    `  count: { description: A count, type: integer${place === 'definition' ? ', rules: [caller]' : ''} }`,
+    '  request: { description: A request, type: object, properties: [count], rules: [{ required: [count] }] }',
+    '  answer: { description: An answer, type: object, properties: [count], rules: [{ required: [count] }] }',
+    ...ruleLines(call, used, deprecated, place),
+    'operations:',
+    '  run_it:',
+    '    description: Run it',
+    '    input: request',
+    '    output:',
+    ...output,
+    ...(place === 'operation' ? ['    rules: [caller]'] : []),
+    '',
+  ].join('\n');
+}
+
+/** The rules section: the rule used, when it is a rule of the manifest, and the caller, except in a when. */
+function ruleLines(call: string, used: string | undefined, deprecated: boolean, place: string): string[] {
+  const quote = (text: string): string => JSON.stringify(text);
+  const rules = [
+    ...(used === undefined ? [] : [`  used: { description: The rule used, rule: ${quote(used)}${deprecated ? ', deprecated: true' : ''} }`]),
+    ...(place === 'when' ? [] : [`  caller: { description: The rule that uses it, rule: ${quote(call)}, failure_message: The rule breaks }`]),
+  ];
+  return rules.length === 0 ? [] : ['rules:', ...rules];
+}

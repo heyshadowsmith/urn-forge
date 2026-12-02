@@ -1516,6 +1516,47 @@ definitions:
     rules:
       - required: [definition_name]
 
+  use_place:
+    description: "Where a rule uses another rule: in a rule of a definition, of an output, of an operation, or in a when"
+    type: string
+    rules:
+      - enum: [definition, output, operation, when]
+
+  rule_use_request:
+    description: >-
+      A rule, caller, that uses another rule at a place. used_rule_text is the text of the rule used, a rule of
+      the manifest; with no text, the call names a standard rule
+    type: object
+    properties:
+      - call_text: rule_text
+      - used_rule_text: rule_text
+      - used_deprecated: deprecated
+      - use_place
+    rules:
+      - required: [call_text, use_place]
+
+  found_codes:
+    description: The codes that compile gives, one for each problem
+    type: array
+    items: code
+
+  rule_use_compiled:
+    description: The manifest compiles, with the codes of its warnings
+    type: object
+    properties:
+      - warning_codes: found_codes
+    rules:
+      - required: [warning_codes]
+
+  rule_use_refused:
+    description: The manifest does not compile, with the codes of its errors
+    type: object
+    properties:
+      - error_codes: found_codes
+    rules:
+      - required: [error_codes]
+      - has_an_error
+
 rules:
   # Rules of the decisions, in the order of the operations
 
@@ -1882,6 +1923,11 @@ rules:
     description: An output has no value when it names no definition and no definition has its name
     rule: '!has(input.value_definition) && !(input.output_name in input.manifest_definitions)'
     failure_message: An output that names a definition, or has the name of one, has a value
+
+  has_an_error:
+    description: A manifest that does not compile has an error
+    rule: size(self.error_codes) > 0
+    failure_message: A refused manifest must have an error
 
 operations:
   # The operations: each decision of urn-forge, with its input, its outputs and the rules of each answer.
@@ -2447,3 +2493,13 @@ operations:
     output:
       - valued_output: [named_or_own_definition]
       - bare_output: [no_definition_of_its_name]
+
+  compile_rule_use:
+    description: >-
+      Compile a manifest in which a rule uses another rule at a place, as compile does: a rule works where its
+      text works, a rule of a definition can use a standard rule, a when cannot read output, and a use of a
+      deprecated rule gives a warning
+    input: rule_use_request
+    output:
+      - rule_use_compiled
+      - rule_use_refused

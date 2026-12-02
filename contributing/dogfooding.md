@@ -34,6 +34,7 @@ It answers `breaking_allowed` or `breaking_refused`, each with the reason.
 - `judge_rule_change` tells if a rule keeps its meaning after a change, as `diff` and gate 5 compare it.
 - `find_base_manifest` gives the manifest of the tree at the base that gate 5 compares with: by its path, or by its URN.
 - `resolve_output` gives the definition of the value of an output, or no value.
+- `compile_rule_use` compiles a small manifest in which a rule uses another rule at a place, and gives the codes of its problems.
 
 Its definitions are also the vocabulary of urn-forge: each code, each standard rule, each function of the rule language, each step and each gate, as an enum. [`tests/self.test.ts`](../packages/urn-forge/tests/self.test.ts) keeps each list equal to its source in the package, and to the pages that name it: `AGENTS.md`, the skill and the reference.
 
@@ -75,6 +76,7 @@ It does not have a copy:
 - `check_rule` calls `ruleNameProblem` and `messageProblem`, and `find_rule_cycle` calls `cycleThrough`, from `src/named.ts`.
 - `judge_rule_change` puts the rules in place with `callableRules` from `src/named.ts`, and compares with `meaningOf` from `src/diff/inline.ts`.
 - `find_base_manifest` calls `baseManifest` from `src/verify/base.ts`, which gate 5 uses.
+- `compile_rule_use` writes a small manifest and compiles it with `compileManifest`, the compiler of `compile`.
 
 Thus the scenarios of `self/` test the toolchain.
 If a change to `typeName` or `allowsBreaking` changes a result, a scenario of `self/` fails.
