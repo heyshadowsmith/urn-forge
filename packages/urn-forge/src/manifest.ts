@@ -3,6 +3,7 @@
  * type of each value. Names between the parts are checked later, in the model.
  */
 import { isMap, isNode, isScalar, LineCounter, parseDocument, visit } from 'yaml';
+import type { Expr } from './cel/parse.js';
 import type { Diagnostics, Path } from './diagnostics.js';
 
 /** The types of JSON Schema. A definition can also name another definition as its type. */
@@ -68,7 +69,7 @@ export interface RuleDecl {
   readonly path: Path;
 }
 
-interface OutputDecl {
+export interface OutputDecl {
   /** The name of the output. */
   readonly object: string;
   /**
@@ -79,8 +80,24 @@ interface OutputDecl {
   /** The definition of the value, as the model resolves it; absent for an output with no value. */
   readonly definition?: string;
   readonly rules: readonly RuleUse[];
+  /** `when: <expression>`: the core answers this output when the expression holds and no earlier `when` does. */
+  readonly when?: string;
+  /** `- soft_landing: otherwise`: the core answers this output when no `when` holds. */
+  readonly otherwise?: boolean;
+  /** The guard of the output, as the model resolves it: its `when`, and the negation of each earlier one. */
+  readonly guard?: Guard;
   readonly path: Path;
 }
+
+/** The condition on the input under which an operation answers an output. */
+interface Guard {
+  readonly expr: Expr;
+  /** What the failure says: `land must answer thud when input.fall_speed > hard_fall`. */
+  readonly message: string;
+}
+
+/** The word of the last output of an operation whose outputs have `when`. */
+const OTHERWISE = 'otherwise';
 
 export interface OperationDecl {
   readonly name: string;
@@ -514,6 +531,7 @@ function readOutput(read: Reader, entry: unknown, at: Path): OutputDecl | undefi
     read.shape(at, `${show(at)} must be the name of an output, or a map of one output name to its rules, its definition, or both`);
     return undefined;
   }
+  if (form === OTHERWISE) return { object, rules: [], otherwise: true, path: at };
   if (typeof form === 'string') {
     const value = read.name(form, [...at, object]);
     return value === undefined ? undefined : { object, value, rules: [], path: at };
@@ -521,14 +539,36 @@ function readOutput(read: Reader, entry: unknown, at: Path): OutputDecl | undefi
   return isRecord(form) ? readOutputMap(read, object, form, at) : { object, rules: read.ruleUses(form, [...at, object]), path: at };
 }
 
-/** `- run: { value: velocity, rules: [rules] }`: an output with a definition, its rules, or both. */
+/** `- run: { value: velocity, rules: [rules], when: <expression> }`: an output with a definition, its rules, its guard. */
 function readOutputMap(read: Reader, object: string, form: Record<string, unknown>, at: Path): OutputDecl | undefined {
   const where = [...at, object];
-  const map = read.map(form, where, ['value', 'rules'], []);
+  const map = read.map(form, where, ['value', 'rules', 'when'], []);
   if (!map) return undefined;
   const value = map['value'] === undefined ? undefined : read.name(map['value'], [...where, 'value']);
   const rules = map['rules'] === undefined ? [] : read.ruleUses(map['rules'], [...where, 'rules']);
-  return { object, ...(value === undefined ? {} : { value }), rules, path: at };
+  const when = map['when'] === undefined ? undefined : read.text(map['when'], [...where, 'when']);
+  return { object, ...(value === undefined ? {} : { value }), rules, ...guardOf(when), path: at };
+}
+
+/** The guard of an output map: `when: <expression>`, or `when: otherwise`. */
+function guardOf(when: string | undefined): Pick<OutputDecl, 'when' | 'otherwise'> {
+  if (when === OTHERWISE) return { otherwise: true };
+  return when === undefined ? {} : { when };
+}
+
+/** Either each output has `when` and the last one is `otherwise`, or no output has either. */
+function checkGuards(read: Reader, outputs: readonly OutputDecl[], at: Path): void {
+  const guarded = outputs.filter((o) => o.when !== undefined || o.otherwise === true);
+  if (guarded.length === 0) return;
+  const last = outputs.at(-1);
+  for (const output of outputs) {
+    const path = output.path;
+    if (output.otherwise === true && output !== last) read.shape(path, `${show(path)} is otherwise: only the last output can be otherwise`);
+    else if (output !== last && output.when === undefined) read.shape(path, `${show(path)} needs when, as each other output of the operation has`);
+    else if (output === last && output.otherwise !== true) read.shape(path, `${show(path)} is the last output: give it otherwise, as the outputs have when`);
+  }
+
+  if (outputs.length === 1) read.shape(at, `${show(at)} has one output: it needs no when and no otherwise`);
 }
 
 /** The parameters of a rule, each with its definition: a list of definitions, or a map of names to definitions. */
@@ -591,6 +631,7 @@ function readOperation(read: Reader, name: string, value: unknown, path: Path): 
       if (output) outputs.push(output);
     });
   }
+  checkGuards(read, outputs, outputPath);
   if (description === undefined || input === undefined) return undefined;
   return { name, description, input, outputs, rules, deprecated, path };
 }

@@ -855,16 +855,17 @@ definitions:
       - one_entry
 
   output_form:
-    description: "What follows the name of an output: its rules, the definition of its value, or a map of both"
+    description: "What follows the name of an output: its rules, the definition of its value, otherwise, or a map of these and its guard"
     type: union
     variants: [rule_uses, definition_name, output_value]
 
   output_value:
-    description: "An output with the definition of its value and its rules, such as { value: velocity, rules: [rises] }"
+    description: "An output with the definition of its value, its rules, and its guard, such as { value: velocity, rules: [rises], when: input.pressed }. The guard when otherwise is the last output, which the core answers when no other guard holds"
     type: object
     properties:
       - value: definition_name
       - rules: rule_uses
+      - when: rule_text
 
   rule_parameters:
     description: "The parameters of a rule: a list of definitions, each the name of its parameter, or a map of each name to its definition"

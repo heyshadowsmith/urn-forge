@@ -9,7 +9,8 @@ import { BOOL, checkRule, DOUBLE, INT, STRING, type CelType, type PropertyType, 
 import type { Expr } from './cel/parse.js';
 import { Diagnostics, type Path } from './diagnostics.js';
 import { propertyType, readManifest, RULE_NAME, type RuleUse } from './manifest.js';
-import { variantsOf, buildModel, requiredOf, type Definition, type Model, type Rule } from './model.js';
+import { variantsOf, buildModel, requiredOf, WHEN, type Definition, type Model, type Rule } from './model.js';
+import { print } from './cel/print.js';
 
 /** The standard set, loaded once, with the uses of its rules in its own definitions. A problem in it is a bug in urn-forge. */
 let standardSet: { readonly model: Model; readonly applications: readonly Application[] } | undefined;
@@ -175,6 +176,24 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
     return undefined;
   };
   const properties = propertiesOf(model);
+  // The guard of an output is a rule of that output, by the name when, which reads the input only.
+  const guardOf = (name: string, place: Place): { rule: Rule; owner: Model } | undefined => {
+    if (name !== WHEN || place.kind !== 'output') return undefined;
+    const guard = model.operations[place.operation]?.outputs.find((o) => o.object === place.object)?.guard;
+    if (!guard) return undefined;
+    const rule: Rule = {
+      name: WHEN,
+      description: guard.message,
+      parameters: [],
+      parameterTypes: {},
+      text: print(guard.expr),
+      failureMessage: guard.message,
+      deprecated: false,
+      path: [],
+      expr: guard.expr,
+    };
+    return { rule, owner: model };
+  };
 
   // A rule applied two times at one place would have two arguments under one key of Arguments.
   const applied = new Set<string>();
@@ -186,7 +205,7 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       return;
     }
     applied.add(key);
-    const found = find(use.rule);
+    const found = guardOf(use.rule, place) ?? find(use.rule);
     if (!found) {
       diagnostics.error('unknown-rule', use.path, `${use.rule} is not a rule of this manifest or a standard rule`);
       return;
@@ -236,6 +255,13 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       // An output with no value has no output name: its rules read the input only.
       const type = output.definition === undefined ? undefined : object(output.definition);
       if (output.definition !== undefined && !type) continue;
+      if (output.guard) {
+        apply({ rule: WHEN, path: [...output.path, output.object, WHEN] }, { input }, `the when of the output ${output.object} of ${operation.name}`, {
+          kind: 'output',
+          operation: operation.name,
+          object: output.object,
+        });
+      }
       for (const use of output.rules) {
         apply(use, { input, ...(type ? { output: type } : {}) }, `the output ${output.object} of ${operation.name}`, {
           kind: 'output',

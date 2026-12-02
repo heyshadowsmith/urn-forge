@@ -310,3 +310,15 @@ Changes from the plan:
   Gate 5 and `verify` see the whole tree, and compare the numbers.
 - **An unknown URN also leaves the name of the value unknown in each rule that reads it.**
   That is a second problem at the rule, with its own path.
+
+### Step 10
+
+The model gives each output of an operation with `when` its guard: its `when`, and the negation of each earlier one.
+The checker applies the guard as a rule of the output, by the name `when`, which reads `input` only.
+Thus the generated harness, the failure, `diff` and gate 5 need no case of their own: a changed guard is a changed rule of an output, which is breaking.
+
+Changes from the plan:
+
+- **A rule of the manifest cannot have the name `when`.** That name is the guard of an output.
+- **An operation with one output cannot have `when` or `otherwise`.** The guard of that output would always be true.
+- **A new guard on an operation that had none is compatible.** The answer promises more, as a new rule of an output does.

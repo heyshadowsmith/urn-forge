@@ -13,12 +13,13 @@ import {
   type ManifestDecl,
   type ManifestHeader,
   type OperationDecl,
+  type OutputDecl,
   type RuleDecl,
   type RuleUse,
   type ValueDecl,
   propertyType,
 } from './manifest.js';
-import { namedParts } from './named.js';
+import { namedParts, type Named } from './named.js';
 import type { Shared } from './shared.js';
 
 export interface Definition extends DefinitionDecl {
@@ -128,6 +129,9 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?
   }
 
   const named = namedParts(decl, definitions, diagnostics, shared);
+  // The harness checks the guard of an output as a rule of that output, by the name when.
+  for (const rule of decl.rules.filter((r) => r.name === WHEN))
+    diagnostics.error('manifest-shape', rule.path, `when is the guard of an output; give the rule another name`);
   const rules: Record<string, Rule> = {};
   for (const rule of decl.rules) {
     rule.parameters.forEach((name, index) => {
@@ -167,13 +171,52 @@ export function buildModel(decl: ManifestDecl, diagnostics: Diagnostics, shared?
       object(output.object, output.path, 'output');
       return { ...output, definition: output.object };
     });
-    operations[operation.name] = { ...operation, outputs };
+    operations[operation.name] = { ...operation, outputs: guarded(operation.name, outputs, named, diagnostics) };
   }
 
   return { header: decl.header, definitions, rules, operations, values: named.values };
 }
 
 /** The identifier is a required property of the object, with one value: not an object or a list. */
+/** The name of the guard of an output, as a rule of that output. */
+export const WHEN = 'when';
+
+/**
+ * The outputs, each with its guard: its `when` and the negation of each earlier `when`; `otherwise` is the
+ * negation of each. Thus the outputs exclude each other, and cover each input.
+ */
+function guarded(operation: string, outputs: readonly OutputDecl[], named: Named, diagnostics: Diagnostics): OutputDecl[] {
+  if (outputs.every((o) => o.when === undefined)) return [...outputs];
+  const earlier: Expr[] = [];
+  const texts: string[] = [];
+  let broken = false;
+  return outputs.map((output) => {
+    const not = earlier.map((e): Expr => ({ kind: 'unary', op: '!', operand: e, at: 0 }));
+    if (output.when === undefined) {
+      if (broken || not.length === 0) return output;
+      const message = `${operation} must answer ${output.object} when no other output holds: not ${texts.join(', not ')}`;
+      return { ...output, guard: { expr: all(not), message } };
+    }
+    let expr: Expr;
+    try {
+      expr = named.inPlace(parseRule(output.when, named.arity));
+    } catch (error) {
+      if (!(error instanceof CelSyntaxError)) throw error;
+      diagnostics.error('rule-syntax', [...output.path, output.object, WHEN], `${output.object}: ${error.message}, at column ${error.at + 1} of when`);
+      broken = true;
+      return output;
+    }
+    earlier.push(expr);
+    texts.push(output.when);
+    return { ...output, guard: { expr: all([expr, ...not]), message: `${operation} must answer ${output.object} when ${output.when}` } };
+  });
+}
+
+/** The conjunction of some expressions, from the left. */
+function all(exprs: readonly Expr[]): Expr {
+  return exprs.reduce((left, right) => ({ kind: 'binary', op: '&&', left, right, at: 0 }));
+}
+
 /** The JSON type of a base: a number is one JSON type, and so is an object or a map. */
 function jsonType(base: BaseType): string {
   return base === 'integer' ? 'number' : base === 'map' ? 'object' : base === 'array' ? 'list' : base === 'boolean' ? 'bool' : base;

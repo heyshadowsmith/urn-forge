@@ -143,8 +143,8 @@ describe('operations', () => {
     expect(codes(objects + 'operations:\n  add:\n    description: Add\n    input: line\n    output: [{ count: nope }]\n')).toEqual([
       'unknown-definition operations.add.output.0.count',
     ]);
-    expect(codes(objects + 'operations:\n  add:\n    description: Add\n    input: line\n    output: [{ count: { value: sku, when: x } }]\n')).toEqual([
-      'manifest-shape operations.add.output.0.count.when',
+    expect(codes(objects + 'operations:\n  add:\n    description: Add\n    input: line\n    output: [{ count: { value: sku, then: x } }]\n')).toEqual([
+      'manifest-shape operations.add.output.0.count.then',
     ]);
   });
 

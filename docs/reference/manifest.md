@@ -108,6 +108,27 @@ A stored record, the caller and the time are properties of the input.
 An event is a property of an output.
 Because the core returns exactly one output for each call, make sure that the rules of the outputs exclude each other.
 
+### Guards
+
+An output can have a guard, `when`, which tells the harness which output the core must answer:
+
+```yaml
+    output:
+      - splat: { when: input.fall_speed > 2.0 * hard_fall }
+      - thud: { when: input.fall_speed > hard_fall, rules: [names_the_fall] }
+      - soft_landing: otherwise
+```
+
+- `when` is a condition on `input`, the values and the conditions.
+  It cannot read `output`.
+- The core must answer the first output whose `when` is true, and `otherwise` when no `when` is true.
+- If the core answers another output, the result is a `ContractViolation` with the rule `when`.
+- Either each output has `when` and the last one is `otherwise`, or no output has `when`.
+  A mix is `manifest-shape`.
+- `otherwise` can also have rules: `- soft_landing: { when: otherwise, rules: [...] }`.
+- For `diff` and gate 5, a changed `when` or a new order of the outputs is a breaking change.
+- A rule cannot have the name `when`.
+
 ## Rules
 
 Each rule has a name, and its text is in one location: the top-level `rules` section, or the standard set.
