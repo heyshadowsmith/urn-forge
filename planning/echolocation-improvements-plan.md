@@ -346,7 +346,53 @@ Gate 5 reports 3 removed rules for that movement manifest, and a person must giv
 
 The acceptance item "a 0.5.0 project passes each command with no edit" holds after one `compile`, as for each version of the generated files.
 
+## The rework after review
+
+After steps 1 to 11, the review of the design removed a part of it.
+The question was: which numbers belong in a contract?
+A number belongs in the manifest only when it is a promise: when a caller or a scenario breaks if it changes.
+A tuning value, for example the speed of a jump, belongs in the core.
+
+### Rework 1: no `Arguments`, no values, no `from`
+
+`Arguments` gave each number of the manifest to the core, so tuning values went into the contract, and each change of one was a change of the contract.
+The arguments file of step 3, the values of step 8 and `from` of step 9 served that path, and are gone.
+The core keeps its numbers, and the harness checks each answer against the rules.
+`compile` removes an old `<domain>.arguments.ts` as an orphan.
+
+### Rework 2: rules use rules
+
+A separate section of conditions is not necessary: a rule or a `when` can use a rule by its name, with an argument for each parameter.
+The compiler puts the rule in place, as it did for a condition.
+A rule that is only in other rules needs no `failure_message`.
+A rule of a definition can use a standard rule.
+A rule cannot use itself, cannot have the name of a function of the rule language, and gives `deprecated-use` when it uses a deprecated rule.
+The arguments of a use in a rule are not checked against the rules of the definition of the parameter; the type checker checks their types.
+
+### Rework 3: `choose()`
+
+The generated file gives `choose(operation, input)` for each operation whose outputs have `when`.
+It gives the name of the first output whose `when` is true, so that the core does not write the guards again.
+TypeScript gives an error for a `switch` on it that does not have a case for each output.
+When a core uses `choose()`, the check of the guard by the harness cannot fail, and only the scenarios test the guards.
+
+### Rework 4: the acceptance checks again
+
+On a copy of Echolocation at `2eec345`:
+
+| Check | Result |
+| --- | --- |
+| Gate 5 over the 12 commits `dc70f8f` to `2eec345` | 2 `wider-rule`, not 211, and 0 domains with nothing to compare, not 14. Each commit also has `drift`, as its generated files are the files of 0.5.0. |
+| The upgrade to 0.6.0 | Each domain gets a file of its own numbers in the core, `src/core/<domain>.numbers.ts`, with the values of its `Arguments` of 0.5.0. 26 files change an import. Then `verify` passes the 5 gates in the 7 domains, and `test`, `tsc` and 351 tests pass. |
+| The movement manifest with rules that rules use, `when` and `choose()` | 100 is in one rule, `can_kick`. `take_off`, `grip_wall` and `land` have guards, and the core switches on `choose()`. `verify`, `test`, `tsc` and 351 tests pass, with the version 0.2.0. |
+
+Gate 5 reports 3 removed rules for the new movement manifest, as before: `flaps_once_in_the_air`, `starts_nothing` and `lands_softly`.
+The guards of `grip_wall` compare equal to its old rules.
+
 ## Release notes for 0.6.0
+
+0.6.0 has breaking changes.
+To upgrade, see the end of these notes.
 
 Fixes:
 
@@ -354,28 +400,34 @@ Fixes:
 
 Gate 5 and `diff`:
 
-- They compare the meaning of a rule: its arguments and values in place, numbers in one form, and `&&` and `||` in any order.
+- They compare the meaning of a rule: its arguments and the rules that it uses in place, numbers in one form, and `&&` and `||` in any order.
 - They find the base manifest of a domain by its URN, in each folder of the tree.
 - A domain with no base is the warning `base-missing`.
 
-The generated files:
+The generated file:
 
-- The arguments of the rules are in `<domain>.arguments.ts`, which the generated file exports again.
-  A shell file can read them, and gate 2 does not count that file as a door to the core.
+- **Breaking:** it has no `Arguments`, and the core keeps its own numbers.
+- `choose(operation, input)` gives the output that the `when` of the outputs select.
 - `runOperation(core, op, input, { otherwise })` gives a value in each case, and the faults as text.
 
 The rule language:
 
 - `math.sqrt`, `pow`, `exp`, `sin`, `cos`, `hypot`, and `math.near` for a comparison of two doubles.
+- A rule or a `when` can use a rule by its name: `can_kick(100.0)`.
 
 The manifest:
 
 - An output can have no value (`- stay`), or one value of a definition of any type (`- run: velocity`).
+- An output can have `when:`, and the last one `otherwise`: the harness checks that the core gives the correct output.
 - The parameters of a rule can be a map of names to definitions.
-- `values:` names a number of the design one time, and `from:` reads a value of another domain by its URN.
-- `conditions:` names a condition that rules use in place.
-- An output can have `when:`, and the last one `otherwise`: the harness checks that the core answers the right output.
+- A rule that is only in other rules needs no `failure_message`.
+- A rule cannot have the name `when` or the name of a function of the rule language.
 
 Gate 3 does not ask for a scenario that only breaks `required`.
 
-To upgrade from 0.5.0, run `urn-forge compile` one time.
+To upgrade from 0.5.0:
+
+1. Run `urn-forge compile`: it writes the new generated file, and removes an old arguments file.
+2. Each file that imports `Arguments` from a generated file must get the numbers from the core.
+   The smallest change is a file in the core with the `Arguments` of 0.5.0 as a constant, and the same import from that file.
+3. Then, where a rule states a tuning value, you can write a property in its place, and keep the value in the core only.
