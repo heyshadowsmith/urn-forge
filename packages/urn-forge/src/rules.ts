@@ -191,8 +191,8 @@ export function checkRules(model: Model, standardSet: Model, diagnostics: Diagno
       return;
     }
     const { rule, owner } = found;
-    // A rule that does not parse is reported where it is declared.
-    if (!rule.expr) return;
+    // A rule that does not parse, or names a parameter that is not a definition, is reported where it is declared.
+    if (!rule.expr || rule.parameters.some((p) => !Object.hasOwn(owner.definitions, p))) return;
     const parameters = checkArgument(use, rule, owner, diagnostics);
     if (!parameters) return;
     const scope: Scope = {
