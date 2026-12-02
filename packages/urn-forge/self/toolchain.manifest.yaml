@@ -120,7 +120,7 @@ definitions:
     description: The name of a function or a method of the rule language. A name with a dot is a function of a namespace, such as math.greatest. The signatures of each function are the argument of are_the_signatures, in the operation signatures_of
     type: string
     rules:
-      - enum: [size, sum, matches, startsWith, endsWith, contains, split, charAt, indexOf, lastIndexOf, substring, join, flatten, math.greatest, math.least, math.ceil, math.floor, math.trunc, math.abs, math.sign, math.isNaN, math.isInf, math.isFinite, lowerAscii, upperAscii, int, double, string, bool, getFullYear, getMonth, getDate, getDayOfMonth, getDayOfWeek, getDayOfYear, getHours, getMinutes, getSeconds, getMilliseconds, timestamp]
+      - enum: [size, sum, matches, startsWith, endsWith, contains, split, charAt, indexOf, lastIndexOf, substring, join, flatten, math.greatest, math.least, math.ceil, math.floor, math.trunc, math.abs, math.sign, math.isNaN, math.isInf, math.isFinite, math.sqrt, math.pow, math.exp, math.sin, math.cos, math.hypot, math.near, lowerAscii, upperAscii, int, double, string, bool, getFullYear, getMonth, getDate, getDayOfMonth, getDayOfWeek, getDayOfYear, getHours, getMinutes, getSeconds, getMilliseconds, timestamp]
 
   signature_text:
     description: The types that a function takes and gives, such as string.startsWith(string)
@@ -1883,6 +1883,13 @@ operations:
               math.isNaN: math.isNaN(double)
               math.isInf: math.isInf(double)
               math.isFinite: math.isFinite(double)
+              math.sqrt: math.sqrt(double)
+              math.pow: math.pow(double, double)
+              math.exp: math.exp(double)
+              math.sin: math.sin(double)
+              math.cos: math.cos(double)
+              math.hypot: math.hypot(double, double)
+              math.near: math.near(double, double)
               lowerAscii: string.lowerAscii()
               upperAscii: string.upperAscii()
               int: int(int), int(double), int(string), int(timestamp)

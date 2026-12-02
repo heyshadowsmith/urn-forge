@@ -258,3 +258,8 @@ Gate 2 sets the arguments file apart from the core files too: the core imports i
 The pattern of the files that `compile` owns in `out` is now `*.generated.ts`, `*.arguments.ts` and `*.generated.sql`, for drift and for orphans.
 
 The sabotage, caught: the arguments file as a door to the core.
+
+### Step 4
+
+As the plan says.
+A test imports the generated harness of a small manifest and runs each function: `math.near(output.speed, math.hypot(input.x, input.y) * 0.659)` at 240 and 320 passes for the core's own answer and for `263.6`, and fails for `263.61`.

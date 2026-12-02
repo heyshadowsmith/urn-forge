@@ -465,6 +465,41 @@ export function $trunc(x: number): number {
   return Math.trunc(x);
 }
 
+/** math.sqrt(): the square root, with JavaScript's Math, as the core computes it. */
+export function $sqrt(x: number): number {
+  return Math.sqrt(x);
+}
+
+/** math.pow(x, y): x to the power y. */
+export function $pow(x: number, y: number): number {
+  return x ** y;
+}
+
+/** math.exp(x): e to the power x. */
+export function $exp(x: number): number {
+  return Math.exp(x);
+}
+
+/** math.sin(x): the sine, in radians. */
+export function $sin(x: number): number {
+  return Math.sin(x);
+}
+
+/** math.cos(x): the cosine, in radians. */
+export function $cos(x: number): number {
+  return Math.cos(x);
+}
+
+/** math.hypot(x, y): the length of (x, y). */
+export function $hypot(x: number, y: number): number {
+  return Math.hypot(x, y);
+}
+
+/** math.near(a, b): equal to a relative tolerance of 1e-9, or an absolute one of 1e-9 near 0. */
+export function $near(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
 /** The math extension's math.abs(). */
 export function $abs(x: number): number {
   return Math.abs(x);
