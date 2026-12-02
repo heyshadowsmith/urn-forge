@@ -97,6 +97,9 @@ When the result is not the answer, the shell keeps the last correct value.
 It reports the failure, for example as an event or a log.
 Thus a bug is visible, and it does not stop the application.
 
+In an HTTP API, the shell sends a status for each result.
+[Build an HTTP API](/guides/http-api) shows it.
+
 **What it gives you:** an agent's bug becomes a `ContractViolation` that names the rule, not a wrong value in your database.
 A scenario only gives an input and reads the answer, so the agent's scenarios are short and easy to review.
 
@@ -179,5 +182,6 @@ Put these rules in the code or in the shell, with a refusal as an answer, and as
 - [The manifest](/reference/manifest): each key, and the standard rules.
 - [The rule syntax](/reference/syntax): the language of the rules.
 - [The CLI and the config](/reference/cli): each command, option, gate and code.
+- [Build an HTTP API](/guides/http-api): a shell with a route for an operation.
 
 Your agent reads the same facts on one page, in `node_modules/urn-forge/AGENTS.md`.

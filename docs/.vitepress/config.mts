@@ -44,6 +44,7 @@ export default defineConfig({
     // The pages of the methodology and the reference stay, but the nav has no link to them for now.
     nav: [],
     sidebar: {
+      '/guides/': [{ text: 'Guides', items: [{ text: 'Build an HTTP API', link: '/guides/http-api' }] }],
       '/reference/': [
         {
           text: 'Reference',

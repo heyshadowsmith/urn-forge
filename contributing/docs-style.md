@@ -5,7 +5,7 @@ The pages in `contributing/` and `CONTRIBUTING.md` follow its English rules (sec
 
 ## 1. The pages
 
-The site has two pages to read and three pages to look things up.
+The site has two pages to read, one guide, and three pages to look things up.
 Keep it so: a new page needs a reason that none of them can hold.
 
 | Page | Serves | Holds |
@@ -15,6 +15,7 @@ Keep it so: a new page needs a reason that none of them can hold.
 | `reference/manifest.md` | A person who looks up a key | The sections, definitions, operations, rules, the standard rules, and an example |
 | `reference/syntax.md` | A person who writes a rule | The types, operators, functions and macros of the rule language, and what it does not have |
 | `reference/cli.md` | A person who runs a command | The commands, the JSON output, the config, `diff`, the gates and each code |
+| `guides/http-api.md` | A person who puts a domain behind HTTP | A shell with a route, the HTTP status of each result, and a test of the API |
 
 `packages/urn-forge/AGENTS.md` is the same reference in one page, for agents.
 A test keeps it complete.
