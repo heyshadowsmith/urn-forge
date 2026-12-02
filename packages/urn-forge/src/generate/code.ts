@@ -6,7 +6,7 @@
 import { domainUrn, partUrn } from '../urn.js';
 import { asset } from '../assets.js';
 import { propertyType } from '../manifest.js';
-import { variantsOf, type Model } from '../model.js';
+import { variantsOf, WHEN, type Model } from '../model.js';
 import type { Application } from '../rules.js';
 import { emitRule } from './emit-cel.js';
 
@@ -422,6 +422,43 @@ function operationRuleCode(application: Application, operation: string, indent: 
   ].join('\n');
 }
 
+/**
+ * `choose(operation, input)`: the output that the contract requires for an input, by the `when` of each output, in
+ * their order, so that a core can answer it with no copy of the guards. Only for the operations with `when`.
+ */
+function chooseCode(model: Model, applications: readonly Application[]): string[] {
+  const choices: string[] = [];
+  for (const operation of Object.values(model.operations)) {
+    if (operation.outputs.every((o) => !o.guard?.when)) continue;
+    const union = operation.outputs.map((o) => JSON.stringify(o.object)).join(' | ');
+    const tests = operation.outputs.flatMap((output) => {
+      const when = output.guard?.when;
+      if (!when) return [`    return ${JSON.stringify(output.object)};`];
+      const guard = applications.find(
+        (a) => a.rule.name === WHEN && a.place.kind === 'output' && a.place.operation === operation.name && a.place.object === output.object,
+      );
+      return guard ? [`    if ($holds(() => ${emitRule(when, guard.types, { input: 'input' })})) return ${JSON.stringify(output.object)};`] : [];
+    });
+    choices.push(`  ${operation.name}: (input: ${typeName(operation.input)}): ${union} => {`, ...tests, '  },');
+  }
+  if (choices.length === 0) return [];
+  return [
+    `/** The output that the contract requires for an input of each operation with when: the first output whose when holds. */`,
+    `const CHOICES = {`,
+    ...choices,
+    `} as const;`,
+    '',
+    `/** The name of an operation whose outputs have when. */`,
+    `export type ChoosableName = keyof typeof CHOICES;`,
+    '',
+    `/** The output that the contract requires for this input: a core can answer it with no copy of the guards. */`,
+    `export function choose<N extends ChoosableName>(operation: N, input: Parameters<(typeof CHOICES)[N]>[0]): ReturnType<(typeof CHOICES)[N]> {`,
+    `  return (CHOICES[operation] as (input: unknown) => ReturnType<(typeof CHOICES)[N]>)(input);`,
+    `}`,
+    '',
+  ];
+}
+
 /** The part of the generated file for the operations: the core's type, and the harness that checks each call. */
 function operationsCode(model: Model, applications: readonly Application[]): string {
   const operations = Object.values(model.operations);
@@ -487,7 +524,7 @@ function operationsCode(model: Model, applications: readonly Application[]): str
     const parameters = ['input', 'output', 'value', 'failures'].map((p) => (new RegExp(`\\b${p}\\b`).test(body) ? p : `_${p}`));
     lines.splice(at, 0, `  ${operation.name}: (${parameters.join(', ')}) => {`);
   }
-  lines.push('};', '');
+  lines.push('};', '', ...chooseCode(model, applications));
 
   lines.push(
     `/**`,

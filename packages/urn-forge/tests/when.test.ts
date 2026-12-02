@@ -36,6 +36,7 @@ const MANIFEST = [
 ].join('\n');
 
 interface Harness {
+  readonly choose?: (operation: string, input: unknown) => string;
   readonly runOperation: (
     core: unknown,
     operation: string,
@@ -64,6 +65,25 @@ describe('outputs with when and otherwise', () => {
     });
     expect(run('soft_landing', 700)).toMatchObject({ ok: false, kind: 'ContractViolation', failures: [{ rule: 'when' }] });
     expect(run('splat', 100).ok).toBe(false);
+  });
+
+  it('gives choose: the output whose when holds first, which a core can answer with no copy of the guards', async () => {
+    const compiled = compileManifest(MANIFEST);
+    const folder = mkdtempSync(path.join(dir, 'choose-'));
+    const [file] = generate(compiled as Parameters<typeof generate>[0], 'land.manifest.yaml');
+    expect(file?.content).toContain("land: (input: LandingRequest): 'splat' | 'thud' | 'soft_landing' => {".replaceAll("'", '"'));
+    if (!file) throw new Error('compile gives no file');
+    writeFileSync(path.join(folder, file.path), file.content);
+    const h = (await import(pathToFileURL(path.join(folder, 'land.generated.ts')).href)) as Harness;
+    expect([1300, 700, 100].map((fall_speed) => h.choose?.('land', { fall_speed }))).toEqual(['splat', 'thud', 'soft_landing']);
+    const core = { land: (input: unknown) => ({ output: h.choose?.('land', input) }) };
+    for (const fall_speed of [1300, 700, 100]) expect(h.runOperation(core, 'land', { fall_speed }).ok).toBe(true);
+  });
+
+  it('gives no choose when no output has when', () => {
+    const plain = MANIFEST.replace(/ {6}- splat[^\n]*\n {6}- thud[^\n]*\n {6}- soft_landing: otherwise/, '      - soft_landing');
+    const [file] = generate(compileManifest(plain) as Parameters<typeof generate>[0], 'land.manifest.yaml');
+    expect(file?.content).not.toContain('export function choose');
   });
 
   it('report a mix of outputs with when and without, an otherwise that is not last, and a when that reads output', () => {

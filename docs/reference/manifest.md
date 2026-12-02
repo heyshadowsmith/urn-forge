@@ -127,6 +127,20 @@ An output can have a guard, `when`, which tells the harness which output the cor
   A mix is `manifest-shape`.
 - `otherwise` can also have rules: `- soft_landing: { when: otherwise, rules: [...] }`.
 - For `diff` and gate 5, a changed `when` or a new order of the outputs is a breaking change.
+
+The generated file gives `choose(operation, input)` for an operation whose outputs have `when`.
+It gives the name of the output that the guards select, so that the core does not write the guards again:
+
+```ts
+land: (input) => {
+  switch (choose('land', input)) {
+    case 'thud': return answer('thud', impactOf(input));
+    case 'soft_landing': return answer('soft_landing');
+  }
+}
+```
+
+TypeScript gives an error when the `switch` does not have a case for each output.
 - A rule cannot have the name `when`.
 
 ## Rules
