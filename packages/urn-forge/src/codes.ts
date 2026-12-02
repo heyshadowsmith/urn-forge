@@ -178,6 +178,12 @@ export const CODES = {
     commands: ['verify'],
     fix: 'Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.',
   },
+  'base-missing': {
+    meaning: 'Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing',
+    severity: 'warning',
+    commands: ['verify'],
+    fix: 'Give --base a ref that has the manifest of the domain, or do nothing for a new domain.',
+  },
   'removed-rule': {
     meaning: 'Gate 5: a rule of the base is gone',
     severity: 'by-version',

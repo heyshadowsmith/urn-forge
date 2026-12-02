@@ -85,9 +85,9 @@ function checkDeprecated(model: Model, diagnostics: Diagnostics): void {
 }
 
 /** Reads a manifest, checks it, and gives its model and the uses of its rules. */
-export function compileManifest(text: string): Compiled {
+export function compileManifest(text: string, options: { readonly base?: boolean } = {}): Compiled {
   const diagnostics = new Diagnostics();
-  const decl = readManifest(text, diagnostics);
+  const decl = readManifest(text, diagnostics, options);
   const model = decl ? buildModel(decl, diagnostics) : undefined;
   let applications: Application[] = [];
   if (model) {

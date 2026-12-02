@@ -10,7 +10,7 @@ manifest:
   namespace: urn-forge
   domain: toolchain
   description: The decisions of urn-forge that a user sees, and its vocabulary, checked against the code of urn-forge
-  version: 0.5.0
+  version: 0.6.0
 
 definitions:
   # 1. The vocabulary
@@ -22,7 +22,7 @@ definitions:
     description: A code of a problem that urn-forge reports. A tool or an agent acts on the code, not on the message. The meaning, the severity, the commands and the fix of each code are the argument of is_the_code, in the operation fix_of; the codes of each gate are the argument of reports_its_codes, in the operation judge_gate.
     type: string
     rules:
-      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, outside-shell, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
+      - enum: [usage, config-unreadable, config-invalid, manifest-unreadable, manifest-name, init-conflict, package-json-invalid, yaml-syntax, manifest-shape, unknown-definition, type-cycle, duplicate-property, unknown-property, not-an-object, duplicate-output, invalid-identifier, deprecated-use, standard-name, unknown-rule, rule-argument, rule-syntax, rule-type, rule-guard, rule-scope, invalid-message, tsconfig-unreadable, core-not-found, type-error, core-not-satisfying, direct-call, suppressed-check, outside-shell, missing-input, feature-syntax, unknown-name, uncovered-operation, uncovered-output, uncovered-variant, uncovered-rule, drift, base-unreadable, base-missing, removed-rule, wider-rule, removed-output, removed-scenario, scenario-failed, contract-violation, core-threw, core-load-failed, undefined-step, no-scenarios, io-error, internal-error, internal-contract]
 
   fix:
     description: What to do about each case of a code, in one sentence
@@ -1712,6 +1712,11 @@ operations:
                 severity: error
                 commands: [verify]
                 fix: Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists.
+              base-missing:
+                meaning: "Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing"
+                severity: warning
+                commands: [verify]
+                fix: Give --base a ref that has the manifest of the domain, or do nothing for a new domain.
               removed-rule:
                 meaning: "Gate 5: a rule of the base is gone"
                 severity: by-version
@@ -1930,8 +1935,8 @@ operations:
             gate_codes: [drift]
           "5":
             gate_name: contract
-            gate_check: "Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it"
-            gate_codes: [removed-rule, wider-rule, removed-output, removed-scenario, base-unreadable]
+            gate_check: "Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it. A domain with no manifest at the ref is a warning"
+            gate_codes: [removed-rule, wider-rule, removed-output, removed-scenario, base-unreadable, base-missing]
 
   fill_message:
     description: The failure message of a use of a rule, with its arguments in place, as a failure gives it

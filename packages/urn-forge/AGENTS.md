@@ -270,12 +270,16 @@ Exit codes: `0` pass (also with warnings), `1` failure, `2` wrong command line, 
 | 2. boundary | A file that imports the core is not in the declared shell, a shell path checks no file, a shell file calls the core without `runOperation`, or a file of the core or of the shell suppresses a type check |
 | 3. gherkin | A step names an unknown part, an operation, an output, a variant or a rule has no scenario, or the features path does not exist |
 | 4. drift | A generated file is not what `compile` writes now |
-| 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it |
+| 5. contract | Only with `--base <ref>`: the ref cannot be read, or a rule, an output or a scenario of the ref is gone, or a rule accepts more, and the version does not allow it. A domain with no manifest at the ref is a warning |
 
 `diff` allows a breaking change in `0.x`, in a pre-release, or across a new major version.
 Gate 5 allows a weaker contract only when the version also changes: to another `0.x` version, a pre-release, or a new major version.
 Then each change is a warning.
 A scenario is known by its name: a renamed scenario counts as removed.
+
+A use of a rule is known by its meaning: its rule with each argument in place.
+Thus a number that moves into a parameter, or a rule with a new name, is no change.
+Gate 5 finds the manifest at the ref by its URN, in each folder of the repository.
 
 ## The codes
 
@@ -325,6 +329,7 @@ The fix is the same as the `fix` of `--format json`.
 | `uncovered-rule` | Gate 3: no scenario breaks a rule of a definition | error | verify | Add a scenario that breaks the rule and ends with Then the input is rejected by "<rule>" of "<definition>", or Then the value is rejected by "<rule>" of "<definition>". |
 | `drift` | Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it | error | verify, test | Run urn-forge compile, and do not edit a generated file by hand. |
 | `base-unreadable` | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref | error | verify | Fetch the base ref (git fetch origin <branch>, with enough depth), or give --base a ref that exists. |
+| `base-missing` | Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing | warning | verify | Give --base a ref that has the manifest of the domain, or do nothing for a new domain. |
 | `removed-rule` | Gate 5: a rule of the base is gone | by-version | verify | Put the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `wider-rule` | Gate 5: a rule accepts more than at the base | by-version | verify | Put the argument or the text of the rule back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |
 | `removed-output` | Gate 5: an output of the base is gone | by-version | verify | Put the output back; if the change is on purpose, stop and ask a person, because only a person decides a new manifest.version. |

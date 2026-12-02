@@ -16,12 +16,12 @@ Gate 5 fails a change that removes a rule, an answer or a scenario without a new
 
 ## Start
 
-You must have Node 22 or newer. urn-forge 0.5.0 is not on npm yet.
+You must have Node 22 or newer. urn-forge 0.6.0 is not on npm yet.
 To make the tarball, run `npm run pack:tarball` in the repository.
 
 ```bash
 npm init -y
-npm install urn-forge-0.5.0.tgz
+npm install urn-forge-0.6.0.tgz
 npx urn-forge init
 npx urn-forge compile
 npx urn-forge verify

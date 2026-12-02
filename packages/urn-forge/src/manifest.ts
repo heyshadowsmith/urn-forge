@@ -225,7 +225,13 @@ function plainData(document: ReturnType<typeof parseDocument>, lines: LineCounte
 }
 
 /** Reads the parts of a manifest. Undefined when the YAML does not parse or the header is wrong. */
-export function readManifest(text: string, diagnostics: Diagnostics, options: { readonly ruleName?: RegExp } = {}): ManifestDecl | undefined {
+/** How to read a manifest. `base`: a manifest at a git ref for gate 5, which may be older than the description of the domain. */
+export interface ReadOptions {
+  readonly ruleName?: RegExp;
+  readonly base?: boolean;
+}
+
+export function readManifest(text: string, diagnostics: Diagnostics, options: ReadOptions = {}): ManifestDecl | undefined {
   const lines = new LineCounter();
   // The core schema of YAML 1.2, with no merge keys: a manifest is data, as JSON is.
   const document = parseDocument(text, { uniqueKeys: true, schema: 'core', merge: false, lineCounter: lines, logLevel: 'error' });
@@ -254,7 +260,7 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
   const top = read.map(root, [], ['manifest', 'definitions', 'rules', 'operations'], ['manifest']);
   if (!top) return undefined;
 
-  const header = readHeader(read, top['manifest']);
+  const header = readHeader(read, top['manifest'], options.base === true);
   if (!header) return undefined;
 
   const sections = { definitions: [] as DefinitionDecl[], rules: [] as RuleDecl[], operations: [] as OperationDecl[] };
@@ -283,9 +289,18 @@ export function readManifest(text: string, diagnostics: Diagnostics, options: { 
   return { header, ...sections };
 }
 
-function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
+/** The keys that a header needs. A manifest at a base from before 0.5.0 has no description; one of the working tree needs it. */
+const neededKeys = (base: boolean): string[] => (base ? ['namespace', 'domain', 'version'] : ['namespace', 'domain', 'description', 'version']);
+
+/** The description of the domain: an empty one for a manifest at a base that has none. */
+function descriptionOf(read: Reader, value: unknown, base: boolean): string | undefined {
+  if (value === undefined) return base ? '' : undefined;
+  return read.text(value, ['manifest', 'description']);
+}
+
+function readHeader(read: Reader, value: unknown, base: boolean): ManifestHeader | undefined {
   const path = ['manifest'];
-  const header = read.map(value, path, ['namespace', 'domain', 'description', 'version', 'compatibility'], ['namespace', 'domain', 'description', 'version']);
+  const header = read.map(value, path, ['namespace', 'domain', 'description', 'version', 'compatibility'], neededKeys(base));
   if (!header) return undefined;
   const namespace = typeof header['namespace'] === 'string' && NAMESPACE.test(header['namespace']) ? header['namespace'] : undefined;
   if (namespace === undefined) {
@@ -304,7 +319,7 @@ function readHeader(read: Reader, value: unknown): ManifestHeader | undefined {
     if (map && map['callers'] === 'ignore-unknown') compatibility = { callers: 'ignore-unknown' };
     else if (map) read.shape([...at, 'callers'], `${show([...at, 'callers'])} must be ignore-unknown`);
   }
-  const description = header['description'] === undefined ? undefined : read.text(header['description'], [...path, 'description']);
+  const description = descriptionOf(read, header['description'], base);
   if (namespace === undefined || domain === undefined || description === undefined || version === undefined) return undefined;
   return { namespace, domain, description, version, ...(compatibility ? { compatibility } : {}) };
 }

@@ -5,7 +5,7 @@ With pnpm, let the build script of esbuild operate, as tsx needs it: add `onlyBu
 This is the output of `npx urn-forge --help`:
 
 ```text
-urn-forge 0.5.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
+urn-forge 0.6.0: the contract of a domain, checked by its compiler, its scenarios and its gates.
 
 Usage:
   urn-forge init    [--namespace <name>] [--domain <name>] [--format text|json]
@@ -157,6 +157,11 @@ For these rules, a larger argument is narrower with `>=` or `>`, and wider with 
 If `diff` cannot find the direction, the change is breaking.
 An example is two regular expressions.
 A change to the text of a rule is breaking at each location that uses the rule.
+
+Before it compares, `diff` puts each argument into the text of its rule, and writes each number in one form.
+Two uses with the same result are the same use, also when the rule has another name or other parameters.
+Thus `output.rise == -rise` with the argument `700` is equal to `output.rise == -700.0`.
+
 All changes to a definition that no input or output uses are compatible.
 The exception is an argument that is neither narrower nor wider.
 
@@ -218,7 +223,7 @@ With several domains, the gates of each domain follow its URN, and the last line
 | 2. Boundary | A file of the tsconfig imports the core and is not in the declared shell. A shell path does not exist, or has no TypeScript file. A shell file calls a function of the core directly. A file of the core or of the shell has `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` | `direct-call`, `suppressed-check`, `outside-shell`, `missing-input`, `tsconfig-unreadable` |
 | 3. Gherkin (the scenarios) | A step names a part that the manifest does not have. A `.feature` file does not parse. No scenario runs an operation, ends with an output, reaches a variant of a union, or breaks a rule of a definition. The features path does not exist. | `unknown-name`, `feature-syntax`, `uncovered-operation`, `uncovered-output`, `uncovered-variant`, `uncovered-rule`, `missing-input` |
 | 4. Drift | A generated file is not the same as the file that `compile` writes now. A generated file is not there. A generated file is there, but `compile` does not write it now | `drift` |
-| 5. Contract | Compared with the manifest and the features at the git ref: a rule, an output or a scenario is not there, or a rule accepts more, and the version does not allow it. A new major version, a pre-release or another `0.x` version allows it; then each change is a warning | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`, `base-unreadable` |
+| 5. Contract | Compared with the manifest and the features at the git ref: a rule, an output or a scenario is not there, or a rule accepts more, and the version does not allow it. A new major version, a pre-release or another `0.x` version allows it; then each change is a warning | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario`, `base-unreadable`, `base-missing` |
 
 Gate 1 keeps a cache of its type check in `node_modules/.cache/urn-forge/` of the folder of the config, when that `node_modules` exists.
 The next `verify` checks again only the files that changed, and the files that use them: on a large core, gate 1 is about half as long.
@@ -285,6 +290,7 @@ Each code has one fix, which the output shows on the line below the problem. `no
 | `uncovered-rule` | error | verify | Gate 3: no scenario breaks a rule of a definition |
 | `drift` | error | verify, test | Gate 4, or test: a generated file is not what `compile` writes now, or it is missing, or `compile` no longer writes it |
 | `base-unreadable` | error | verify | Gate 5: the folder is not in a git repository, the ref is not a commit, or git cannot read the contract at the ref |
+| `base-missing` | warning | verify | Gate 5: no manifest at the ref has the URN of the domain, or the manifest there does not compile, so gate 5 compares nothing |
 | `removed-rule` | by-version | verify | Gate 5: a rule of the base is gone |
 | `wider-rule` | by-version | verify | Gate 5: a rule accepts more than at the base |
 | `removed-output` | by-version | verify | Gate 5: an output of the base is gone |

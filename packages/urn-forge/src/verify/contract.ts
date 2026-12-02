@@ -15,7 +15,7 @@
  */
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin';
 import { IdGenerator } from '@cucumber/messages';
-import { print } from '../cel/print.js';
+import { inlined, pairUses, sameText } from '../diff/inline.js';
 import type { Code } from '../codes.js';
 import { argumentDirection, type Side } from '../diff/classify.js';
 import type { Application } from '../rules.js';
@@ -66,14 +66,58 @@ function placeOf(header: Side['model']['header'], application: Application): { k
   return { key: partUrn(header, 'operation', place.operation), path: ['operations', place.operation] };
 }
 
-/** The uses of the rules of a side, by place and rule. Both sides take the URNs of the new header, so that their places match. */
-function uses(side: Side, header: Side['model']['header']): Map<string, { place: string; application: Application; path: (string | number)[] }> {
-  const map = new Map<string, { place: string; application: Application; path: (string | number)[] }>();
+interface Use {
+  readonly place: string;
+  readonly application: Application;
+  readonly path: (string | number)[];
+}
+
+/** The uses of the rules of a side, by place. Both sides take the URNs of the new header, so that their places match. */
+function uses(side: Side, header: Side['model']['header']): Map<string, Use[]> {
+  const map = new Map<string, Use[]>();
   for (const application of side.applications) {
     const { key, path } = placeOf(header, application);
-    map.set(`${key}\n${application.rule.name}`, { place: key, application, path });
+    map.set(key, [...(map.get(key) ?? []), { place: key, application, path }]);
   }
   return map;
+}
+
+/** Whether the rules of a place go with an operation or an output that is removed: removed-output names it. */
+function goneWithItsPlace(application: Application, next: Side): boolean {
+  const owner = application.place;
+  if (owner.kind === 'definition') return false;
+  const operation = next.model.operations[owner.operation];
+  return !operation || (owner.kind === 'output' && !operation.outputs.some((o) => o.object === owner.object));
+}
+
+/** The weaker changes of the uses of the rules, place by place: a use of the same meaning is the same use. */
+function weakerRules(old: Side, next: Side, add: (code: Code, path: (string | number)[], message: string) => void): void {
+  const before = uses(old, next.model.header);
+  const after = uses(next, next.model.header);
+  for (const [place, was] of before) {
+    const { changed, removed } = pairUses(was, after.get(place) ?? []);
+    for (const use of removed) {
+      if (!goneWithItsPlace(use.application, next)) add('removed-rule', use.path, `the rule ${use.application.rule.name} is removed from ${place}`);
+    }
+    for (const [then, now] of changed) weakerUse(then, now, add);
+  }
+}
+
+/** The weaker changes of one use of a rule whose meaning changed: a wider argument, or another text. */
+function weakerUse(then: Use, now: Use, add: (code: Code, path: (string | number)[], message: string) => void): void {
+  const name = then.application.rule.name;
+  if (!sameText(then.application, now.application)) {
+    add('wider-rule', now.path, `${name} of ${now.place} is now ${inlined(now.application)}, not ${inlined(then.application)}: it can accept other values`);
+    return;
+  }
+  for (const parameter of now.application.rule.parameters) {
+    const from = then.application.arguments[parameter];
+    const to = now.application.arguments[parameter];
+    const direction = argumentDirection(now.application, from, to);
+    if (direction !== 'wider' && direction !== 'both') continue;
+    const accepts = direction === 'wider' ? 'more' : 'other values';
+    add('wider-rule', now.path, `${name} of ${now.place} is now ${JSON.stringify(to)}, not ${JSON.stringify(from)}: it accepts ${accepts}`);
+  }
 }
 
 export function contractGate(input: ContractGateInput): GateOutcome {
@@ -81,7 +125,10 @@ export function contractGate(input: ContractGateInput): GateOutcome {
   if ('problem' in input.old) {
     return outcome(false, `cannot read ${input.base}`, [{ code: 'base-unreadable', severity: 'error', file: input.base, message: input.old.problem }]);
   }
-  if ('nothing' in input.old) return outcome(true, `${input.old.nothing}: nothing to compare`, []);
+  if ('nothing' in input.old) {
+    const missing: GateProblem = { code: 'base-missing', severity: 'warning', ...input.at([]), message: `${input.old.nothing}: gate 5 compares nothing` };
+    return outcome(true, `${input.old.nothing}: nothing to compare`, [missing]);
+  }
 
   const old = input.old.side;
   const next = input.next.side;
@@ -90,43 +137,8 @@ export function contractGate(input: ContractGateInput): GateOutcome {
     changes.push({ code, path, message, ...(file ? { file } : {}) });
   };
 
-  // The rules: each use of a rule of the base, by its place and its name.
-  const before = uses(old, next.model.header);
-  const after = uses(next, next.model.header);
-  for (const [key, { place, application, path }] of before) {
-    const now = after.get(key);
-    // The rules of an output or an operation that is removed go with it: removed-output names it.
-    const owner = application.place;
-    const operation = owner.kind === 'definition' ? undefined : next.model.operations[owner.operation];
-    if (owner.kind !== 'definition' && (!operation || (owner.kind === 'output' && !operation.outputs.some((o) => o.object === owner.object)))) continue;
-    if (!now) {
-      add('removed-rule', path, `the rule ${application.rule.name} is removed from ${place}`);
-      continue;
-    }
-    for (const parameter of now.application.rule.parameters) {
-      const was = application.arguments[parameter];
-      const is = now.application.arguments[parameter];
-      const direction = argumentDirection(now.application, was, is);
-      if (direction === 'wider' || direction === 'both') {
-        add(
-          'wider-rule',
-          now.path,
-          `${application.rule.name} of ${place} is now ${JSON.stringify(is)}, not ${JSON.stringify(was)}: it accepts ${direction === 'wider' ? 'more' : 'other values'}`,
-        );
-      }
-    }
-  }
-  // The text of a rule of the manifest that is still in use.
-  for (const rule of Object.values(next.model.rules)) {
-    const was = old.model.rules[rule.name];
-    if (!was?.expr || !rule.expr || print(was.expr) === print(rule.expr)) continue;
-    if (!next.applications.some((a) => a.rule.name === rule.name && a.owner === next.model)) continue;
-    add(
-      'wider-rule',
-      ['rules', rule.name, 'rule'],
-      `the rule ${partUrn(next.model.header, 'rule', rule.name)} is now ${print(rule.expr)}, not ${print(was.expr)}: it can accept other values`,
-    );
-  }
+  // The rules: each use of a rule of the base, by its place and its meaning, then by its name.
+  weakerRules(old, next, add);
 
   // The outputs.
   for (const operation of Object.values(old.model.operations)) {

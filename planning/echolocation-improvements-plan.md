@@ -212,3 +212,41 @@ operations:
 - Gate 3: Echolocation can delete its scenarios that only break `required`, and passes gate 3.
 - Change 6: Echolocation's movement manifest names 100 once, calls `can_kick` in place of 5 copies, and states `land` as `thud` when the fall is hard, `otherwise` `soft_landing`, and passes `verify` and `test`.
 - A 0.5.0 project passes each command with no edit: the booking fixture, `self/`, and a copy of Echolocation as it is.
+
+## What was built
+
+### Step 1
+
+As the plan says.
+The model already reported `unknown-definition` at the parameter; the check of the uses of the rule read the missing definition after it.
+
+### Step 2
+
+Gate 5 on Echolocation's history from its 0.5.0 upgrade, each commit against its parent:
+
+| Commit | Before: `wider-rule` | Before: nothing to compare | After: `wider-rule` | After: nothing to compare |
+| --- | --- | --- | --- | --- |
+| `dc70f8f` the 0.5.0 upgrade | 0 | 7 domains | 0 | 0 |
+| `9dfcfe8` movement numbers | 36 | 0 | 0 | 0 |
+| `e4b2b4e` creature numbers | 33 | 0 | 0 | 0 |
+| `f7833eb` action numbers | 25 | 0 | 0 | 0 |
+| `593a5cb` echo numbers | 50 | 0 | 2 | 0 |
+| `42756fb` control numbers | 23 | 0 | 0 | 0 |
+| `a643ec7` cavern numbers | 9 | 0 | 0 | 0 |
+| `10d99ff` acoustic numbers | 35 | 0 | 0 | 0 |
+| `3dcfdee` the move to `contracts/` | 0 | 7 domains | 0 | 0 |
+| The 3 other commits | 0 | 0 | 0 | 0 |
+| **Total** | **211** | **14** | **2** | **0** |
+
+Changes from the plan:
+
+- **Arguments in place were not enough: 211 became 10.**
+  Eight of the ten were the same rule in another form: `620 * 620` for `384400`, `0.2 * 0.2` for `0.04`, `1 - 0.4` for `0.6`, and `cel.bind(up, …)` for `cel.bind(rise, …)`.
+  The normal form now also renames each name of a macro or `cel.bind` by its depth, and folds `+`, `-` and `*` of two numbers with exact decimal arithmetic.
+  It does not fold `/` or `%`: an int division of CEL truncates.
+- **The two that stay are real.** `follows_the_scale` and `follows_the_progression` changed a chain of `?:` to a map, given as an argument, and read by `input.mode_name`.
+  For a mode that is not in the map, the new rule fails where the old one took the last branch.
+- **A base manifest that does not compile is `base-missing` too**, not a silent pass.
+- **The self manifest and the package are 0.6.0 from this step**, as the new code is in the vocabulary of `self/`.
+
+The sabotages, each caught: no pairing by meaning, no folding, no search of other folders, a base manifest that needs a description, and no `base-missing`.

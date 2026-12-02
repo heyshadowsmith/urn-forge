@@ -66,6 +66,7 @@ Do what the fix says, at the place that this table names:
 | Nothing: stop and ask (step 5) | `removed-rule`, `wider-rule`, `removed-output`, `removed-scenario` |
 | Nothing: stop, and tell the person that urn-forge has a bug (exit 3) | `internal-error`, `internal-contract` |
 | Fetch the base branch, then run again | `base-unreadable` |
+| Give `--base` a ref with the manifest of the domain, or do nothing for a new domain | `base-missing` |
 
 A `type-error` in `src/generated/` comes from a file that is not current: run `npx urn-forge compile` first.
 

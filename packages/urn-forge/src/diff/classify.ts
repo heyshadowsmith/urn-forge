@@ -14,6 +14,7 @@ import { propertyType } from '../manifest.js';
 import { variantsOf, type Model } from '../model.js';
 import type { Application } from '../rules.js';
 import { domainUrn, partUrn } from '../urn.js';
+import { inlined, pairUses, sameText } from './inline.js';
 
 type ChangeClass = 'breaking' | 'compatible';
 
@@ -104,20 +105,28 @@ function verdict(direction: Direction, sent: boolean, received: boolean, ignoreU
   return received && !ignoreUnknown ? 'breaking' : 'compatible';
 }
 
-function useKey(application: Application): string {
-  return application.rule.name;
-}
-
-function rulesOf(side: Side, place: (a: Application) => string | undefined): Map<string, Map<string, Application>> {
-  const map = new Map<string, Map<string, Application>>();
+/** The uses of the rules of a side, by place. */
+function usesBy(side: Side, place: (a: Application) => string | undefined): Map<string, { readonly application: Application }[]> {
+  const map = new Map<string, { readonly application: Application }[]>();
   for (const application of side.applications) {
     const key = place(application);
-    if (key === undefined) continue;
-    const uses = map.get(key) ?? new Map<string, Application>();
-    uses.set(useKey(application), application);
-    map.set(key, uses);
+    if (key !== undefined) map.set(key, [...(map.get(key) ?? []), { application }]);
   }
   return map;
+}
+
+/** How one use of a rule whose meaning changed now accepts: by each argument, or by its new text. */
+function changesOfUse(previous: Application, application: Application): { direction: Direction; message: string }[] {
+  const rule = application.rule.name;
+  if (!sameText(previous, application))
+    return [{ direction: 'both', message: `${rule} is now ${inlined(application)}, not ${inlined(previous)}: it accepts other values` }];
+  return application.rule.parameters.flatMap((parameter) => {
+    const direction = argumentDirection(application, previous.arguments[parameter], application.arguments[parameter]);
+    if (direction === 'same') return [];
+    const what = direction === 'narrower' ? 'it accepts less' : direction === 'wider' ? 'it accepts more' : 'it accepts other values';
+    const message = `${rule} is now ${JSON.stringify(application.arguments[parameter])}, not ${JSON.stringify(previous.arguments[parameter])}: ${what}`;
+    return [{ direction, message }];
+  });
 }
 
 /** The changes from the old manifest to the new one. */
@@ -143,14 +152,12 @@ export function classify(old: Side, next: Side): Change[] {
   const sentIn = (name: string): boolean => oldSides.sent.has(name) || newSides.sent.has(name);
   const receivedIn = (name: string): boolean => oldSides.received.has(name) || newSides.received.has(name);
 
-  // Rule texts: a rule of the manifest whose text changed is breaking wherever it is used.
+  // Rule texts: the uses of a rule compare by their meaning, below. A rule that no part uses breaks no caller.
   for (const rule of Object.values(next.model.rules)) {
     const before = old.model.rules[rule.name];
-    if (!before?.expr || !rule.expr) continue;
-    if (print(before.expr) !== print(rule.expr)) {
-      const used = next.applications.some((app) => app.rule.name === rule.name && app.owner === next.model);
-      add(used ? 'breaking' : 'compatible', urn('rule', rule.name), `the rule is now ${print(rule.expr)}, not ${print(before.expr)}`);
-    }
+    if (!before?.expr || !rule.expr || print(before.expr) === print(rule.expr)) continue;
+    if (next.applications.every((app) => app.rule.name !== rule.name || app.owner !== next.model))
+      add('compatible', urn('rule', rule.name), `the rule is now ${print(rule.expr)}, not ${print(before.expr)}`);
   }
 
   // Definitions.
@@ -199,37 +206,23 @@ export function classify(old: Side, next: Side): Change[] {
     }
   }
 
-  // Rules of definitions, by name and argument.
-  const definitionRules = (side: Side) => rulesOf(side, (app) => (app.place.kind === 'definition' ? app.place.definition : undefined));
+  // Rules of definitions: a use of the same meaning is the same use; then by name and argument.
+  const definitionRules = (side: Side) => usesBy(side, (app) => (app.place.kind === 'definition' ? app.place.definition : undefined));
   const oldDefinitionRules = definitionRules(old);
   const newDefinitionRules = definitionRules(next);
   for (const name of Object.keys(next.model.definitions)) {
     if (!old.model.definitions[name]) continue;
-    const before = oldDefinitionRules.get(name) ?? new Map<string, Application>();
-    const after = newDefinitionRules.get(name) ?? new Map<string, Application>();
     const sent = sentIn(name);
     const received = receivedIn(name);
     const place = urn('definition', name);
-    for (const [rule, application] of after) {
-      const previous = before.get(rule);
-      if (!previous) {
-        add(verdict('narrower', sent, received, ignoreUnknown), place, `the rule ${rule} is new: it accepts less`);
-        continue;
-      }
-      const params = application.rule.parameters;
-      for (const parameter of params) {
-        const direction = argumentDirection(application, previous.arguments[parameter], application.arguments[parameter]);
-        if (direction === 'same') continue;
-        const what = direction === 'narrower' ? 'it accepts less' : direction === 'wider' ? 'it accepts more' : 'it accepts other values';
-        add(
-          verdict(direction, sent, received, ignoreUnknown),
-          place,
-          `${rule} is now ${JSON.stringify(application.arguments[parameter])}, not ${JSON.stringify(previous.arguments[parameter])}: ${what}`,
-        );
-      }
+    const { changed, removed, added } = pairUses(oldDefinitionRules.get(name) ?? [], newDefinitionRules.get(name) ?? []);
+    for (const { application } of added)
+      add(verdict('narrower', sent, received, ignoreUnknown), place, `the rule ${application.rule.name} is new: it accepts less`);
+    for (const [{ application: previous }, { application }] of changed) {
+      for (const change of changesOfUse(previous, application)) add(verdict(change.direction, sent, received, ignoreUnknown), place, change.message);
     }
-    for (const rule of before.keys())
-      if (!after.has(rule)) add(verdict('wider', sent, received, ignoreUnknown), place, `the rule ${rule} is removed: it accepts more`);
+    for (const { application } of removed)
+      add(verdict('wider', sent, received, ignoreUnknown), place, `the rule ${application.rule.name} is removed: it accepts more`);
   }
 
   // Operations.
@@ -257,7 +250,7 @@ export function classify(old: Side, next: Side): Change[] {
 
   // Rules of operations and outputs: a new one promises more (compatible), a removed one promises less.
   const operationRules = (side: Side) =>
-    rulesOf(side, (app) =>
+    usesBy(side, (app) =>
       app.place.kind === 'output'
         ? `operations.${app.place.operation}.${app.place.object}`
         : app.place.kind === 'operation'
@@ -267,18 +260,20 @@ export function classify(old: Side, next: Side): Change[] {
   const oldOperationRules = operationRules(old);
   const newOperationRules = operationRules(next);
   for (const key of new Set([...oldOperationRules.keys(), ...newOperationRules.keys()])) {
-    const before = oldOperationRules.get(key) ?? new Map<string, Application>();
-    const after = newOperationRules.get(key) ?? new Map<string, Application>();
     const [, operation, object] = key.split('.') as [string, string, string | undefined];
     if (!old.model.operations[operation] || !next.model.operations[operation]) continue;
     const place = urn('operation', operation);
     const of = object ? ` of the output ${object}` : '';
-    for (const [rule, application] of after) {
-      const previous = before.get(rule);
-      if (!previous) add('compatible', place, `the rule ${rule}${of} is new: the answer promises more`);
-      else if (JSON.stringify(previous.arguments) !== JSON.stringify(application.arguments)) add('breaking', place, `the arguments of ${rule}${of} changed`);
+    const { changed, removed, added } = pairUses(oldOperationRules.get(key) ?? [], newOperationRules.get(key) ?? []);
+    for (const { application } of added) add('compatible', place, `the rule ${application.rule.name}${of} is new: the answer promises more`);
+    for (const [{ application: previous }, { application }] of changed) {
+      const rule = application.rule.name;
+      const message = sameText(previous, application)
+        ? `the arguments of ${rule}${of} changed`
+        : `${rule}${of} is now ${inlined(application)}, not ${inlined(previous)}`;
+      add('breaking', place, message);
     }
-    for (const rule of before.keys()) if (!after.has(rule)) add('breaking', place, `the rule ${rule}${of} is removed: the answer promises less`);
+    for (const { application } of removed) add('breaking', place, `the rule ${application.rule.name}${of} is removed: the answer promises less`);
   }
 
   // By code point, not by locale: the order is the same on every machine.
